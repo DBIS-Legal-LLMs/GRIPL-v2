@@ -72,4 +72,6 @@ enum class ComplianceConceptCategory {
     ENCRYPTION,
     DELETION,
     RETENTION_PERIOD,
+    AVAILABILITY,
+    OTHER
 }

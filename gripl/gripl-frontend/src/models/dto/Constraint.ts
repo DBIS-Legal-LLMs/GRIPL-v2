@@ -26,6 +26,8 @@ export enum ComplianceConceptCategory {
     ENCRYPTION = "ENCRYPTION",
     DELETION = "DELETION",
     RETENTION_PERIOD = "RETENTION_PERIOD",
+    AVAILABILITY = "AVAILABILITY",
+    OTHER = "OTHER",
 }
 
 export interface Constraint {
