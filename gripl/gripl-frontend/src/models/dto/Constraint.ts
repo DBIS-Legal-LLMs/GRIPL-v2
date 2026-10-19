@@ -10,6 +10,7 @@ export enum CompliancePerspective {
     CONTROLLER = "CONTROLLER",
     ENCRYPTION = "ENCRYPTION",
     RETENTION_PERIOD = "RETENTION_PERIOD",
+    AVAILABILITY = "AVAILABILITY",
 }
 
 export enum ComplianceConceptCategory {

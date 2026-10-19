@@ -56,6 +56,7 @@ enum class CompliancePerspective {
     CONTROLLER,
     ENCRYPTION,
     RETENTION_PERIOD,
+    AVAILABILITY
 }
 
 enum class ComplianceConceptCategory {
