@@ -22,6 +22,10 @@ class MetaPromptBuilder {
             appendLine("4. Distinguish clearly between compliant, non-compliant, and indeterminate evidence.")
             appendLine("5. Require evidence-based conclusions and prohibit invented BPMN facts.")
             appendLine()
+            appendLine("CRITICAL INSTRUCTION:")
+            appendLine("You MUST keep the exact [DB_ID: X] tags attached to each requirement in your output strategy.")
+            appendLine("Do not strip them. The next step needs these specific IDs to map the final results.")
+            appendLine()
             appendLine("Regulatory requirements:")
             regulations.forEachIndexed { index, regulation ->
                 appendLine("${index + 1}. $regulation")

@@ -1,5 +1,6 @@
 package de.lukasbraun.genericregulatories.application
 
+import com.fasterxml.jackson.core.JsonProcessingException
 import de.mertendieckmann.griplbackend.adapter.web.utils.ControllerUtils
 import de.mertendieckmann.griplbackend.application.BpmnExtractor
 import de.mertendieckmann.griplbackend.config.LlmConfig
@@ -30,6 +31,7 @@ class RegulatoryConformanceService (
      */
     public fun analyzeBpmnForGenericRegulatories(bpmnXml: String, regulatoryIds: List<Long>, llmPropsOverrides: LlmConfig.Companion.LlmPropsOverride?): GenericRegulatoryAnalysisResponse {
 
+        log.info { "Starting analysis for BPMN XML with regulatory IDs: $regulatoryIds" }
         // parse the BPMN XML and extract elements
         val bpmnElements = BpmnExtractor().extractBpmnElements(bpmnXml)
 
@@ -38,24 +40,33 @@ class RegulatoryConformanceService (
         val complianceRules = regulatoryExtractor.extractComplianceRules(regulatoryIds)
         log.info { "Extracted regulations: ${regulations.count()}" }
 
-        // generate AIChatModel
-        log.info { "Building AIChatModel with resolved LLM properties overrides: $llmPropsOverrides" }
+        // generate AIChatTextModel
+        log.info { "Building AIChatTextModel with resolved LLM properties overrides: $llmPropsOverrides" }
         val resolvedLlmPropsOverride = ControllerUtils.resolveEnvironmentVariables(llmPropsOverrides, env)
-        val chatModel = llmConfig.buildStrictJsonModelWithOverride(resolvedLlmPropsOverride)
+        val textChatModel = llmConfig.buildNormalTextModelWithOverride(resolvedLlmPropsOverride)
 
         // generate the meta prompt
-        val analysisStrategy = MetaPromptBuilder().buildAnalysisStrategy(chatModel, regulations, bpmnElements)
+        val analysisStrategy = MetaPromptBuilder().buildAnalysisStrategy(textChatModel, regulations, bpmnElements)
         log.info { "Generated analysis strategy" }
 
         // build and execute the conformance prompt using the generated strategy
+        val jsonChatModel = llmConfig.buildStrictJsonModelWithOverride(resolvedLlmPropsOverride)
         val conformancePrompt = ConformancePromptBuilder()
             .buildConformancePrompt(analysisStrategy, bpmnElements)
 
         log.info { "Build Conformance Prompt, sending to LLM for analysis" }
 
-        val analysisResult = jacksonObjectMapper().readValue<GenericRegulatoryAnalysisResult>(
-            chatModel.chat(conformancePrompt)
-        ).resolveActivities(bpmnElements)
+        val analysisResult: GenericRegulatoryAnalysisResult;
+
+        try {
+            analysisResult = jacksonObjectMapper().readValue<GenericRegulatoryAnalysisResult>(
+                jsonChatModel.chat(conformancePrompt)
+            ).resolveActivities(bpmnElements)
+        }
+        catch (e: JsonProcessingException) {
+            log.error { "Failed to parse LLM response as JSON: ${e.message}" }
+            throw IllegalStateException("Failed to parse LLM response as JSON: ${e.message}", e)
+        }
 
         log.info { "Analysis completed, returning result" }
         val analysisResponse = GenericRegulatoryAnalysisResponse.fromAnalysisResult(
@@ -64,12 +75,12 @@ class RegulatoryConformanceService (
             complianceRules = complianceRules
         )
 
-        log.info {
-            """
-            Analysis completed:
-            ${jacksonObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(analysisResponse)}
-            """.trimIndent()
-        }
+//        log.info {
+//            """
+//            Analysis completed:
+//            ${jacksonObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(analysisResponse)}
+//            """.trimIndent()
+//        }
 
         return analysisResponse
 

@@ -162,7 +162,7 @@ export default function EvaluationConfigDatasetSettings({
                                             ? "cursor-not-allowed border-border bg-muted/50 text-muted-foreground/50"
                                             :
                                         active
-                                            ? "bg-primary text-primary-foreground border-primary"
+                                            ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-600"
                                             : "bg-muted text-muted-foreground border-border hover:bg-accent hover:text-accent-foreground"
                                     }`}
                                 >

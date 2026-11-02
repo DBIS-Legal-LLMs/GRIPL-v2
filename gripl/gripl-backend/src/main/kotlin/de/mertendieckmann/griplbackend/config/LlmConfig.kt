@@ -6,6 +6,7 @@ import dev.langchain4j.model.chat.listener.ChatModelListener
 import dev.langchain4j.model.chat.listener.ChatModelRequestContext
 import dev.langchain4j.model.chat.listener.ChatModelResponseContext
 import dev.langchain4j.model.chat.request.ResponseFormat
+import dev.langchain4j.model.chat.request.ResponseFormatType
 import dev.langchain4j.model.openai.OpenAiChatModel
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.boot.context.properties.ConfigurationProperties
@@ -18,6 +19,9 @@ class LlmConfig(private val defaultProps: LlmProps) {
 
     fun buildStrictJsonModelWithOverride(override: LlmPropsOverride?): ChatModel =
         getStrictJsonOpenAiChatModel(defaultProps.withOverride(override))
+
+    fun buildNormalTextModelWithOverride(override: LlmPropsOverride?): ChatModel =
+        getNormalTextOpenAiChatModel(defaultProps.withOverride(override))
 
     fun getStrictJsonOpenAiChatModel(props: LlmProps): ChatModel {
         val httpClientBuilder = JdkHttpClient.builder()
@@ -39,7 +43,34 @@ class LlmConfig(private val defaultProps: LlmProps) {
             .temperature(props.temperature)
             .topP(props.topP)
             .seed(props.seed)
-            .responseFormat(ResponseFormat.JSON.toString())
+            .responseFormat(
+                ResponseFormat.builder()
+                    .type(ResponseFormatType.JSON)
+                    .build()
+            )
+            .build()
+    }
+
+    fun getNormalTextOpenAiChatModel(props: LlmProps): ChatModel {
+        val httpClientBuilder = JdkHttpClient.builder()
+            .httpClientBuilder(
+                HttpClient.newBuilder()
+                    .version(HttpClient.Version.HTTP_1_1)
+                    .connectTimeout(Duration.ofSeconds(props.timeoutSeconds))
+            )
+
+        return OpenAiChatModel.builder()
+            .modelName(props.modelName)
+            .baseUrl(props.baseUrl)
+            .apiKey(props.apiKey)
+            .httpClientBuilder(httpClientBuilder)
+            .timeout(Duration.ofSeconds(props.timeoutSeconds))
+            .logRequests(true)
+            .logResponses(true)
+            .listeners(listOf(usageListener))
+            .temperature(props.temperature)
+            .topP(props.topP)
+            .seed(props.seed)
             .build()
     }
 

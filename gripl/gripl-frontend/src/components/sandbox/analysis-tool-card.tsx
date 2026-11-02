@@ -24,7 +24,7 @@ import GenericRegulatoryAnalysisButton from "@/components/sandbox/generic-regula
 import {useEffect} from "react";
 
 const ANALYSIS_CONFIG_STORAGE_KEY = "gripl:analysis-tool-config";
-const ANALYSIS_TIMEOUT_SECONDS = 1_800;
+const ANALYSIS_TIMEOUT_SECONDS = 300; // 5 minutes
 const ANALYSIS_API_URL = process.env.NEXT_PUBLIC_API_BASE_URL
     ? `${process.env.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "")}/gdpr/analysis/prompt-engineering`
     : "/api/gdpr/analysis/prompt-engineering";
