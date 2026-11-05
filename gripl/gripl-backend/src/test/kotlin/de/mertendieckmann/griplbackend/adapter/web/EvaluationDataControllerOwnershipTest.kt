@@ -6,6 +6,8 @@ import de.mertendieckmann.griplbackend.model.dto.UpdateTestcaseNameRequest
 import de.mertendieckmann.griplbackend.repository.DatasetRepository
 import de.mertendieckmann.griplbackend.repository.EvaluationDataRepository
 import de.mertendieckmann.griplbackend.repository.PreviewCacheRepository
+import de.mertendieckmann.griplbackend.model.dto.DuplicateTestcaseRequest
+import de.mertendieckmann.griplbackend.model.dto.EvaluationDataWithOptionalId
 import de.mertendieckmann.griplbackend.security.AUTHENTICATED_GRIPL_ROLE_ATTRIBUTE
 import de.mertendieckmann.griplbackend.security.AUTHENTICATED_USER_ID_ATTRIBUTE
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -74,6 +76,67 @@ class EvaluationDataControllerOwnershipTest {
         whenever(evalRepo.getEvaluationDataByIdForOwner(7, "user-1")).thenReturn(entry)
 
         assertEquals(entry, controller.getBpmnDataset(7, exchangeAs("user-1")))
+    }
+
+    @Test
+    fun `duplicate of a test case the caller does not own is a 404 and does not create a copy`() {
+        whenever(evalRepo.getEvaluationDataByIdForOwner(7, "user-1")).thenReturn(null)
+
+        val response = controller.duplicateBpmnDataset(
+            7,
+            DuplicateTestcaseRequest(targetDatasetId = 3),
+            exchangeAs("user-1")
+        )
+
+        assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
+        verify(datasetRepo, never()).isDatasetOwnedBy(any(), any())
+        verify(evalRepo, never()).insertEvaluationData(any())
+    }
+
+    @Test
+    fun `duplicate into a dataset the caller does not own is a 404 and does not create a copy`() {
+        whenever(evalRepo.getEvaluationDataByIdForOwner(7, "user-1")).thenReturn(evalData(7, 1))
+        whenever(datasetRepo.isDatasetOwnedBy(3, "user-1")).thenReturn(false)
+
+        val response = controller.duplicateBpmnDataset(
+            7,
+            DuplicateTestcaseRequest(targetDatasetId = 3),
+            exchangeAs("user-1")
+        )
+
+        assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
+        verify(evalRepo, never()).insertEvaluationData(any())
+    }
+
+    @Test
+    fun `duplicate copies an owned test case into an owned target dataset`() {
+        val original = EvaluationData(
+            id = 7,
+            name = "Appointment booking",
+            bpmnXml = "<definitions />",
+            expectedValues = emptyList(),
+            datasetId = 1
+        )
+        val expectedCopy = EvaluationDataWithOptionalId(
+            name = "Appointment booking (copy)",
+            bpmnXml = "<definitions />",
+            expectedValues = emptyList(),
+            datasetId = 3
+        )
+
+        whenever(evalRepo.getEvaluationDataByIdForOwner(7, "user-1")).thenReturn(original)
+        whenever(datasetRepo.isDatasetOwnedBy(3, "user-1")).thenReturn(true)
+        whenever(evalRepo.insertEvaluationData(expectedCopy)).thenReturn(8)
+
+        val response = controller.duplicateBpmnDataset(
+            7,
+            DuplicateTestcaseRequest(targetDatasetId = 3),
+            exchangeAs("user-1")
+        )
+
+        assertEquals(HttpStatus.CREATED, response.statusCode)
+        assertEquals(8, response.body)
+        verify(evalRepo).insertEvaluationData(expectedCopy)
     }
 
     @Test
