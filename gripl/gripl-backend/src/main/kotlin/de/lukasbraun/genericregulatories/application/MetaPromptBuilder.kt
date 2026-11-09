@@ -24,6 +24,7 @@ class MetaPromptBuilder {
             appendLine()
             appendLine("CRITICAL INSTRUCTION:")
             appendLine("You MUST keep the exact [DB_ID: X] tags attached to each requirement in your output strategy.")
+            appendLine("Use the Id associated with the rule not the one with the regulation. For example, if a regulation has multiple rules, each rule will have its own [DB_ID: X] tag.")
             appendLine("Do not strip them. The next step needs these specific IDs to map the final results.")
             appendLine()
             appendLine("Regulatory requirements:")
