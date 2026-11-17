@@ -36,9 +36,9 @@ class RegulatoryConformanceService (
         val bpmnElements = BpmnExtractor().extractBpmnElements(bpmnXml)
 
         // get all regulations from the database that match the provided regulatoryIds
-        val regulations = regulatoryExtractor.extractRegulatoryElements(regulatoryIds)
+        val regulatoryContext = regulatoryExtractor.extractRegulatoryElements(regulatoryIds)
         val complianceRules = regulatoryExtractor.extractComplianceRules(regulatoryIds)
-        log.info { "Extracted regulations: ${regulations.count()}" }
+        log.info { "Extracted regulations: ${regulatoryContext.count()}" }
 
         // generate AIChatTextModel
         log.info { "Building AIChatTextModel with resolved LLM properties overrides: $llmPropsOverrides" }
@@ -46,7 +46,7 @@ class RegulatoryConformanceService (
         val textChatModel = llmConfig.buildNormalTextModelWithOverride(resolvedLlmPropsOverride)
 
         // generate the meta prompt
-        val analysisStrategy = MetaPromptBuilder().buildAnalysisStrategy(textChatModel, regulations, bpmnElements)
+        val analysisStrategy = MetaPromptBuilder().buildAnalysisStrategy(textChatModel, regulatoryContext, bpmnElements)
         log.info { "Generated analysis strategy" }
 
         // build and execute the conformance prompt using the generated strategy
