@@ -5,6 +5,8 @@ import de.mertendieckmann.griplbackend.evaluation.MultiEvaluationRunner
 import de.mertendieckmann.griplbackend.evaluation.metrics.MetricsAccumulator
 import de.mertendieckmann.griplbackend.model.dto.EvaluationMetadataReport
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportError
+import de.mertendieckmann.griplbackend.model.dto.EvaluationReportFatal
+import de.mertendieckmann.griplbackend.model.dto.EvaluationReportModelError
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportStepInfo
 import de.mertendieckmann.griplbackend.model.dto.ModelReportEnvelope
 import de.mertendieckmann.griplbackend.model.dto.ModelRunConfig
@@ -108,6 +110,57 @@ class EvaluationJobRunnerTest {
         verify(repository).insertEvent(eq(42L), eq(1), eq("a"), eq("error"), eq(8L), any(), isNull())
         verify(repository).insertEvent(eq(42L), eq(1), eq("a"), eq("summary"), isNull(), any(), isNull())
         assertTrue(runner.currentSteps(42L).isEmpty())
+    }
+
+    @Test
+    fun `a model whose test cases all failed is stored with its error and the run still ends done`() {
+        val modelError = EvaluationReportModelError(2, 2, "All 2 test cases failed: OpenRouter rejected the request: x", "LLM_REQUEST_REJECTED", "ab12cd34")
+        whenever(multiRunner.runAll(any(), any(), anyOrNull())).thenReturn(
+            flowOf(
+                ModelReportEnvelope("a", EvaluationReportError(7L, 5L, "case", "OpenRouter rejected the request: x", "LLM_REQUEST_REJECTED"), 1),
+                ModelReportEnvelope("a", EvaluationReportError(8L, 5L, "case", "OpenRouter rejected the request: x", "LLM_REQUEST_REJECTED"), 1),
+                ModelReportEnvelope("a", modelError, 1),
+                ModelReportEnvelope("a", MetricsAccumulator().toSummary(), 1)
+            )
+        )
+
+        runner.start("user-1", storedRequest, runRequest)
+
+        verify(repository, timeout(2000)).markDone(42L)
+        val payload = argumentCaptor<String>()
+        verify(repository).insertEvent(eq(42L), eq(1), eq("a"), eq("modelError"), isNull(), payload.capture(), isNull())
+        assertTrue(payload.firstValue.contains("\"type\":\"modelError\""), payload.firstValue)
+        assertTrue(payload.firstValue.contains("ab12cd34"), payload.firstValue)
+    }
+
+    @Test
+    fun `a run that was stopped by a fatal event is an error with the message and the request id`() {
+        whenever(multiRunner.runAll(any(), any(), anyOrNull())).thenReturn(
+            flowOf(
+                ModelReportEnvelope("a", testCase, 1),
+                ModelReportEnvelope("", EvaluationReportFatal("OpenRouter is rate limiting requests.", "LLM_RATE_LIMITED", "ab12cd34"), 1)
+            )
+        )
+
+        runner.start("user-1", storedRequest, runRequest)
+
+        verify(repository, timeout(2000)).markError(42L, "OpenRouter is rate limiting requests. (request id ab12cd34)")
+        verify(repository).insertEvent(eq(42L), eq(1), eq(""), eq("fatal"), isNull(), any(), isNull())
+        verify(repository, never()).markDone(any())
+    }
+
+    @Test
+    fun `an exception that escapes the evaluation is stored as a readable message without its internals`() {
+        whenever(multiRunner.runAll(any(), any(), anyOrNull())).thenReturn(
+            flow { throw RuntimeException("jdbc:postgresql://db password=hunter2") }
+        )
+
+        runner.start("user-1", storedRequest, runRequest)
+
+        val message = argumentCaptor<String>()
+        verify(repository, timeout(2000)).markError(eq(42L), message.capture())
+        assertFalse(message.firstValue.contains("hunter2"), message.firstValue)
+        assertTrue(message.firstValue.contains("request id "), message.firstValue)
     }
 
     @Test

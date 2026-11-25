@@ -140,6 +140,26 @@ class EvaluationRunRepositoryTest(
     }
 
     @Test
+    fun `preparing a resume also removes the model errors and the fatal event of the stopped attempt`() {
+        val id = repository.insertRun(user(1), request)
+        error(id, 1, "a", 1); error(id, 1, "a", 2)
+        repository.insertEvent(id, 1, "a", "modelError", null, """{"type":"modelError"}""", null)
+        summary(id, 1, "a")
+        repository.insertEvent(id, 1, "", "fatal", null, """{"type":"fatal"}""", null)
+        repository.markError(id, "stopped")
+
+        val state = repository.prepareResume(id)
+
+        fun count(type: String) = jdbc.queryForObject(
+            "select count(*) from evaluation_run_event where run_id = ? and type = ?", Int::class.java, id, type
+        )
+        assertEquals(0, count("modelError"))
+        assertEquals(0, count("fatal"))
+        assertEquals(0, count("summary"), "the model failed as a whole, so it is run again")
+        assertTrue(state.isEmpty())
+    }
+
+    @Test
     fun `runs and their events are only visible to their owner`() {
         val id = repository.insertRun(user(1), request)
         testCase(id, 1, "a", 1)

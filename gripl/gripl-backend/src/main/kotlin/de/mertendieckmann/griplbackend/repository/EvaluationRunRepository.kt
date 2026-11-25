@@ -216,7 +216,8 @@ class EvaluationRunRepository(
             """.trimIndent(),
             runId
         )
-        jdbc.update("DELETE FROM evaluation_run_event WHERE run_id = ? AND type = 'error'", runId)
+        // the failures of the stopped attempt are not part of the result of the resumed one (the test cases are run again)
+        jdbc.update("DELETE FROM evaluation_run_event WHERE run_id = ? AND type IN ('error', 'modelError', 'fatal')", runId)
 
         val finished = jdbc.query(
             "SELECT run_number, model_label FROM evaluation_run_event WHERE run_id = ? AND type = 'summary'",

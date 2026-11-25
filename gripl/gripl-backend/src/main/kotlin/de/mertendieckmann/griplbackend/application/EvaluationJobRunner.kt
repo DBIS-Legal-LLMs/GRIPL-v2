@@ -1,9 +1,13 @@
 package de.mertendieckmann.griplbackend.application
 
+import de.mertendieckmann.griplbackend.application.failure.FailureMapper
+import de.mertendieckmann.griplbackend.application.failure.logFailure
 import de.mertendieckmann.griplbackend.evaluation.MultiEvaluationRunner
 import de.mertendieckmann.griplbackend.model.dto.EvaluationMetadataReport
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReport
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportError
+import de.mertendieckmann.griplbackend.model.dto.EvaluationReportFatal
+import de.mertendieckmann.griplbackend.model.dto.EvaluationReportModelError
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportStepInfo
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportSummary
 import de.mertendieckmann.griplbackend.model.dto.ModelReportEnvelope
@@ -106,7 +110,8 @@ class EvaluationJobRunner(
         val resume = try {
             repository.prepareResume(id)
         } catch (e: Exception) {
-            repository.markError(id, e.message ?: "Could not prepare the resume")
+            val failure = log.logFailure("Preparing the resume of an evaluation run", e, mapOf("runId" to id, "userId" to ownerUserId))
+            repository.markError(id, failure.message)
             throw e
         }
         // Stopped before anything was stored (not even the metadata): run it from the start.
@@ -135,11 +140,20 @@ class EvaluationJobRunner(
         val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 repository.markRunning(id)
+                var fatal: EvaluationReportFatal? = null
                 multiEvaluationRunner.runAll(runRequest, ownerUserId, resume).collect { envelope ->
                     handle(id, runRequest, envelope)
+                    (envelope.report as? EvaluationReportFatal)?.let { fatal = it }
                 }
-                repository.markDone(id)
-                log.info { "Evaluation run $id finished" }
+                val stopped = fatal
+                if (stopped != null) {
+                    // the failure itself was logged where it happened; this line ties its request id to the run
+                    log.error { "Evaluation run $id stopped [code=${stopped.code}, requestId=${stopped.requestId}, userId=$ownerUserId]: ${stopped.errorMessage}" }
+                    repository.markError(id, withReference(stopped.errorMessage, stopped.requestId))
+                } else {
+                    repository.markDone(id)
+                    log.info { "Evaluation run $id finished" }
+                }
             } catch (e: CancellationException) {
                 if (id in cancelRequested) {
                     repository.markCancelled(id)
@@ -149,8 +163,9 @@ class EvaluationJobRunner(
                 }
                 throw e
             } catch (e: Exception) {
-                log.error(e) { "Evaluation run $id failed" }
-                repository.markError(id, e.message ?: "Evaluation failed")
+                val requestId = FailureMapper.newRequestId()
+                val failure = log.logFailure("Evaluation run", e, mapOf("runId" to id, "userId" to ownerUserId), requestId)
+                repository.markError(id, withReference(failure.message, requestId))
             } finally {
                 jobs.remove(id)
                 cancelRequested.remove(id)
@@ -181,6 +196,11 @@ class EvaluationJobRunner(
                 currentSteps[id]?.remove(stepKey(envelope, report.testCaseId))
             }
             is EvaluationReportSummary -> storeEvent(id, envelope, "summary", null, null)
+            is EvaluationReportModelError -> {
+                log.warn { "Evaluation run $id: every test case of model '${envelope.modelLabel}' failed [code=${report.code}, requestId=${report.requestId}]" }
+                storeEvent(id, envelope, "modelError", null, null)
+            }
+            is EvaluationReportFatal -> storeEvent(id, envelope, "fatal", null, null)
         }
     }
 
@@ -199,6 +219,10 @@ class EvaluationJobRunner(
     /** Same JSON (incl. the "type" property) as the report has in the NDJSON stream. */
     private fun toJson(report: EvaluationReport): String =
         objectMapper.writerFor(EvaluationReport::class.java).writeValueAsString(report)
+
+    /** The request id lets the user name the failure to whoever reads the error log. */
+    private fun withReference(message: String, requestId: String?): String =
+        if (requestId == null) message else "$message (request id $requestId)"
 
     private fun stepKey(envelope: ModelReportEnvelope, testCaseId: Long) =
         "${envelope.runNumber}|${envelope.modelLabel}|$testCaseId"
