@@ -1,7 +1,7 @@
 "use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { StatisticalTestResult } from "@/lib/statistical-test-utils";
+import type { BootstrapConfusionCount, StatisticalTestResult } from "@/lib/statistical-test-utils";
 import { Fragment } from "react";
 import ChartMenu from "@/components/evaluation/charts/common/chart-menu";
 import { createLatexTable, downloadLatexTable, escapeLatex, formatLatexMathNumber, formatLatexNumber } from "@/lib/latex-export";
@@ -10,6 +10,7 @@ interface StatisticalTestResultsProps {
     results: StatisticalTestResult[];
     alpha: number;
     promptLabels: string[];
+    bootstrapData: BootstrapConfusionCount[];
 }
 
 function format(value: number | null, digits = 3): string {
@@ -26,6 +27,11 @@ function formatLatexMeanStandardDeviation(mean: number | null, standardDeviation
     return `$${formatLatexNumber(mean)} \\pm ${formatLatexNumber(standardDeviation)}$`;
 }
 
+function escapeCsv(value: string | number): string {
+    const text = String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
 function renderEffectSizeLabel(label: string) {
     if (label === "Cohen's d_z") {
         return <>Cohen's d<sub>z</sub></>;
@@ -36,7 +42,7 @@ function renderEffectSizeLabel(label: string) {
     return <>Effect Size (d<sub>z</sub> / g<sub>z</sub>)</>;
 }
 
-export default function StatisticalTestResults({ results, alpha, promptLabels }: StatisticalTestResultsProps) {
+export default function StatisticalTestResults({ results, alpha, promptLabels, bootstrapData }: StatisticalTestResultsProps) {
     const modelLabels = [...new Set(results.map((result) => result.modelLabel))];
     const effectSizeLabels = [...new Set(results.map((result) => result.effectSizeLabel).filter((label): label is NonNullable<typeof label> => label !== null))];
     const effectSizeLabel = effectSizeLabels[0] ?? "Cohen's d_z";
@@ -123,6 +129,66 @@ export default function StatisticalTestResults({ results, alpha, promptLabels }:
         downloadLatexTable(tables.join("\n"), "statistical-test-results.tex");
     };
 
+    const handleDownloadDifferences = () => {
+        const promptA = promptLabels[0] ?? "Prompt A";
+        const promptB = promptLabels[1] ?? "Prompt B";
+        const header = [
+            "model",
+            "metric",
+            "observation_unit",
+            "observation_id",
+            "prompt_a_label",
+            "prompt_a",
+            "prompt_b_label",
+            "prompt_b",
+            "difference",
+        ];
+        const rows = results.flatMap((result) => result.observations.map((observation) => [
+            result.modelLabel,
+            result.metric,
+            "test_case",
+            observation.observationId,
+            promptA,
+            observation.promptA,
+            promptB,
+            observation.promptB,
+            observation.difference,
+        ]));
+        const csv = [header, ...rows]
+            .map((row) => row.map(escapeCsv).join(","))
+            .join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "statistical-test-paired-differences.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleDownloadBootstrapData = () => {
+        const header = ["model", "run", "test_case", "prompt", "tp", "fp", "fn"];
+        const rows = bootstrapData.map((row) => [
+            row.model,
+            row.run,
+            row.testCase,
+            row.prompt,
+            row.tp,
+            row.fp,
+            row.fn,
+        ]);
+        const csv = [header, ...rows]
+            .map((row) => row.map(escapeCsv).join(","))
+            .join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "raw-confusion-counts.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+    };
+
     return (
         <Card>
             <CardHeader>
@@ -132,7 +198,11 @@ export default function StatisticalTestResults({ results, alpha, promptLabels }:
                         <CardDescription>Macro-averaged metrics with two-sided paired t-tests.</CardDescription>
                         <p className="text-sm text-muted-foreground">&alpha;={alpha}</p>
                     </div>
-                    <ChartMenu onDownloadLatex={handleDownloadLatex} />
+                    <ChartMenu
+                        onDownloadLatex={handleDownloadLatex}
+                        onDownloadCsv={handleDownloadDifferences}
+                        onDownloadBootstrapCsv={handleDownloadBootstrapData}
+                    />
                 </div>
             </CardHeader>
             <CardContent>

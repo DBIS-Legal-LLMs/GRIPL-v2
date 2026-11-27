@@ -28,7 +28,7 @@ import MetricChart from "@/components/evaluation/charts/aggregated/metric-chart"
 import { useColors } from "@/components/evaluation/charts/common/color-context";
 import MetricsTable from "@/components/evaluation/charts/aggregated/metrics-table";
 import StatisticalTestResults from "@/components/evaluation/charts/aggregated/statistical-test-results";
-import { calculateStatisticalTests, SIGNIFICANCE_LEVEL } from "@/lib/statistical-test-utils";
+import { calculateStatisticalTests, SIGNIFICANCE_LEVEL, type BootstrapConfusionCount } from "@/lib/statistical-test-utils";
 import { useToast } from "@/components/ui/toast";
 import { toErrorMessage } from "@/lib/http-error";
 import { Prompt } from "@/models/dto/Prompt";
@@ -950,6 +950,81 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         [metadata]
     );
 
+    const bootstrapConfusionCounts = useMemo<BootstrapConfusionCount[]>(() => {
+        const [promptA, promptB] = statisticalTestPromptLabels;
+        const repetitions = metadata?.totalRepetitions ?? 1;
+        if (!promptA || !promptB || !metadata?.modelLabels) return [];
+
+        const rows: BootstrapConfusionCount[] = [];
+
+        for (const modelLabel of metadata.modelLabels) {
+            const testCaseIds = new Set<number>();
+            for (const reports of testCasesByRun.values()) {
+                reports
+                    .filter((report) => report.modelLabel === modelLabel)
+                    .forEach((report) => testCaseIds.add(report.testCaseId));
+            }
+
+            for (const testCaseId of testCaseIds) {
+                const reportsByRunAndPrompt: Array<{
+                    run: number;
+                    prompt: string;
+                    report: TestCaseReport;
+                }> = [];
+                let isComplete = true;
+
+                for (let runNumber = 1; runNumber <= repetitions; runNumber += 1) {
+                    const reports = testCasesByRun.get(runNumber) ?? [];
+                    const errors = errorsByRun.get(runNumber) ?? [];
+
+                    for (const promptLabel of [promptA, promptB]) {
+                        const hasError = errors.some((error) =>
+                            error.modelLabel === modelLabel &&
+                            error.testCaseId === testCaseId &&
+                            getPromptKey(error.promptInfo) === promptLabel
+                        );
+                        const report = reports.find((candidate) =>
+                            candidate.modelLabel === modelLabel &&
+                            candidate.testCaseId === testCaseId &&
+                            getPromptKey(candidate.promptInfo) === promptLabel
+                        );
+
+                        if (hasError || !report) {
+                            isComplete = false;
+                        } else {
+                            reportsByRunAndPrompt.push({
+                                run: runNumber,
+                                prompt: promptLabel,
+                                report,
+                            });
+                        }
+                    }
+                }
+
+                if (!isComplete) continue;
+
+                for (const { run, prompt, report } of reportsByRunAndPrompt) {
+                    rows.push({
+                        model: modelLabel,
+                        run,
+                        testCase: testCaseId,
+                        prompt,
+                        tp: report.correctActivityIds.length,
+                        fp: report.falsePositiveIds.length,
+                        fn: report.falseNegativeIds.length,
+                    });
+                }
+            }
+        }
+
+        return rows.sort((a, b) =>
+            a.model.localeCompare(b.model) ||
+            a.testCase - b.testCase ||
+            a.run - b.run ||
+            a.prompt.localeCompare(b.prompt)
+        );
+    }, [metadata, testCasesByRun, errorsByRun, statisticalTestPromptLabels]);
+
     const statisticalTestResults = useMemo(() => {
         if (!isFinished) {
             return [];
@@ -1252,6 +1327,7 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                                     results={statisticalTestResults}
                                     alpha={SIGNIFICANCE_LEVEL}
                                     promptLabels={statisticalTestPromptLabels}
+                                    bootstrapData={bootstrapConfusionCounts}
                                 />
                             )}
                             {aggregatedChartItems.some((item) => item.metrics.ragRunsCounted > 0) && (

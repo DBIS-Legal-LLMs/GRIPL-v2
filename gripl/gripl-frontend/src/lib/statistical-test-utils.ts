@@ -16,6 +16,23 @@ type ErrorWithContext = {
     testCaseId: number;
 };
 
+export interface StatisticalTestObservation {
+    observationId: number;
+    promptA: number;
+    promptB: number;
+    difference: number;
+}
+
+export interface BootstrapConfusionCount {
+    model: string;
+    run: number;
+    testCase: number;
+    prompt: string;
+    tp: number;
+    fp: number;
+    fn: number;
+}
+
 export interface StatisticalTestResult {
     modelLabel: string;
     metric: "Precision" | "Recall" | "F1";
@@ -34,6 +51,7 @@ export interface StatisticalTestResult {
     effectSizeLabel: "Cohen's d_z" | "Hedges g_z" | null;
     n: number;
     df: number | null;
+    observations: StatisticalTestObservation[];
     warning?: string;
     warningScope?: "model" | "metric";
 }
@@ -48,6 +66,7 @@ interface TestResultInput {
     modelLabel: string;
     promptAValues: MetricValues;
     promptBValues: MetricValues;
+    observationId: number;
 }
 
 /**
@@ -141,10 +160,17 @@ function calculateMetricTest(
     metric: StatisticalTestResult["metric"],
     promptAValues: number[],
     promptBValues: number[],
+    observationIds: number[],
     alpha: number
 ): StatisticalTestResult {
     const n = promptAValues.length;
     const differences = promptBValues.map((value, index) => value - promptAValues[index]);
+    const observations = observationIds.map((observationId, index) => ({
+        observationId,
+        promptA: promptAValues[index],
+        promptB: promptBValues[index],
+        difference: differences[index],
+    }));
     const promptA = average(promptAValues);
     const promptB = average(promptBValues);
     const difference = average(differences);
@@ -156,6 +182,7 @@ function calculateMetricTest(
             shapiroResult: "-",
             confidenceInterval: null, tValue: null, pValue: null,
             effectSize: null, effectSizeConfidenceInterval: null, effectSizeLabel: null, n, df: null,
+            observations,
             warning: "t-test not performed: At least three test cases are required.",
             warningScope: "model",
         };
@@ -170,6 +197,7 @@ function calculateMetricTest(
             shapiroResult: "Not applicable (constant differences)",
             confidenceInterval: null, tValue: null, pValue: null,
             effectSize: null, effectSizeConfidenceInterval: null, effectSizeLabel: null, n, df: null,
+            observations,
             warning: "Constant differences; t-test not performed because the variance is zero.",
             warningScope: "metric",
         };
@@ -185,6 +213,7 @@ function calculateMetricTest(
             difference: null, differenceStandardDeviation: null,
             shapiroResult, confidenceInterval: null, tValue: null,
             pValue: null, effectSize: null, effectSizeConfidenceInterval: null, effectSizeLabel: null, n, df: null,
+            observations,
             warning: "t-test not performed: normality assumption violated and n < 30.",
             warningScope: "metric",
         };
@@ -206,7 +235,7 @@ function calculateMetricTest(
         tValue: test.statistic,
         pValue: test.pValue,
         ...effectSize,
-        n, df: test.df,
+        n, df: test.df, observations,
         warning: !isNormal ? "Normality assumption violated; interpret with caution (n >= 30)." : undefined,
         warningScope: !isNormal ? "metric" : undefined,
     };
@@ -277,6 +306,7 @@ export function calculateStatisticalTests(
                         recall: average(bValues.map((value) => value.recall)),
                         f1: average(bValues.map((value) => value.f1)),
                     },
+                    observationId: testCaseId,
                 });
             }
         }
@@ -295,6 +325,7 @@ export function calculateStatisticalTests(
             metric,
             modelInputs.map((input) => input.promptAValues[key]),
             modelInputs.map((input) => input.promptBValues[key]),
+            modelInputs.map((input) => input.observationId),
             alpha
         ));
 
