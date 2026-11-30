@@ -88,6 +88,7 @@ export function useYamlImportExport(props: {
     }
 
     interface YamlConfig {
+        name?: unknown;
         defaultEvaluationEndpoint?: unknown;
         seed?: unknown;
         maxConcurrent?: unknown;
