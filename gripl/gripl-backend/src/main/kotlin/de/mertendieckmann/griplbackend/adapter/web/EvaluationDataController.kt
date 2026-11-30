@@ -136,26 +136,14 @@ class EvaluationDataController(
         val userId = exchange.authenticatedUserId()
         exchange.requirePrivilegedGriplRole()
 
-        val original = evaluationDataRepository.getEvaluationDataByIdForOwner(id, userId)
-            ?: return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
-
-        if (!datasetRepository.isDatasetOwnedBy(request.targetDatasetId, userId)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
-        }
-
-        val copy = EvaluationDataWithOptionalId(
-            name = original.name?.plus(" (copy)") ?: "Copy of test case",
-            bpmnXml = original.bpmnXml,
-            expectedValues = original.expectedValues,
-            datasetId = request.targetDatasetId
-        )
-
-        val copiedId = evaluationDataRepository.insertEvaluationData(copy)
-            ?: return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(-1)
+        val copiedId = evaluationDataRepository.duplicateEvaluationData(
+            sourceId = id,
+            targetDatasetId = request.targetDatasetId,
+            ownerUserId = userId
+        ) ?: return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
 
         return ResponseEntity.status(HttpStatus.CREATED).body(copiedId)
     }
-
 
     @Operation(
         summary = "Update Testcase name by Id",
