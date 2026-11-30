@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
     experimental: {
         proxyTimeout: 1_800_000, // 30 min
+        // Default is 10mb; dataset ZIP imports (/api/dataset/import) can be larger.
+        middlewareClientMaxBodySize: "100mb",
     },
     webpack(config) {
         config.module.rules.push({
