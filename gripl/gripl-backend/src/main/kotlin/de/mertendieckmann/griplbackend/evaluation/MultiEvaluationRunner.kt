@@ -1,15 +1,27 @@
 package de.mertendieckmann.griplbackend.evaluation
 
+import de.mertendieckmann.griplbackend.application.failure.FailureMapper
+import de.mertendieckmann.griplbackend.application.failure.logFailure
 import de.mertendieckmann.griplbackend.model.dto.EvaluationMetadataReport
+import de.mertendieckmann.griplbackend.model.dto.EvaluationReportError
+import de.mertendieckmann.griplbackend.model.dto.EvaluationReportFatal
+import de.mertendieckmann.griplbackend.model.dto.EvaluationReportModelError
+import de.mertendieckmann.griplbackend.model.dto.TestCaseReport
 import de.mertendieckmann.griplbackend.model.dto.EvaluationRequest
 import de.mertendieckmann.griplbackend.model.dto.ModelReportEnvelope
 import de.mertendieckmann.griplbackend.model.dto.MultiEvaluationRequest
+import de.mertendieckmann.griplbackend.model.dto.ResumeState
+import de.mertendieckmann.griplbackend.model.dto.RunModelKey
 import de.mertendieckmann.griplbackend.repository.DatasetRepository
 import de.mertendieckmann.griplbackend.repository.EvaluationDataRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import org.springframework.http.HttpStatus
+import org.springframework.web.server.ResponseStatusException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
@@ -21,17 +33,49 @@ class MultiEvaluationRunner(
 ) {
     private val log = KotlinLogging.logger {}
 
-    fun runAll(request: MultiEvaluationRequest, ownerUserId: String): Flow<ModelReportEnvelope> = flow {
-        require(request.models.isNotEmpty()) { "models must not be empty" }
+    /**
+     * Failures never end the stream silently: a test case that fails is reported as an error event, a model whose
+     * test cases all failed as a model error event, and anything that stops the whole run as a last fatal event.
+     *
+     * [resume] continues a run that was stopped: no metadata event is emitted (it was stored the first
+     * time), finished model/repetition pairs are skipped, and the others skip their finished test cases.
+     * Resuming only gives the same seeds per repetition if [MultiEvaluationRequest.seed] is set.
+     */
+    fun runAll(
+        request: MultiEvaluationRequest,
+        ownerUserId: String,
+        resume: Map<RunModelKey, ResumeState>? = null
+    ): Flow<ModelReportEnvelope> {
+        if (request.models.isEmpty()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Select at least one model to evaluate")
+        return runAllModels(request, ownerUserId, resume).catch { e ->
+            if (e is CancellationException) throw e
+            val requestId = FailureMapper.newRequestId()
+            val failure = log.logFailure("Evaluation run", e, mapOf("userId" to ownerUserId), requestId)
+            emit(ModelReportEnvelope("", EvaluationReportFatal(failure.message, failure.code, requestId), 1))
+        }
+    }
 
-        val baseSeed = request.seed ?: (System.currentTimeMillis() * (Math.random() * 10) % Int.MAX_VALUE).toInt()
+    private fun runAllModels(
+        request: MultiEvaluationRequest,
+        ownerUserId: String,
+        resume: Map<RunModelKey, ResumeState>?
+    ): Flow<ModelReportEnvelope> = flow {
+
+        val baseSeed = request.seed ?: randomSeed()
         val repetitions = request.repetitions.coerceAtLeast(1)
-        emit(ModelReportEnvelope("", createMetadata(request, baseSeed, repetitions, ownerUserId), 1))
+        if (resume == null) {
+            emit(ModelReportEnvelope("", createMetadata(request, baseSeed, repetitions, ownerUserId), 1))
+        }
 
         for (runNumber in 1..repetitions) {
             log.info { "Starting evaluation run $runNumber/$repetitions" }
 
             for ((index, model) in request.models.withIndex()) {
+                val resumeState = resume?.get(RunModelKey(runNumber, model.label))
+                if (resumeState?.finished == true) {
+                    log.info { "Run $runNumber - Skipping finished model '${model.label}'" }
+                    continue
+                }
                 val effectiveEndpoint = model.evaluationEndpoint ?: request.defaultEvaluationEndpoint
                 log.info { "Run $runNumber - Starting model ${index + 1}/${request.models.size}: '${model.label}' @ $effectiveEndpoint" }
 
@@ -49,11 +93,51 @@ class MultiEvaluationRunner(
                     activitiesOnly = request.activitiesOnly
                 )
 
-                singleRunner.run(singleRequest, ownerUserId)
-                    .map { event -> ModelReportEnvelope(model.label, event, runNumber) }
-                    .collect { wrapped -> emit(wrapped) }
+                // test cases finished before a stop count as successes, so a resumed model is not reported as failed as a whole
+                var succeeded = resumeState?.completedMetrics?.size ?: 0
+                var failed = 0
+                var firstError: EvaluationReportError? = null
 
-                log.info { "Run $runNumber - Finished model '${model.label}'" }
+                singleRunner.run(singleRequest, ownerUserId, resumeState)
+                    .map { event -> ModelReportEnvelope(model.label, event, runNumber) }
+                    .collect { wrapped ->
+                        when (val report = wrapped.report) {
+                            is TestCaseReport -> succeeded++
+                            is EvaluationReportError -> {
+                                failed++
+                                if (firstError == null) firstError = report
+                            }
+                            else -> {}
+                        }
+                        emit(wrapped)
+                    }
+
+                val firstFailure = firstError
+                if (firstFailure != null && succeeded == 0) {
+                    val requestId = FailureMapper.newRequestId()
+                    log.error {
+                        "Run $runNumber - all $failed test case(s) failed for model '${model.label}' " +
+                            "[code=${firstFailure.code}, requestId=$requestId, userId=$ownerUserId, endpoint=$effectiveEndpoint, " +
+                            "model=${model.llmProps?.modelName}]: ${firstFailure.errorMessage}"
+                    }
+                    emit(
+                        ModelReportEnvelope(
+                            model.label,
+                            EvaluationReportModelError(
+                                totalTestCases = failed,
+                                failedTestCases = failed,
+                                errorMessage = "All $failed test cases failed: ${firstFailure.errorMessage}",
+                                code = firstFailure.code,
+                                requestId = requestId
+                            ),
+                            runNumber
+                        )
+                    )
+                } else if (firstFailure != null) {
+                    log.warn { "Run $runNumber - $failed of ${succeeded + failed} test case(s) failed for model '${model.label}'" }
+                }
+
+                log.info { "Run $runNumber - Finished model '${model.label}': $succeeded succeeded, $failed failed" }
             }
         }
     }
@@ -82,6 +166,10 @@ class MultiEvaluationRunner(
             totalRepetitions = repetitions,
             activitiesOnly = request.activitiesOnly
         )
+    }
+
+    companion object {
+        fun randomSeed(): Int = (System.currentTimeMillis() * (Math.random() * 10) % Int.MAX_VALUE).toInt()
     }
 
     /**
