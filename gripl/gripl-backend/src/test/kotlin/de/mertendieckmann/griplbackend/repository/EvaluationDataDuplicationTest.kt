@@ -3,6 +3,7 @@ package de.mertendieckmann.griplbackend.repository
 import de.mertendieckmann.griplbackend.model.analysis.GdprProcessingClass
 import de.mertendieckmann.griplbackend.model.dto.EvaluationDataWithOptionalId
 import de.mertendieckmann.griplbackend.model.dto.ExpectedValue
+import de.mertendieckmann.griplbackend.application.dataset.DatasetDuplicationService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -25,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional
 class EvaluationDataDuplicationTest(
     @Autowired private val repository: EvaluationDataRepository,
     @Autowired private val labels: LabelRepository,
-    @Autowired private val jdbc: JdbcTemplate
+    @Autowired private val jdbc: JdbcTemplate,
+    @Autowired private val datasetDuplicationService: DatasetDuplicationService
 ) {
     private fun createDataset(owner: String): Long =
         jdbc.queryForObject(
@@ -152,5 +154,127 @@ class EvaluationDataDuplicationTest(
 
         assertNotEquals(sourceId, copiedId)
         assertEquals(datasetId, copy.datasetId)
+    }
+
+    @Test
+    fun `dataset copy preserves description test case names and label assignments`() {
+        val sourceDataset = createDataset("user-1")
+        jdbc.update(
+            "UPDATE dataset SET description = ? WHERE id = ?",
+            "Dataset description",
+            sourceDataset
+        )
+
+        val firstTestCase = createTestCase(sourceDataset)
+        createTestCase(sourceDataset)
+
+        val archivedLabel = labels.create(
+            "Dataset copy archived label",
+            "Must remain assigned in the copy",
+            "#00ff00",
+            "user-1"
+        )
+        jdbc.update(
+            """
+            INSERT INTO evaluation_data_label
+                (evaluation_data_id, element_id, label_id)
+            VALUES (?, 'Activity_A', ?)
+            """.trimIndent(),
+            firstTestCase,
+            archivedLabel.id
+        )
+        labels.softDelete(archivedLabel.id, "admin-1")
+
+        val sourceIds = repository.getEvaluationDataIdsForDatasetAndOwner(
+            sourceDataset, "user-1"
+        )
+        val originals = sourceIds.map {
+            repository.getEvaluationDataByIdForOwner(it, "user-1")!!
+        }
+
+        val copiedDataset = datasetDuplicationService.duplicateDataset(
+            sourceDataset, "user-1"
+        )!!
+
+        assertNotEquals(sourceDataset, copiedDataset)
+        assertEquals(
+            "Duplication test (copy)",
+            jdbc.queryForObject(
+                "SELECT name FROM dataset WHERE id = ?",
+                String::class.java,
+                copiedDataset
+            )
+        )
+        assertEquals(
+            "Dataset description",
+            jdbc.queryForObject(
+                "SELECT description FROM dataset WHERE id = ?",
+                String::class.java,
+                copiedDataset
+            )
+        )
+
+        val copiedIds = repository.getEvaluationDataIdsForDatasetAndOwner(
+            copiedDataset, "user-1"
+        )
+        assertEquals(2, copiedIds.size)
+        assertTrue(copiedIds.none { it in sourceIds })
+
+        originals.zip(copiedIds).forEach { (original, copiedId) ->
+            val copy = repository.getEvaluationDataByIdForOwner(
+                copiedId, "user-1"
+            )!!
+
+            assertEquals(original.name, copy.name)
+            assertEquals(original.bpmnXml, copy.bpmnXml)
+            assertEquals(original.expectedValues, copy.expectedValues)
+            assertEquals(copiedDataset, copy.datasetId)
+        }
+
+        assertEquals(
+            sourceIds,
+            repository.getEvaluationDataIdsForDatasetAndOwner(
+                sourceDataset, "user-1"
+            )
+        )
+        assertNull(
+            datasetDuplicationService.duplicateDataset(copiedDataset, "user-2")
+        )
+    }
+
+    @Test
+    fun `empty dataset can be duplicated`() {
+        val sourceDataset = createDataset("user-1")
+
+        val copiedDataset = datasetDuplicationService.duplicateDataset(
+            sourceDataset, "user-1"
+        )!!
+
+        assertNotEquals(sourceDataset, copiedDataset)
+        assertTrue(
+            repository.getEvaluationDataIdsForDatasetAndOwner(
+                copiedDataset, "user-1"
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun `missing and foreign datasets cannot be duplicated`() {
+        val foreignDataset = createDataset("user-2")
+        val countBefore = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM dataset", Long::class.java
+        )
+
+        assertNull(
+            datasetDuplicationService.duplicateDataset(foreignDataset, "user-1")
+        )
+        assertNull(
+            datasetDuplicationService.duplicateDataset(-1, "user-1")
+        )
+
+        assertEquals(
+            countBefore,
+            jdbc.queryForObject("SELECT COUNT(*) FROM dataset", Long::class.java)
+        )
     }
 }
