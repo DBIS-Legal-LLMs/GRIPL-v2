@@ -34,6 +34,7 @@ Nothing is deployed by hand: CI builds the images, and a timer on the server pul
 | [rebuild-server.md](rebuild-server.md) | replace the virtual machine or start over, and restore the data |
 | [move-dev-to-prod.md](move-dev-to-prod.md) | switch the dev users and their data over to prod (one time) |
 | [handover.md](handover.md) | hand the system over to a successor: access, secrets, what to check |
+| [backend-errors.md](backend-errors.md) | show the backend's error messages, codes and evaluation error events in the frontend |
 | [troubleshooting.md](troubleshooting.md) | find the cause of a symptom |
 
 Deployment internals (stack layout, Traefik, security, why things are built the way they are) are in

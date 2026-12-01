@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.springframework.web.server.ResponseStatusException
@@ -102,7 +103,7 @@ class EvaluationFailureVisibilityTest {
     @Test
     fun `a model with some failing test cases gets no model error event`() = runBlocking {
         val partial = mock<EvaluationRunner>()
-        whenever(partial.run(any(), any())).thenReturn(flow {
+        whenever(partial.run(any(), any(), anyOrNull())).thenReturn(flow {
             emit(EvaluationReportError(1, 5, "case 1", "boom"))
             emit(de.mertendieckmann.griplbackend.model.dto.EvaluationReportStepInfo("case 2", 2, 2, 2))
         })
@@ -111,7 +112,7 @@ class EvaluationFailureVisibilityTest {
 
         assertTrue(reports.filterIsInstance<EvaluationReportModelError>().isNotEmpty(), "no test case succeeded, so the model failed")
         val someSucceeded = mock<EvaluationRunner>()
-        whenever(someSucceeded.run(any(), any())).thenReturn(flow {
+        whenever(someSucceeded.run(any(), any(), anyOrNull())).thenReturn(flow {
             emit(EvaluationReportError(1, 5, "case 1", "boom"))
             emit(testCase(2))
         })
@@ -129,7 +130,7 @@ class EvaluationFailureVisibilityTest {
     @Test
     fun `a failure that stops the run ends the stream with a fatal event instead of cutting it off`() = runBlocking {
         val broken = mock<EvaluationRunner>()
-        whenever(broken.run(any(), any())).thenReturn(flow { throw RuntimeException("db is gone", rejected) })
+        whenever(broken.run(any(), any(), anyOrNull())).thenReturn(flow { throw RuntimeException("db is gone", rejected) })
 
         val reports = multiRunner(broken).runAll(request, "user-1").toList().map { it.report }
 

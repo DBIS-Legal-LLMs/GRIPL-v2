@@ -7,12 +7,14 @@ import {AnalysisEndpoint, ModelRowState} from "@/models/evaluation/Config";
 import {cryptoRandomId, findPreset, normalize, pruneNulls} from "@/lib/evaluation-config-utils";
 import {useToast} from "@/components/ui/toast";
 import {toErrorMessage} from "@/lib/http-error";
+import {safeFileName} from "@/lib/evaluation-report";
 
 export function useYamlImportExport(props: {
     availableEvaluationEndpoints: AnalysisEndpoint[];
     effectiveDefaultEndpoint: string;
     models: ModelRowState[];
     selectedDatasets: number[];
+    experimentName: string;
     seed: number | null;
     maxConcurrent: number;
     repetitions: number;
@@ -23,6 +25,7 @@ export function useYamlImportExport(props: {
     setDefaultEndpointChoice: (v: "preset" | "custom") => void;
     setDefaultPresetEndpoint: (v: string) => void;
     setDefaultCustomEndpoint: (v: string) => void;
+    setExperimentName: (v: string) => void;
     setSeed: (v: number) => void;
     setMaxConcurrent: (v: number) => void;
     setRepetitions: (v: number) => void;
@@ -38,6 +41,7 @@ export function useYamlImportExport(props: {
         effectiveDefaultEndpoint,
         models,
         selectedDatasets,
+        experimentName,
         seed,
         maxConcurrent,
         repetitions,
@@ -48,6 +52,7 @@ export function useYamlImportExport(props: {
         setDefaultEndpointChoice,
         setDefaultPresetEndpoint,
         setDefaultCustomEndpoint,
+        setExperimentName,
         setSeed,
         setMaxConcurrent,
         setRepetitions,
@@ -66,12 +71,43 @@ export function useYamlImportExport(props: {
         fileInputRef.current?.click();
     }
 
+    interface YamlLlmProps {
+        baseUrl?: unknown;
+        model?: unknown;
+        modelName?: unknown;
+        apiKey?: unknown;
+        timeoutSeconds?: unknown;
+        temperature?: unknown;
+        topP?: unknown;
+    }
+
+    interface YamlModelItem {
+        label?: unknown;
+        evaluationEndpoint?: unknown;
+        llmProps?: YamlLlmProps;
+    }
+
+    interface YamlConfig {
+        name?: unknown;
+        defaultEvaluationEndpoint?: unknown;
+        seed?: unknown;
+        maxConcurrent?: unknown;
+        maxConcurrency?: unknown;
+        repetitions?: unknown;
+        models?: YamlModelItem[];
+        datasets?: unknown[];
+        useRag?: unknown;
+        ragMode?: unknown;
+        evaluateRag?: unknown;
+        activitiesOnly?: unknown;
+    }
+
     async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
         if (!file) return;
         try {
             const text = await file.text();
-            const parsed = yamlLoad(text) as any;
+            const parsed = yamlLoad(text) as YamlConfig;
             applyYamlConfig(parsed);
         } catch (err) {
             console.error("YAML parse error:", err);
@@ -81,15 +117,22 @@ export function useYamlImportExport(props: {
         }
     }
 
-    function applyYamlConfig(cfg: any) {
-        const defaultEvaluationEndpoint: string | undefined = cfg?.defaultEvaluationEndpoint;
+    function applyYamlConfig(cfg: YamlConfig) {
+        const defaultEvaluationEndpoint: string | undefined =
+            typeof cfg?.defaultEvaluationEndpoint === "string" ? cfg.defaultEvaluationEndpoint : undefined;
         const seedString = cfg?.seed;
-        const maxConc: number | undefined = cfg?.maxConcurrent ?? cfg?.maxConcurrency;
-        const reps: number | undefined = cfg?.repetitions;
-        const modelItems: any[] = Array.isArray(cfg?.models) ? cfg.models : [];
-        const datasets: number[] = Array.isArray(cfg?.datasets) ? cfg.datasets.map((d: any) => parseInt(d)) : [];
+        const maxConc = cfg?.maxConcurrent ?? cfg?.maxConcurrency;
+        const reps = cfg?.repetitions;
+        const modelItems: YamlModelItem[] = Array.isArray(cfg?.models) ? cfg.models : [];
+        const datasets: number[] = Array.isArray(cfg?.datasets)
+            ? cfg.datasets.map((d) => parseInt(String(d))).filter((n) => Number.isFinite(n))
+            : [];
 
         setSelectedDatasets(datasets);
+
+        if (typeof cfg?.name === "string" || typeof cfg?.name === "number") {
+            setExperimentName(String(cfg.name).trim());
+        }
 
         if (defaultEvaluationEndpoint) {
             const presetHit = findPreset(defaultEvaluationEndpoint, availableEvaluationEndpoints);
@@ -120,10 +163,10 @@ export function useYamlImportExport(props: {
         if (typeof cfg?.activitiesOnly === "boolean") setActivitiesOnly(cfg.activitiesOnly);
 
         if (modelItems.length > 0) {
-            const next: ModelRowState[] = modelItems.map((model: any, idx: number) => {
+            const next: ModelRowState[] = modelItems.map((model, idx) => {
                 const label = String(model?.label ?? `Model ${idx + 1}`);
 
-                const endpoint = model?.evaluationEndpoint;
+                const endpoint = typeof model?.evaluationEndpoint === "string" ? model.evaluationEndpoint : undefined;
                 let endpointChoice: "default" | "preset" | "custom" = "default";
                 let selectedPresetEndpoint = "";
                 let customEndpoint = "";
@@ -140,9 +183,10 @@ export function useYamlImportExport(props: {
                 }
 
                 const llmProps = model?.llmProps ?? {};
-                const baseUrl = llmProps?.baseUrl ?? null;
-                const modelName = (llmProps?.modelName ?? llmProps?.model) ?? null;
-                const apiKey = llmProps?.apiKey ?? null;
+                const baseUrl = typeof llmProps?.baseUrl === "string" ? llmProps.baseUrl : null;
+                const modelNameCandidate = llmProps?.modelName ?? llmProps?.model;
+                const modelName = typeof modelNameCandidate === "string" ? modelNameCandidate : null;
+                const apiKey = typeof llmProps?.apiKey === "string" ? llmProps.apiKey : null;
                 const timeoutSeconds = typeof llmProps?.timeoutSeconds === "number" ? llmProps.timeoutSeconds : null;
                 const temperature = typeof llmProps?.temperature === "number" ? llmProps.temperature : null;
                 const topP = typeof llmProps?.topP === "number" ? llmProps.topP : null;
@@ -192,6 +236,8 @@ export function useYamlImportExport(props: {
         });
 
         return {
+            // First, so the name is at the top of the YAML file.
+            name: experimentName.trim() || undefined,
             defaultEvaluationEndpoint: effectiveDefaultEndpoint,
             seed: seed || undefined,
             maxConcurrent: maxConcurrent || 1,
@@ -214,7 +260,7 @@ export function useYamlImportExport(props: {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `evaluation-config.yaml`;
+        a.download = `${safeFileName(experimentName) || "evaluation-config"}.yaml`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
