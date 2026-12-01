@@ -6,6 +6,7 @@ import de.mertendieckmann.griplbackend.model.dto.Dataset
 import de.mertendieckmann.griplbackend.repository.DatasetRepository
 import de.mertendieckmann.griplbackend.security.AUTHENTICATED_GRIPL_ROLE_ATTRIBUTE
 import de.mertendieckmann.griplbackend.security.AUTHENTICATED_USER_ID_ATTRIBUTE
+import de.mertendieckmann.griplbackend.application.dataset.DatasetDuplicationService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -35,13 +36,64 @@ class DatasetControllerOwnershipTest {
 
     private val repo = mock<DatasetRepository>()
     private val transferService = mock<DatasetTransferService>()
-    private val controller = DatasetController(repo, transferService)
+    private val duplicationService = mock<DatasetDuplicationService>()
+    private val controller = DatasetController(
+        datasetRepository = repo,
+        datasetTransferService = transferService,
+        datasetDuplicationService = duplicationService
+    )
 
     private fun exchangeAs(userId: String?, griplRole: String? = "admin"): MockServerWebExchange =
         MockServerWebExchange.from(MockServerHttpRequest.get("/dataset")).apply {
             if (userId != null) attributes[AUTHENTICATED_USER_ID_ATTRIBUTE] = userId
             if (griplRole != null) attributes[AUTHENTICATED_GRIPL_ROLE_ATTRIBUTE] = griplRole
         }
+
+    @Test
+    fun `researcher and admin can duplicate a dataset`() {
+        whenever(duplicationService.duplicateDataset(5, "user-1"))
+            .thenReturn(12L)
+
+        for (role in listOf("researcher", "admin")) {
+            val response = controller.duplicateDataset(
+                5,
+                exchangeAs("user-1", griplRole = role)
+            ).block()!!
+
+            assertEquals(HttpStatus.CREATED, response.statusCode)
+            assertEquals(12L, response.body)
+        }
+    }
+
+    @Test
+    fun `duplicate returns 404 for a missing or foreign dataset`() {
+        whenever(duplicationService.duplicateDataset(5, "user-1"))
+            .thenReturn(null)
+
+        val response = controller.duplicateDataset(
+            5,
+            exchangeAs("user-1")
+        ).block()!!
+
+        assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
+        verify(duplicationService).duplicateDataset(5, "user-1")
+    }
+
+    @Test
+    fun `unprivileged roles cannot duplicate datasets`() {
+        for (role in listOf("dpo", "end-user")) {
+            val exception = assertThrows(ResponseStatusException::class.java) {
+                controller.duplicateDataset(
+                    5,
+                    exchangeAs("user-1", griplRole = role)
+                ).block()
+            }
+
+            assertEquals(HttpStatus.FORBIDDEN, exception.statusCode)
+        }
+
+        verify(duplicationService, never()).duplicateDataset(any(), any())
+    }
 
     @Test
     fun `create stamps the authenticated user as owner`() {

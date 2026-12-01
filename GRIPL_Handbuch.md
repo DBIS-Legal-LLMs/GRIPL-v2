@@ -228,6 +228,36 @@ Hier sind alle bereits gelabelten Elemente mit Name, ID, Kategorien und Notiz au
 
 > 💾 **Wichtig:** Änderungen werden erst mit **Save Test Case** gespeichert. Der Button ist nur aktiv, wenn es ungespeicherte Änderungen gibt. Nach erfolgreichem Speichern erscheint eine Bestätigung.
 
+### 4.4 Datensätze und Testfälle duplizieren
+
+Researcher und Admins können eigene Datensätze und Testfälle über das
+Kopier-Symbol in der Labeling-Übersicht duplizieren.
+
+**Einzelnen Testfall duplizieren**
+
+1. Klappen Sie den Datensatz auf und klicken Sie beim gewünschten Testfall
+   auf das Kopier-Symbol.
+2. Wählen Sie im Dialog das Ziel-Dataset aus. Das bisherige Dataset ist
+   vorausgewählt; Sie können auch eines Ihrer anderen Datasets auswählen.
+3. Bestätigen Sie mit **Duplicate**.
+
+Die Kopie erscheint im gewählten Dataset mit dem Namenszusatz `(copy)`.
+
+**Ganzes Dataset duplizieren**
+
+1. Klicken Sie in der Zeile des Datasets auf das Kopier-Symbol.
+2. Bestätigen Sie den Dialog mit **Duplicate**.
+
+Das neue Dataset erscheint am Ende der Liste mit dem Namenszusatz `(copy)`.
+Es enthält alle Testfälle mit ihren bisherigen Namen. Auch leere Datasets
+können dupliziert werden.
+
+BPMN-Modelle, Erklärungen und Label-Zuordnungen werden übernommen, auch
+Zuordnungen zu archivierten Labels. Änderungen am Diagramm oder an den
+Zuordnungen der Kopie wirken sich nicht auf das Original aus. Die globalen
+Label-Definitionen bleiben gemeinsam: Eine spätere Änderung an einem
+Labelnamen oder einer Labelfarbe gilt weiterhin für alle Verwendungen.
+
 ---
 
 ## 5. Evaluation – LLMs systematisch vergleichen

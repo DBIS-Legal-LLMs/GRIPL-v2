@@ -287,6 +287,19 @@ Eigene Labels stehen in allen Datasets derselben GRIPL-Installation zur Verfügu
 
 **Auswertung:** In der binären Evaluation zählt ein Element mit einem eigenen Label als relevant. In der Multiclass-Evaluation zählen nur die vordefinierten Verarbeitungsklassen. Hat ein Element ausschließlich eigene Labels, hat es dort keine erwartete Verarbeitungsklasse.
 
+### Datensätze und Testfälle duplizieren
+
+Über das Kopier-Symbol in der Labeling-Übersicht können Researcher und Admins
+ein ganzes Dataset oder einen einzelnen Testfall kopieren. Beim einzelnen
+Testfall wird das Ziel-Dataset im Dialog ausgewählt. Ein ganzes Dataset wird
+als neues Dataset mit allen enthaltenen Testfällen angelegt.
+
+Die Kopien enthalten bereits die bisherigen Labels und Erklärungen. Für eine
+unabhängige Erstannotation sollten deshalb ungelabelte Modelle verwendet
+werden, damit bestehende Zuordnungen die Entscheidung nicht beeinflussen.
+
+Eine ausführliche Bedienungsanleitung steht im Benutzerhandbuch unter
+„4.4 Datensätze und Testfälle duplizieren“.
 
 ---
 
@@ -356,6 +369,7 @@ Auch im Feld `reason` dürfen keine echten Namen oder Firmenangaben stehen. Dort
 | --- | --- | --- |
 | 1.0 | 01.10.2026 | Erste Fassung |
 | 1.1 | 11.11.2026 | Anleitung für eigene Labels ergänzt |
+| 1.2 | 01.12.2026 | Hinweise zur Duplizierung von Datasets und Testfällen ergänzt |
 
 ---
 
