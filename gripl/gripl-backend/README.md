@@ -139,6 +139,41 @@ element assignments. During import, exported label IDs are resolved to the
 target database's local label IDs; unknown custom labels are created. Older ZIP
 files containing only `dataset.csv` and `evaluation_data.csv` remain supported.
 
+### Dataset and test case duplication
+
+Both endpoints require the `researcher` or `admin` role.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/dataset/{datasetId}/duplicate` | Copies an owned dataset with all its test cases and label assignments. |
+| POST | `/dataset/testcase/{id}/duplicate` | Copies an owned test case into an owned target dataset. |
+
+To duplicate a test case, send the target dataset ID:
+
+```json
+{
+  "targetDatasetId": 12
+}
+```
+
+The target may also be the test case's current dataset. Dataset duplication
+does not require a request body.
+
+Both endpoints return `201 Created` with the new entry's ID as a JSON number.
+A missing or foreign source or target returns `404 Not Found`.
+
+Copies receive new IDs and timestamps. A duplicated dataset gets the suffix
+`(copy)` and preserves the names of its test cases. An individually duplicated
+test case gets the suffix `(copy)`.
+
+BPMN XML, explanations, existing classifications and relational label
+assignments are copied, including assignments to archived labels. Global label
+definitions are reused. Assignments in the original and the copy can be
+changed independently.
+
+Dataset duplication runs in one transaction. If a test case cannot be copied,
+the entire dataset copy is rolled back.
+
 ## Running Locally with Maven
 
 You can run the backend locally using **Maven**. Make sure Maven is installed on your system.
