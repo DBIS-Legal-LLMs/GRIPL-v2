@@ -9,7 +9,7 @@ import getDatasets from "@/actions/get-datasets";
 
 const EvaluationPage = dynamic(() => import("@/components/evaluation/evaluation-page"), {
     ssr: false,
-    loading: () => <div className="flex justify-center items-center h-screen"><Spinner size="large" /></div>
+    loading: () => <div className="flex justify-center items-center h-full"><Spinner size="large" /></div>
 });
 
 export default function Evaluation() {
@@ -32,10 +32,12 @@ export default function Evaluation() {
     }, []);
 
     if (isLoading) {
-        return <div className="flex justify-center items-center h-screen"><Spinner size="large" /></div>;
+        return <div className="flex justify-center items-center h-full"><Spinner size="large" /></div>;
     }
 
-    return <ColorProvider>
-        <EvaluationPage datasets={datasets} />
-    </ColorProvider>
+    return <div className="h-full w-full overflow-y-auto">
+        <ColorProvider>
+            <EvaluationPage datasets={datasets} />
+        </ColorProvider>
+    </div>;
 }

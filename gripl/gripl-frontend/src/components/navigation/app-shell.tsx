@@ -27,12 +27,14 @@ export default function AppShell({ children }: AppShellProps) {
         <SidebarProvider className="h-full w-full">
             <AppSidebar />
             <SidebarInset className="h-full w-full">
-                <header className="h-16 flex-shrink-0 px-2 flex flex-row items-center justify-between space-x-4 bg-sidebar sticky top-0 z-10">
-                    <div className="flex flex-row space-x-4 items-center">
-                        <SidebarTrigger/>
-                        <AppBreadCrumbs />
+                <header className="h-14 flex-shrink-0 px-4 flex flex-row items-center justify-between gap-4 bg-background border-b border-border sticky top-0 z-10 shadow-sm">
+                    <div className="flex flex-row items-center gap-3 min-w-0">
+                        <SidebarTrigger className="shrink-0"/>
+                        <div className="hidden sm:block min-w-0">
+                            <AppBreadCrumbs />
+                        </div>
                     </div>
-                    <ThemeToggle />
+                    <ThemeToggle className="shrink-0" />
                 </header>
                 {children}
             </SidebarInset>
