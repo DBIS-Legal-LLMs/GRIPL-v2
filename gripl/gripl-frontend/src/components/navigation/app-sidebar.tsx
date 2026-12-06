@@ -121,13 +121,13 @@ export default function AppSidebar() {
                     <Label className="text-xs font-medium text-sidebar-foreground/80">Analysis Endpoint</Label>
                     <div className="w-full max-w-full overflow-hidden">
                         <Select value={selectedEndpoint} onValueChange={setSelectedEndpoint}>
-                            <SelectTrigger className="h-8 w-full overflow-hidden text-xs">
+                            <SelectTrigger className="h-8 w-full overflow-hidden text-xs text-left">
                                 <SelectValue placeholder="Select endpoint" />
                             </SelectTrigger>
                             <SelectContent className="w-[250px] max-w-[250px]">
                                 {availableEndpoints.map((endpoint) => (
-                                    <SelectItem key={endpoint.endpoint} value={endpoint.endpoint} className="max-w-[242px]">
-                                        <span className="block w-full truncate">{endpoint.name}</span>
+                                    <SelectItem key={endpoint.endpoint} value={endpoint.endpoint} className="max-w-[242px] text-left">
+                                        <span className="block w-full truncate text-left">{endpoint.name}</span>
                                     </SelectItem>
                                 ))}
                             </SelectContent>
