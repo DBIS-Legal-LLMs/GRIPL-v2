@@ -1,21 +1,11 @@
 "use client"
 
-import {ChangeEvent, RefObject, useRef, useState} from "react";
+import {ChangeEvent, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {Dataset} from "@/models/dto/Dataset";
 import {useToast} from "@/components/ui/toast";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
 import {extractErrorDetails, toErrorMessage} from "@/lib/http-error";
-
-export interface BulkBpmnUpload {
-    inputRef: RefObject<HTMLInputElement | null>;
-    isUploading: boolean;
-    progress: { current: number; total: number } | null;
-    openFileSelection: () => void;
-    handleFileSelection: (event: ChangeEvent<HTMLInputElement>) => void;
-    /** Uploads the given files as new test cases — used by the file picker and by drag & drop. */
-    uploadFiles: (files: File[]) => Promise<void>;
-}
 
 /**
  * Bulk upload of BPMN files as new, initially unlabeled test cases into a
@@ -26,7 +16,7 @@ export interface BulkBpmnUpload {
  * The caller renders the input (`inputRef`) and opens the file selection via
  * `openFileSelection`, e.g. from a dropdown menu item.
  */
-export function useBulkBpmnUpload(dataset: Dataset): BulkBpmnUpload {
+export function useBulkBpmnUpload(dataset: Dataset) {
     const inputRef = useRef<HTMLInputElement | null>(null);
 
     const router = useRouter();
@@ -132,3 +122,10 @@ export function useBulkBpmnUpload(dataset: Dataset): BulkBpmnUpload {
 
     return {inputRef, isUploading, progress, openFileSelection, handleFileSelection, uploadFiles};
 }
+
+/**
+ * The hook's return value — derived from the implementation so the ref type
+ * always matches the installed @types/react (a hand-written RefObject
+ * annotation can drift from what `useRef` actually returns).
+ */
+export type BulkBpmnUpload = ReturnType<typeof useBulkBpmnUpload>;
