@@ -45,8 +45,9 @@ export default function EditTestcaseButton({testcase}: EditTestcaseButtonProps) 
     }
 
     return <Dialog open={showEditTestcaseDialog} onOpenChange={setShowEditTestcaseDialog}>
-        <Button variant="outline" className="z-10" onClick={() => setShowEditTestcaseDialog(true)}>
-            <Pencil className="h-2 w-2" />
+        <Button variant="ghost" size="icon" className="z-10" title="Edit test case"
+                onClick={() => setShowEditTestcaseDialog(true)}>
+            <Pencil className="h-4 w-4" />
         </Button>
         <DialogContent>
             <DialogHeader>

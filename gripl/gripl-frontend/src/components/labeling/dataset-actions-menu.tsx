@@ -60,12 +60,13 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button
-                    variant="outline"
-                    className="aspect-square h-full shrink-0"
+                    variant="ghost"
+                    size="icon"
+                    className="shrink-0 text-muted-foreground"
                     title={upload.isUploading ? uploadLabel : "Dataset actions"}
                     aria-label={`Actions for dataset ${dataset.name}`}
                 >
-                    {upload.isUploading ? <Spinner className="h-6 w-6"/> : <MoreVertical className="h-6 w-6"/>}
+                    {upload.isUploading ? <Spinner className="h-5 w-5"/> : <MoreVertical className="h-5 w-5"/>}
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
