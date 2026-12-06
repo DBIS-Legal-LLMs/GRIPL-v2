@@ -17,13 +17,16 @@ import {useToast} from "@/components/ui/toast";
 import {toErrorMessage} from "@/lib/http-error";
 import {useBulkBpmnUpload} from "@/hooks/use-bulk-bpmn-upload";
 import {exportDatasets} from "@/components/labeling/export-datasets-button";
-import CreateTestCaseDialog from "@/components/labeling/create-test-case-dialog";
 import EditDatasetDialog from "@/components/labeling/edit-dataset-dialog";
 import DeleteDatasetDialog from "@/components/labeling/delete-dataset-dialog";
 
 interface DatasetActionsMenuProps {
     dataset: Dataset;
     testCaseCount: number;
+    /** Opens the create-test-case dialog. Its state lives in the parent
+        (DatasetListItem) so the "add test case" tile in the expanded grid can
+        open it as well. */
+    onCreateTestCase: () => void;
 }
 
 /**
@@ -32,8 +35,7 @@ interface DatasetActionsMenuProps {
  * content unmounts when it closes, which would instantly close a dialog that
  * lives inside it.
  */
-export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActionsMenuProps) {
-    const [createOpen, setCreateOpen] = useState(false);
+export default function DatasetActionsMenu({dataset, testCaseCount, onCreateTestCase}: DatasetActionsMenuProps) {
     const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
@@ -48,8 +50,8 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
     // trap is gone.
     const pendingDialogRef = useRef<(() => void) | null>(null);
 
-    function openDialogAfterMenuClose(setOpen: (open: boolean) => void) {
-        pendingDialogRef.current = () => setOpen(true);
+    function openDialogAfterMenuClose(open: () => void) {
+        pendingDialogRef.current = open;
     }
 
     async function handleExport() {
@@ -96,7 +98,7 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
             >
                 <DropdownMenuLabel className="truncate">{dataset.name}</DropdownMenuLabel>
                 <DropdownMenuSeparator/>
-                <DropdownMenuItem onSelect={() => openDialogAfterMenuClose(setCreateOpen)}>
+                <DropdownMenuItem onSelect={() => openDialogAfterMenuClose(onCreateTestCase)}>
                     <Plus/>
                     Create Test Case
                 </DropdownMenuItem>
@@ -105,7 +107,7 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
                     {uploadLabel}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator/>
-                <DropdownMenuItem onSelect={() => openDialogAfterMenuClose(setEditOpen)}>
+                <DropdownMenuItem onSelect={() => openDialogAfterMenuClose(() => setEditOpen(true))}>
                     <Pencil/>
                     Edit dataset
                 </DropdownMenuItem>
@@ -115,7 +117,7 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
                 </DropdownMenuItem>
                 <DropdownMenuSeparator/>
                 <DropdownMenuItem
-                    onSelect={() => openDialogAfterMenuClose(setDeleteOpen)}
+                    onSelect={() => openDialogAfterMenuClose(() => setDeleteOpen(true))}
                     className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
                     <Trash2/>
@@ -136,7 +138,6 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
         />
 
         {/* Dialogs outside the dropdown content, so they survive the menu closing. */}
-        <CreateTestCaseDialog dataset={dataset} open={createOpen} onOpenChange={setCreateOpen}/>
         <EditDatasetDialog dataset={dataset} open={editOpen} onOpenChange={setEditOpen}/>
         <DeleteDatasetDialog
             dataset={dataset}

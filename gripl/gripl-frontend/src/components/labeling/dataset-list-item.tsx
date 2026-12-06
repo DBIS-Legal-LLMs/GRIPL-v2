@@ -2,12 +2,14 @@
 
 import {useState} from "react";
 import {Collapsible, CollapsibleContent, CollapsibleTrigger} from "@/components/ui/collapsible";
-import {Card, CardHeader, CardTitle} from "@/components/ui/card";
+import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {ChevronDown} from "lucide-react";
 import {EvaluationDataMeta} from "@/models/dto/EvaluationData";
 import TestCaseCard from "@/components/labeling/test-case-card";
 import DatasetDescription from "@/components/labeling/dataset-description";
 import DatasetActionsMenu from "@/components/labeling/dataset-actions-menu";
+import AddTestCaseCard from "@/components/labeling/add-test-case-card";
+import CreateTestCaseDialog from "@/components/labeling/create-test-case-dialog";
 import {Dataset} from "@/models/dto/Dataset";
 
 interface DatasetListItemProps {
@@ -17,14 +19,17 @@ interface DatasetListItemProps {
 
 export default function DatasetListItem({ dataset, evaluationMetadata }: DatasetListItemProps) {
     const [isOpen, setIsOpen] = useState<boolean>(false);
+    // The create dialog's state lives here so both the actions menu and the
+    // "add test case" tile in the expanded grid can open it.
+    const [createOpen, setCreateOpen] = useState(false);
 
     return <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <Card className="w-full transition-colors hover:bg-muted/50">
-            <CardHeader className="flex-row items-center gap-2 space-y-0 py-4">
+        <Card className="w-full">
+            <CardHeader className="flex-row items-center gap-1 space-y-0 p-3">
                 {/* The clickable area covers title, description and chevron; the
                     actions menu sits next to it — inside the card, but outside the
                     trigger so clicking it doesn't toggle the collapsible. */}
-                <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-4 text-left">
+                <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-4 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted/50">
                     <div className="flex min-w-0 flex-1 flex-col space-y-1.5">
                         <CardTitle className="flex items-baseline gap-2 min-w-0">
                             <span className="truncate">{dataset.name}</span>
@@ -38,15 +43,25 @@ export default function DatasetListItem({ dataset, evaluationMetadata }: Dataset
                         className={`shrink-0 text-muted-foreground transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
                     />
                 </CollapsibleTrigger>
-                <DatasetActionsMenu dataset={dataset} testCaseCount={evaluationMetadata.length}/>
+                <DatasetActionsMenu
+                    dataset={dataset}
+                    testCaseCount={evaluationMetadata.length}
+                    onCreateTestCase={() => setCreateOpen(true)}
+                />
             </CardHeader>
+            <CollapsibleContent>
+                {/* The test cases live INSIDE the dataset card: one big box that
+                    visually contains its test cases instead of loose tiles below. */}
+                <CardContent className="rounded-b-xl border-t bg-muted/30 p-5">
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+                        {evaluationMetadata.slice().sort((a, b) => a.id - b.id).map(meta =>
+                            <TestCaseCard metadata={meta} key={meta.id}/>
+                        )}
+                        <AddTestCaseCard onClick={() => setCreateOpen(true)}/>
+                    </div>
+                </CardContent>
+            </CollapsibleContent>
         </Card>
-        <CollapsibleContent>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 pt-4 pb-1">
-                {evaluationMetadata.slice().sort((a, b) => a.id - b.id).map(meta =>
-                    <TestCaseCard metadata={meta} key={meta.id}/>
-                )}
-            </div>
-        </CollapsibleContent>
+        <CreateTestCaseDialog dataset={dataset} open={createOpen} onOpenChange={setCreateOpen}/>
     </Collapsible>
 }
