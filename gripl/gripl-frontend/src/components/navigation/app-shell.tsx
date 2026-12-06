@@ -40,7 +40,7 @@ export default function AppShell({ children }: AppShellProps) {
                     <div className="flex shrink-0 items-center gap-2">
                         {/* prefetch=false: same reason as the sidebar links — a prefetch
                             fetched pre-login would cache the middleware's login redirect. */}
-                        <Button variant="outline" size="icon" asChild className="text-muted-foreground">
+                        <Button variant="outline" size="icon" asChild>
                             <Link href="/settings" prefetch={false} title="Account settings" aria-label="Account settings">
                                 <Settings className="h-5 w-5"/>
                             </Link>
