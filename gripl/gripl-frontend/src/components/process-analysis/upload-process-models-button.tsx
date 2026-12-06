@@ -18,6 +18,10 @@ export default function UploadProcessModelsButton({onUploaded}: UploadProcessMod
     const fileInputRef = useRef<HTMLInputElement | null>(null)
     const [isUploading, setIsUploading] = useState(false)
     const [progress, setProgress] = useState<{ current: number; total: number } | null>(null)
+    const [isDragging, setIsDragging] = useState(false)
+    // dragenter/dragleave also fire when moving between child elements — the
+    // depth counter keeps the highlight on until the pointer actually leaves.
+    const dragDepthRef = useRef(0)
     const {showToast, showError} = useToast()
 
     async function uploadFile(file: File): Promise<ProcessModelListItem> {
@@ -38,9 +42,7 @@ export default function UploadProcessModelsButton({onUploaded}: UploadProcessMod
     }
 
     // Reports skipped, uploaded and failed files the same way as the labeling bulk upload.
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const selectedFiles = Array.from(e.target.files ?? [])
-        e.target.value = ""
+    async function uploadFiles(selectedFiles: File[]) {
         if (selectedFiles.length === 0) return
 
         const validFiles = selectedFiles.filter(file =>
@@ -93,7 +95,42 @@ export default function UploadProcessModelsButton({onUploaded}: UploadProcessMod
         }
     }
 
-    return <div>
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const selectedFiles = Array.from(e.target.files ?? [])
+        e.target.value = ""
+        await uploadFiles(selectedFiles)
+    }
+
+    function handleDragEnter(event: React.DragEvent) {
+        event.preventDefault()
+        dragDepthRef.current += 1
+        setIsDragging(true)
+    }
+
+    function handleDragOver(event: React.DragEvent) {
+        // preventDefault is required for the browser to allow dropping.
+        event.preventDefault()
+    }
+
+    function handleDragLeave() {
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setIsDragging(false)
+    }
+
+    function handleDrop(event: React.DragEvent) {
+        event.preventDefault()
+        dragDepthRef.current = 0
+        setIsDragging(false)
+        if (isUploading) return
+        void uploadFiles(Array.from(event.dataTransfer.files))
+    }
+
+    return <div
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+    >
         <input
             type="file"
             accept=".bpmn,.xml"
@@ -103,9 +140,12 @@ export default function UploadProcessModelsButton({onUploaded}: UploadProcessMod
             ref={fileInputRef}
         />
         <Button
-            variant="default"
+            variant="outline"
+            size="lg"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
+            className={isDragging ? "border-primary bg-primary/10" : undefined}
+            title="Upload BPMN / XML files — or drop them here"
         >
             {isUploading ? <Spinner size="small" className="mr-2 h-4 w-4"/> : <Upload className="mr-2 h-4 w-4"/>}
             {progress ? `Uploading ${progress.current}/${progress.total}` : "Upload Process Models"}
