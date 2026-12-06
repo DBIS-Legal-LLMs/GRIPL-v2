@@ -9,25 +9,29 @@ import {
     DialogHeader,
     DialogTitle
 } from "@/components/ui/dialog";
-import React from "react";
 import {Label} from "@/components/ui/label";
 import {Input} from "@/components/ui/input";
 import {useRouter} from "next/navigation";
-import {Plus} from "lucide-react";
 import emptyDiagram from "@/data/empty-diagram.bpmn";
 import {Dataset} from "@/models/dto/Dataset";
 import {useToast} from "@/components/ui/toast";
 import {extractErrorDetails, toErrorMessage} from "@/lib/http-error";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
 
-interface CreateTestCaseButtonProps {
+interface CreateTestCaseDialogProps {
     dataset: Dataset;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
 }
 
-export default function CreateTestCaseButton({ dataset }: CreateTestCaseButtonProps) {
+/**
+ * Controlled dialog (open state lives in the parent, e.g. DatasetActionsMenu)
+ * so it can be opened from a dropdown menu item — the dialog must not be a
+ * child of the dropdown content, which unmounts when the menu closes.
+ */
+export default function CreateTestCaseDialog({dataset, open, onOpenChange}: CreateTestCaseDialogProps) {
 
     const router = useRouter()
-    const [showCreateTestCaseDialog, setShowCreateTestCaseDialog] = React.useState(false)
     const {showToast, showError} = useToast()
 
     function handleTestCaseCreation() {
@@ -60,18 +64,14 @@ export default function CreateTestCaseButton({ dataset }: CreateTestCaseButtonPr
             console.log("Created test case with ID:", id);
             router.push(`/labeling/${id}`)
             router.refresh()
-            setShowCreateTestCaseDialog(false);
+            onOpenChange(false);
         }).catch(error => {
             console.error("There was an error creating the test case:", error);
             showError("Failed to create test case", toErrorMessage(error));
         })
     }
 
-    return <Dialog open={showCreateTestCaseDialog} onOpenChange={setShowCreateTestCaseDialog}>
-        <Button className="h-full" onClick={() => setShowCreateTestCaseDialog(true)}>
-            <Plus />
-            <span className="pl-2 text-center">Create Test Case</span>
-        </Button>
+    return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
             <DialogHeader>
                 <DialogTitle>Create Test Case for dataset {dataset.name}</DialogTitle>
@@ -86,7 +86,7 @@ export default function CreateTestCaseButton({ dataset }: CreateTestCaseButtonPr
                 </div>
             </div>
             <DialogFooter>
-                <Button variant="outline" onClick={() => setShowCreateTestCaseDialog(false)}>
+                <Button variant="outline" onClick={() => onOpenChange(false)}>
                     Cancel
                 </Button>
                 <Button type="submit" onClick={handleTestCaseCreation}>Create</Button>
