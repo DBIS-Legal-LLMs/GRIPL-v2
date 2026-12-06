@@ -20,32 +20,37 @@ export default function TestCaseCard({ metadata } : TestCaseCardProps) {
         imageClassName: "w-auto h-28",
     })
 
+    const href = `/labeling/${metadata.id}`;
+
     // h-full: all tiles in a grid row get the same height, even with multi-line names
     return <div className="flex flex-row items-stretch h-full min-w-0">
-        <Card className="flex-1 min-w-0 relative hover:bg-card/40">
-            <Link href={`/labeling/${metadata.id}`} className="block h-full">
-                <div className="p-4">
-                    <h2
-                        className="mr-24 truncate text-lg font-bold"
-                        title={metadata.name || "Test Case"}
-                    >
+        <Card className="flex-1 min-w-0 flex flex-col hover:bg-card/40">
+            {/* Title and action buttons share one flex row, so a long title
+                truncates next to the buttons instead of underneath them. */}
+            <div className="flex items-start gap-2 p-4 pb-3">
+                <Link href={href} className="block min-w-0 flex-1">
+                    <h2 className="truncate text-lg font-bold" title={metadata.name || "Test Case"}>
                         {metadata.name || "Test Case"}
                     </h2>
-                    <p className="text-xs text-muted-foreground mb-4 h-4">
-                        {metadata.labelCount ?? 0} labeled
-                        {(metadata.unclassifiedLabelCount ?? 0) > 0 && (
-                            <span className="text-amber-600"> · {metadata.unclassifiedLabelCount} without class</span>
-                        )}
-                    </p>
-                    { isLoading && !previewImage && <Skeleton className="h-28 w-full" /> }
-                    { previewImage }
+                </Link>
+                <div className="flex shrink-0 items-center gap-2">
+                    <EditTestcaseButton testcase={metadata} />
+                    <DownloadTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
+                    <DeleteTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
                 </div>
-            </Link>
-            <div className="absolute right-4 top-4 flex space-x-2">
-                <EditTestcaseButton testcase={metadata} />
-                <DownloadTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
-                <DeleteTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
             </div>
+            {/* The rest of the card stays clickable; hidden from keyboard and
+                screen readers because the title link above covers navigation. */}
+            <Link href={href} className="block flex-1 px-4 pb-4" tabIndex={-1} aria-hidden="true">
+                <p className="text-xs text-muted-foreground mb-4 h-4">
+                    {metadata.labelCount ?? 0} labeled
+                    {(metadata.unclassifiedLabelCount ?? 0) > 0 && (
+                        <span className="text-amber-600"> · {metadata.unclassifiedLabelCount} without class</span>
+                    )}
+                </p>
+                { isLoading && !previewImage && <Skeleton className="h-28 w-full" /> }
+                { previewImage }
+            </Link>
         </Card>
     </div>
 }
