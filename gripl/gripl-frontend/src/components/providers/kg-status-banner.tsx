@@ -80,7 +80,7 @@ export function KgStatusBanner() {
                 onClick={() => setDismissedPersisted(false)}
                 aria-label="Show knowledge graph warning"
                 title="The GDPR knowledge graph is empty — click for details"
-                className="fixed top-4 right-16 z-30 rounded-full text-yellow-500 hover:text-yellow-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
+                className="fixed top-4 right-28 z-30 rounded-full text-yellow-500 hover:text-yellow-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
             >
                 <Info className="h-6 w-6"/>
             </button>

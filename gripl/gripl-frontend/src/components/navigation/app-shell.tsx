@@ -2,7 +2,10 @@
 
 import React, { ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { Settings } from "lucide-react";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
 import AppSidebar from "@/components/navigation/app-sidebar";
 import AppBreadCrumbs from "@/components/navigation/app-breadcrumbs";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -34,7 +37,16 @@ export default function AppShell({ children }: AppShellProps) {
                             <AppBreadCrumbs />
                         </div>
                     </div>
-                    <ThemeToggle className="shrink-0" />
+                    <div className="flex shrink-0 items-center gap-2">
+                        {/* prefetch=false: same reason as the sidebar links — a prefetch
+                            fetched pre-login would cache the middleware's login redirect. */}
+                        <Button variant="outline" size="icon" asChild className="text-muted-foreground">
+                            <Link href="/settings" prefetch={false} title="Account settings" aria-label="Account settings">
+                                <Settings className="h-5 w-5"/>
+                            </Link>
+                        </Button>
+                        <ThemeToggle/>
+                    </div>
                 </header>
                 {children}
             </SidebarInset>
