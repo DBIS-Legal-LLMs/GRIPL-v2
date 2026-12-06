@@ -15,7 +15,7 @@ import {Spinner} from "@/components/ui/spinner";
 import {Dataset} from "@/models/dto/Dataset";
 import {useToast} from "@/components/ui/toast";
 import {toErrorMessage} from "@/lib/http-error";
-import {useBulkBpmnUpload} from "@/hooks/use-bulk-bpmn-upload";
+import {BulkBpmnUpload} from "@/hooks/use-bulk-bpmn-upload";
 import {exportDatasets} from "@/components/labeling/export-datasets-button";
 import EditDatasetDialog from "@/components/labeling/edit-dataset-dialog";
 import DeleteDatasetDialog from "@/components/labeling/delete-dataset-dialog";
@@ -27,6 +27,9 @@ interface DatasetActionsMenuProps {
         (DatasetListItem) so the "add test case" tile in the expanded grid can
         open it as well. */
     onCreateTestCase: () => void;
+    /** Shared bulk-upload state (lives in DatasetListItem) so the "add test
+        case" tile can show progress and accept drag & drop uploads too. */
+    upload: BulkBpmnUpload;
 }
 
 /**
@@ -35,12 +38,11 @@ interface DatasetActionsMenuProps {
  * content unmounts when it closes, which would instantly close a dialog that
  * lives inside it.
  */
-export default function DatasetActionsMenu({dataset, testCaseCount, onCreateTestCase}: DatasetActionsMenuProps) {
+export default function DatasetActionsMenu({dataset, testCaseCount, onCreateTestCase, upload}: DatasetActionsMenuProps) {
     const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
     const {showError} = useToast();
-    const upload = useBulkBpmnUpload(dataset);
 
     // Opening a dialog straight from a menu item freezes the page: Radix keeps
     // the closing menu's focus trap alive during its exit animation, and it

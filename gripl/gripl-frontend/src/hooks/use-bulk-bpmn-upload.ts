@@ -1,22 +1,32 @@
 "use client"
 
-import {ChangeEvent, useRef, useState} from "react";
+import {ChangeEvent, RefObject, useRef, useState} from "react";
 import {useRouter} from "next/navigation";
 import {Dataset} from "@/models/dto/Dataset";
 import {useToast} from "@/components/ui/toast";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
 import {extractErrorDetails, toErrorMessage} from "@/lib/http-error";
 
+export interface BulkBpmnUpload {
+    inputRef: RefObject<HTMLInputElement | null>;
+    isUploading: boolean;
+    progress: { current: number; total: number } | null;
+    openFileSelection: () => void;
+    handleFileSelection: (event: ChangeEvent<HTMLInputElement>) => void;
+    /** Uploads the given files as new test cases — used by the file picker and by drag & drop. */
+    uploadFiles: (files: File[]) => Promise<void>;
+}
+
 /**
  * Bulk upload of BPMN files as new, initially unlabeled test cases into a
  * dataset. Based on BpmnUploadButton: a hidden file input (opened
  * programmatically by the caller) that additionally allows selecting
- * multiple files.
+ * multiple files — plus `uploadFiles` for drag & drop.
  *
  * The caller renders the input (`inputRef`) and opens the file selection via
  * `openFileSelection`, e.g. from a dropdown menu item.
  */
-export function useBulkBpmnUpload(dataset: Dataset) {
+export function useBulkBpmnUpload(dataset: Dataset): BulkBpmnUpload {
     const inputRef = useRef<HTMLInputElement | null>(null);
 
     const router = useRouter();
@@ -55,10 +65,7 @@ export function useBulkBpmnUpload(dataset: Dataset) {
         }
     }
 
-    async function handleFileSelection(event: ChangeEvent<HTMLInputElement>) {
-        const selectedFiles = Array.from(event.target.files ?? []);
-        event.target.value = "";
-
+    async function uploadFiles(selectedFiles: File[]) {
         // Uses the same accepted file extensions as the Sandbox upload button.
         const validFiles = selectedFiles.filter((file) =>
             file.name.toLowerCase().endsWith(".bpmn") ||
@@ -117,5 +124,11 @@ export function useBulkBpmnUpload(dataset: Dataset) {
         }
     }
 
-    return {inputRef, isUploading, progress, openFileSelection, handleFileSelection};
+    async function handleFileSelection(event: ChangeEvent<HTMLInputElement>) {
+        const selectedFiles = Array.from(event.target.files ?? []);
+        event.target.value = "";
+        await uploadFiles(selectedFiles);
+    }
+
+    return {inputRef, isUploading, progress, openFileSelection, handleFileSelection, uploadFiles};
 }

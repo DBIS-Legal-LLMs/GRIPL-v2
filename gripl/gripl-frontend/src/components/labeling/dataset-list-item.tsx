@@ -10,6 +10,7 @@ import DatasetDescription from "@/components/labeling/dataset-description";
 import DatasetActionsMenu from "@/components/labeling/dataset-actions-menu";
 import AddTestCaseCard from "@/components/labeling/add-test-case-card";
 import CreateTestCaseDialog from "@/components/labeling/create-test-case-dialog";
+import {useBulkBpmnUpload} from "@/hooks/use-bulk-bpmn-upload";
 import {Dataset} from "@/models/dto/Dataset";
 
 interface DatasetListItemProps {
@@ -22,6 +23,9 @@ export default function DatasetListItem({ dataset, evaluationMetadata }: Dataset
     // The create dialog's state lives here so both the actions menu and the
     // "add test case" tile in the expanded grid can open it.
     const [createOpen, setCreateOpen] = useState(false);
+    // One upload instance shared by the actions menu and the add-test-case
+    // tile, so both show the same progress.
+    const upload = useBulkBpmnUpload(dataset);
 
     return <Collapsible open={isOpen} onOpenChange={setIsOpen}>
         <Card className="w-full">
@@ -47,6 +51,7 @@ export default function DatasetListItem({ dataset, evaluationMetadata }: Dataset
                     dataset={dataset}
                     testCaseCount={evaluationMetadata.length}
                     onCreateTestCase={() => setCreateOpen(true)}
+                    upload={upload}
                 />
             </CardHeader>
             <CollapsibleContent>
@@ -57,7 +62,12 @@ export default function DatasetListItem({ dataset, evaluationMetadata }: Dataset
                         {evaluationMetadata.slice().sort((a, b) => a.id - b.id).map(meta =>
                             <TestCaseCard metadata={meta} key={meta.id}/>
                         )}
-                        <AddTestCaseCard onClick={() => setCreateOpen(true)}/>
+                        <AddTestCaseCard
+                            onClick={() => setCreateOpen(true)}
+                            onFilesDropped={upload.uploadFiles}
+                            isUploading={upload.isUploading}
+                            progress={upload.progress}
+                        />
                     </div>
                 </CardContent>
             </CollapsibleContent>
