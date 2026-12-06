@@ -1,6 +1,6 @@
 "use client"
 
-import {useState} from "react";
+import {useRef, useState} from "react";
 import {Button} from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -40,6 +40,18 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
     const {showError} = useToast();
     const upload = useBulkBpmnUpload(dataset);
 
+    // Opening a dialog straight from a menu item freezes the page: Radix keeps
+    // the closing menu's focus trap alive during its exit animation, and it
+    // fights the opening dialog's focus trap in an infinite focus loop (known
+    // Radix issue). So the dialog open is deferred until the menu has fully
+    // closed — the menu's onCloseAutoFocus below is the first moment its focus
+    // trap is gone.
+    const pendingDialogRef = useRef<(() => void) | null>(null);
+
+    function openDialogAfterMenuClose(setOpen: (open: boolean) => void) {
+        pendingDialogRef.current = () => setOpen(true);
+    }
+
     async function handleExport() {
         setIsExporting(true);
         try {
@@ -69,10 +81,22 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
                     {upload.isUploading ? <Spinner className="h-5 w-5"/> : <MoreVertical className="h-5 w-5"/>}
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent
+                align="end"
+                className="w-56"
+                onCloseAutoFocus={(event) => {
+                    const openDialog = pendingDialogRef.current;
+                    if (!openDialog) return;
+                    // A dialog is about to open — don't restore focus to the
+                    // trigger, the dialog's focus trap takes over from here.
+                    event.preventDefault();
+                    pendingDialogRef.current = null;
+                    openDialog();
+                }}
+            >
                 <DropdownMenuLabel className="truncate">{dataset.name}</DropdownMenuLabel>
                 <DropdownMenuSeparator/>
-                <DropdownMenuItem onSelect={() => setCreateOpen(true)}>
+                <DropdownMenuItem onSelect={() => openDialogAfterMenuClose(setCreateOpen)}>
                     <Plus/>
                     Create Test Case
                 </DropdownMenuItem>
@@ -81,7 +105,7 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
                     {uploadLabel}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator/>
-                <DropdownMenuItem onSelect={() => setEditOpen(true)}>
+                <DropdownMenuItem onSelect={() => openDialogAfterMenuClose(setEditOpen)}>
                     <Pencil/>
                     Edit dataset
                 </DropdownMenuItem>
@@ -91,7 +115,7 @@ export default function DatasetActionsMenu({dataset, testCaseCount}: DatasetActi
                 </DropdownMenuItem>
                 <DropdownMenuSeparator/>
                 <DropdownMenuItem
-                    onSelect={() => setDeleteOpen(true)}
+                    onSelect={() => openDialogAfterMenuClose(setDeleteOpen)}
                     className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                 >
                     <Trash2/>
