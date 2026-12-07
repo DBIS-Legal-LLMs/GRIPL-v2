@@ -71,9 +71,9 @@ export default function DuplicateDatasetDialog({dataset, testCaseCount, open, on
             <DialogHeader>
                 <DialogTitle>Duplicate Dataset</DialogTitle>
                 <DialogDescription>
-                    Create a copy of "{dataset.name}" with all {testCaseCount}{" "}
+                    Create a copy of &quot;{dataset.name}&quot; with all {testCaseCount}{" "}
                     test case{testCaseCount === 1 ? "" : "s"} and their label assignments.
-                    The new dataset will be named "{dataset.name} (copy)".
+                    The new dataset will be named &quot;{dataset.name} (copy)&quot;.
                 </DialogDescription>
             </DialogHeader>
             <DialogFooter>
