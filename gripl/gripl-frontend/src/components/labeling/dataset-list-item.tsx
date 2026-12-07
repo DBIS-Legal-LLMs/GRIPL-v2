@@ -36,7 +36,7 @@ export default function DatasetListItem({ dataset, datasets, evaluationMetadata 
                     trigger so clicking it doesn't toggle the collapsible. */}
                 <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-4 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted/50">
                     <div className="flex min-w-0 flex-1 flex-col space-y-1.5">
-                        <CardTitle className="flex items-baseline gap-2 min-w-0">
+                        <CardTitle className="flex items-baseline gap-2 min-w-0 leading-snug">
                             <span className="truncate">{dataset.name}</span>
                             <span className="whitespace-nowrap text-sm font-normal text-muted-foreground">
                                 · {evaluationMetadata.length} test case{evaluationMetadata.length === 1 ? "" : "s"}
