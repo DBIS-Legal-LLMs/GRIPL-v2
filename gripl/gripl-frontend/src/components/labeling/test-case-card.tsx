@@ -27,34 +27,35 @@ export default function TestCaseCard({ metadata, datasets }: TestCaseCardProps) 
 
     // h-full: all tiles in a grid row get the same height, even with multi-line names
     return <div className="flex flex-row items-stretch h-full min-w-0">
-        <Card className="flex-1 min-w-0 flex flex-col hover:bg-card/40">
-            {/* Title and action buttons share one flex row, so a long title
-                truncates next to the buttons instead of underneath them. */}
-            <div className="flex items-start gap-2 p-4 pb-3">
-                <Link href={href} className="block min-w-0 flex-1">
+        <Card className="flex-1 min-w-0 flex flex-row hover:bg-card/40">
+            {/* Content takes the full remaining width — the actions sit in a
+                narrow vertical column on the right edge, so the title gets as
+                much room as possible. */}
+            <div className="flex min-w-0 flex-1 flex-col">
+                <Link href={href} className="block min-w-0 px-4 pt-4 pb-3">
                     <h2 className="truncate text-lg font-bold" title={metadata.name || "Test Case"}>
                         {metadata.name || "Test Case"}
                     </h2>
                 </Link>
-                <div className="flex shrink-0 items-center gap-2">
-                    <DuplicateTestcaseButton testcase={metadata} datasets={datasets}/>
-                    <EditTestcaseButton testcase={metadata} />
-                    <DownloadTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
-                    <DeleteTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
-                </div>
+                {/* The rest of the card stays clickable; hidden from keyboard and
+                    screen readers because the title link above covers navigation. */}
+                <Link href={href} className="block flex-1 px-4 pb-4" tabIndex={-1} aria-hidden="true">
+                    <p className="text-xs text-muted-foreground mb-4 h-4">
+                        {metadata.labelCount ?? 0} labeled
+                        {(metadata.unclassifiedLabelCount ?? 0) > 0 && (
+                            <span className="text-amber-600"> · {metadata.unclassifiedLabelCount} without class</span>
+                        )}
+                    </p>
+                    { isLoading && !previewImage && <Skeleton className="h-28 w-full" /> }
+                    { previewImage }
+                </Link>
             </div>
-            {/* The rest of the card stays clickable; hidden from keyboard and
-                screen readers because the title link above covers navigation. */}
-            <Link href={href} className="block flex-1 px-4 pb-4" tabIndex={-1} aria-hidden="true">
-                <p className="text-xs text-muted-foreground mb-4 h-4">
-                    {metadata.labelCount ?? 0} labeled
-                    {(metadata.unclassifiedLabelCount ?? 0) > 0 && (
-                        <span className="text-amber-600"> · {metadata.unclassifiedLabelCount} without class</span>
-                    )}
-                </p>
-                { isLoading && !previewImage && <Skeleton className="h-28 w-full" /> }
-                { previewImage }
-            </Link>
+            <div className="flex shrink-0 flex-col items-center justify-center gap-1 py-2 pr-2">
+                <DuplicateTestcaseButton testcase={metadata} datasets={datasets}/>
+                <EditTestcaseButton testcase={metadata} />
+                <DownloadTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
+                <DeleteTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
+            </div>
         </Card>
     </div>
 }
