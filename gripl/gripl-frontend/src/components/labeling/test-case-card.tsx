@@ -3,6 +3,8 @@
 import {Card} from "@/components/ui/card";
 import Link from "next/link";
 import DeleteTestCaseButton from "@/components/labeling/delete-test-case-button";
+import DuplicateTestcaseButton from "@/components/labeling/duplicate-testcase-button";
+import {Dataset} from "@/models/dto/Dataset";
 import DownloadTestCaseButton from "@/components/labeling/download-test-case-button";
 import EditTestcaseButton from "@/components/labeling/edit-testcase-button";
 import {EvaluationDataMeta} from "@/models/dto/EvaluationData";
@@ -10,10 +12,11 @@ import {Skeleton} from "@/components/ui/skeleton";
 import useLoadPreviewImage from "@/hooks/use-load-preview-image";
 
 interface TestCaseCardProps {
-    metadata: EvaluationDataMeta
+    metadata: EvaluationDataMeta;
+    datasets: Dataset[];
 }
 
-export default function TestCaseCard({ metadata } : TestCaseCardProps) {
+export default function TestCaseCard({ metadata, datasets }: TestCaseCardProps) {
 
     const { previewImage, isLoading} = useLoadPreviewImage({
         testCaseId: metadata.id,
@@ -34,6 +37,7 @@ export default function TestCaseCard({ metadata } : TestCaseCardProps) {
                     </h2>
                 </Link>
                 <div className="flex shrink-0 items-center gap-2">
+                    <DuplicateTestcaseButton testcase={metadata} datasets={datasets}/>
                     <EditTestcaseButton testcase={metadata} />
                     <DownloadTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
                     <DeleteTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>

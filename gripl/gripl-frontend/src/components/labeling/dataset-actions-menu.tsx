@@ -10,7 +10,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import {Download, MoreVertical, Pencil, Plus, Trash2, Upload} from "lucide-react";
+import {Copy, Download, MoreVertical, Pencil, Plus, Trash2, Upload} from "lucide-react";
 import {Spinner} from "@/components/ui/spinner";
 import {Dataset} from "@/models/dto/Dataset";
 import {useToast} from "@/components/ui/toast";
@@ -19,6 +19,7 @@ import {BulkBpmnUpload} from "@/hooks/use-bulk-bpmn-upload";
 import {exportDatasets} from "@/components/labeling/export-datasets-button";
 import EditDatasetDialog from "@/components/labeling/edit-dataset-dialog";
 import DeleteDatasetDialog from "@/components/labeling/delete-dataset-dialog";
+import DuplicateDatasetDialog from "@/components/labeling/duplicate-dataset-dialog";
 
 interface DatasetActionsMenuProps {
     dataset: Dataset;
@@ -41,6 +42,7 @@ interface DatasetActionsMenuProps {
 export default function DatasetActionsMenu({dataset, testCaseCount, onCreateTestCase, upload}: DatasetActionsMenuProps) {
     const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
+    const [duplicateOpen, setDuplicateOpen] = useState(false);
     const [isExporting, setIsExporting] = useState(false);
     const {showError} = useToast();
 
@@ -113,6 +115,10 @@ export default function DatasetActionsMenu({dataset, testCaseCount, onCreateTest
                     <Pencil/>
                     Edit dataset
                 </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => openDialogAfterMenuClose(() => setDuplicateOpen(true))}>
+                    <Copy/>
+                    Duplicate dataset
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void handleExport()} disabled={isExporting}>
                     {isExporting ? <Spinner className="h-4 w-4"/> : <Download/>}
                     Export dataset
@@ -141,6 +147,12 @@ export default function DatasetActionsMenu({dataset, testCaseCount, onCreateTest
 
         {/* Dialogs outside the dropdown content, so they survive the menu closing. */}
         <EditDatasetDialog dataset={dataset} open={editOpen} onOpenChange={setEditOpen}/>
+        <DuplicateDatasetDialog
+            dataset={dataset}
+            testCaseCount={testCaseCount}
+            open={duplicateOpen}
+            onOpenChange={setDuplicateOpen}
+        />
         <DeleteDatasetDialog
             dataset={dataset}
             testCaseCount={testCaseCount}

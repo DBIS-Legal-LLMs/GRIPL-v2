@@ -15,10 +15,11 @@ import {Dataset} from "@/models/dto/Dataset";
 
 interface DatasetListItemProps {
     dataset: Dataset;
+    datasets: Dataset[];
     evaluationMetadata: EvaluationDataMeta[];
 }
 
-export default function DatasetListItem({ dataset, evaluationMetadata }: DatasetListItemProps) {
+export default function DatasetListItem({ dataset, datasets, evaluationMetadata }: DatasetListItemProps) {
     const [isOpen, setIsOpen] = useState<boolean>(false);
     // The create dialog's state lives here so both the actions menu and the
     // "add test case" tile in the expanded grid can open it.
@@ -60,7 +61,7 @@ export default function DatasetListItem({ dataset, evaluationMetadata }: Dataset
                 <CardContent className="rounded-b-xl border-t bg-muted/30 p-5">
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
                         {evaluationMetadata.slice().sort((a, b) => a.id - b.id).map(meta =>
-                            <TestCaseCard metadata={meta} key={meta.id}/>
+                            <TestCaseCard metadata={meta} datasets={datasets} key={meta.id}/>
                         )}
                         <AddTestCaseCard
                             onClick={() => setCreateOpen(true)}
