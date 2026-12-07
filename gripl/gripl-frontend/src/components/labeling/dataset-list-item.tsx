@@ -6,6 +6,7 @@ import {Card, CardHeader, CardTitle} from "@/components/ui/card";import {Chevron
 import {EvaluationDataMeta} from "@/models/dto/EvaluationData";
 import TestCaseCard from "@/components/labeling/test-case-card";
 import CreateTestCaseButton from "@/components/labeling/create-test-case-button";
+import DuplicateDatasetButton from "@/components/labeling/duplicate-dataset-button";
 import BulkBpmnUploadButton from "@/components/labeling/bulk-bpmn-upload-button";
 import DeleteDatasetButton from "@/components/labeling/delete-dataset-button";
 import EditDatasetButton from "@/components/labeling/edit-dataset-button";
@@ -15,10 +16,11 @@ import {Dataset} from "@/models/dto/Dataset";
 
 interface DatasetListProps {
     dataset: Dataset;
+    datasets: Dataset[];
     evaluationMetadata: EvaluationDataMeta[];
 }
 
-export default function DatasetListItem({ dataset, evaluationMetadata }: DatasetListProps) {
+export default function DatasetListItem({ dataset, datasets, evaluationMetadata }: DatasetListProps) {
     const [isOpen, setIsOpen] = useState<boolean>(false);
 
     return <Collapsible open={isOpen} onOpenChange={setIsOpen}>
@@ -42,6 +44,10 @@ export default function DatasetListItem({ dataset, evaluationMetadata }: Dataset
             </CollapsibleTrigger>
             <CreateTestCaseButton dataset={dataset} />
             <BulkBpmnUploadButton dataset={dataset} />
+            <DuplicateDatasetButton
+                dataset={dataset}
+                testCaseCount={evaluationMetadata.length}
+            />
             <EditDatasetButton dataset={dataset} />
             <ExportDatasetsButton dataset={dataset} />
             <DeleteDatasetButton dataset={dataset} testCaseCount={evaluationMetadata.length} />
@@ -49,7 +55,7 @@ export default function DatasetListItem({ dataset, evaluationMetadata }: Dataset
         <CollapsibleContent>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 overflow-y-auto gap-4 pt-4">
                 {evaluationMetadata.sort((a, b) => a.id - b.id).map(meta =>
-                    <TestCaseCard metadata={meta} key={meta.id}/>
+                    <TestCaseCard metadata={meta} datasets={datasets} key={meta.id}/>
                 )}
             </div>
         </CollapsibleContent>
