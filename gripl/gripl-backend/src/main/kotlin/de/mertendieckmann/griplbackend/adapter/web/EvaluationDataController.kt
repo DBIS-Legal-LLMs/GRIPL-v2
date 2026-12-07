@@ -53,7 +53,17 @@ class EvaluationDataController(
         val userId = exchange.authenticatedUserId()
         exchange.requirePrivilegedGriplRole()
         val datasets = evaluationDataRepository.getEvaluationDataForOwner(userId, datasetId)
-        return datasets.map { EvaluationDataMeta(it.id, it.name, it.datasetId, it.expectedValues.size, it.unclassifiedLabelCount) }
+        return datasets.map {
+            EvaluationDataMeta(
+                id = it.id,
+                name = it.name,
+                datasetId = it.datasetId,
+                labelCount = it.expectedValues.size,
+                unclassifiedLabelCount = it.unclassifiedLabelCount,
+                language = it.language,
+                languageManuallySet = it.languageManuallySet
+            )
+        }
     }
 
     @Operation(
@@ -123,6 +133,46 @@ class EvaluationDataController(
     }
 
     @Operation(
+        summary = "Update Testcase language",
+        description = "Manually sets the language of an owned test case. " +
+            "Accepts de, en or und. Automatic detection preserves manual selections."
+    )
+    @PatchMapping("/{id}/language")
+    fun updateTestcaseLanguage(
+        @PathVariable("id") id: Long,
+        @RequestBody request: UpdateTestcaseLanguageRequest,
+        exchange: ServerWebExchange
+    ): Mono<ResponseEntity<Void>> {
+        val userId = exchange.authenticatedUserId()
+        exchange.requirePrivilegedGriplRole()
+
+        val language = request.language.trim().lowercase(java.util.Locale.ROOT)
+
+        if (language !in setOf("de", "en", "und")) {
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Language must be de, en or und."
+            )
+        }
+
+        return Mono.fromCallable<ResponseEntity<Void>> {
+            val updatedRows =
+                evaluationDataRepository.updateEvaluationDataLanguage(
+                    id,
+                    language,
+                    userId
+                )
+
+            if (updatedRows == 0) {
+                ResponseEntity.notFound().build<Void>()
+            } else {
+                ResponseEntity.noContent().build<Void>()
+            }
+        }.subscribeOn(Schedulers.boundedElastic())
+    }
+
+
+    @Operation(
         summary = "Update Testcase name by Id",
         description = "Updates only the name of an existing testcase entry."
     )
@@ -145,8 +195,13 @@ class EvaluationDataController(
             val updated = evaluationDataRepository.getEvaluationDataByIdForOwner(id, userId)!!
             ResponseEntity.ok(
                 EvaluationDataMeta(
-                    updated.id, updated.name, updated.datasetId,
-                    updated.expectedValues.size, updated.unclassifiedLabelCount
+                    id = updated.id,
+                    name = updated.name,
+                    datasetId = updated.datasetId,
+                    labelCount = updated.expectedValues.size,
+                    unclassifiedLabelCount = updated.unclassifiedLabelCount,
+                    language = updated.language,
+                    languageManuallySet = updated.languageManuallySet
                 )
             )
         } else {

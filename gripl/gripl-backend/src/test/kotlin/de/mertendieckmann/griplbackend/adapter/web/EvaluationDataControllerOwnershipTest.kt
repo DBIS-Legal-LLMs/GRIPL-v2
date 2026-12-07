@@ -2,6 +2,7 @@ package de.mertendieckmann.griplbackend.adapter.web
 
 import de.mertendieckmann.griplbackend.application.PreviewGenerator
 import de.mertendieckmann.griplbackend.model.dto.EvaluationData
+import de.mertendieckmann.griplbackend.model.dto.UpdateTestcaseLanguageRequest
 import de.mertendieckmann.griplbackend.model.dto.UpdateTestcaseNameRequest
 import de.mertendieckmann.griplbackend.repository.DatasetRepository
 import de.mertendieckmann.griplbackend.repository.EvaluationDataRepository
@@ -218,4 +219,74 @@ class EvaluationDataControllerOwnershipTest {
         assertEquals(HttpStatus.FORBIDDEN, ex.statusCode)
         verify(evalRepo, never()).updateEvaluationDataName(any(), anyOrNull(), any())
     }
+
+    @Test
+    fun `researcher and admin can set supported languages`() {
+        for (role in listOf("researcher", "admin")) {
+            for (language in listOf("de", "en", "und")) {
+                whenever(
+                    evalRepo.updateEvaluationDataLanguage(7, language, "user-1")
+                ).thenReturn(1)
+
+                val response = controller.updateTestcaseLanguage(
+                    7,
+                    UpdateTestcaseLanguageRequest(" ${language.uppercase()} "),
+                    exchangeAs("user-1", griplRole = role)
+                ).block()!!
+
+                assertEquals(HttpStatus.NO_CONTENT, response.statusCode)
+            }
+        }
+    }
+
+    @Test
+    fun `language update returns 404 for a missing or foreign test case`() {
+        whenever(
+            evalRepo.updateEvaluationDataLanguage(7, "en", "user-1")
+        ).thenReturn(0)
+
+        val response = controller.updateTestcaseLanguage(
+            7,
+            UpdateTestcaseLanguageRequest("en"),
+            exchangeAs("user-1")
+        ).block()!!
+
+        assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
+        verify(evalRepo).updateEvaluationDataLanguage(7, "en", "user-1")
+    }
+
+    @Test
+    fun `unsupported and blank language codes are rejected`() {
+        for (language in listOf("", "   ", "fr", "english")) {
+            val exception = assertThrows(ResponseStatusException::class.java) {
+                controller.updateTestcaseLanguage(
+                    7,
+                    UpdateTestcaseLanguageRequest(language),
+                    exchangeAs("user-1")
+                ).block()
+            }
+
+            assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+        }
+
+        verify(evalRepo, never()).updateEvaluationDataLanguage(any(), any(), any())
+    }
+
+    @Test
+    fun `unprivileged or missing roles cannot change the language`() {
+        for (role in listOf("dpo", "end-user", null)) {
+            val exception = assertThrows(ResponseStatusException::class.java) {
+                controller.updateTestcaseLanguage(
+                    7,
+                    UpdateTestcaseLanguageRequest("en"),
+                    exchangeAs("user-1", griplRole = role)
+                ).block()
+            }
+
+            assertEquals(HttpStatus.FORBIDDEN, exception.statusCode)
+        }
+
+        verify(evalRepo, never()).updateEvaluationDataLanguage(any(), any(), any())
+    }
+
 }

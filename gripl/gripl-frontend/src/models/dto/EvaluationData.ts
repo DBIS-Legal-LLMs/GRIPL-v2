@@ -1,9 +1,13 @@
+export type TestCaseLanguage = "de" | "en" | "und";
+
 export interface EvaluationData {
     id: number,
     name: string,
     bpmnXml: string,
     expectedValues: ExpectedValues[],
-    datasetId: number
+    datasetId: number,
+    language?: TestCaseLanguage | null,
+    languageManuallySet?: boolean
 }
 
 import {GdprCategory} from "@/models/GdprCategory";
@@ -26,5 +30,7 @@ export interface EvaluationDataMeta {
     datasetId?: number,
     labelCount?: number,
     /** Labels without a GDPR class (binary / legacy labels) */
-    unclassifiedLabelCount?: number
+    unclassifiedLabelCount?: number,
+    language?: TestCaseLanguage | null,
+    languageManuallySet?: boolean
 }

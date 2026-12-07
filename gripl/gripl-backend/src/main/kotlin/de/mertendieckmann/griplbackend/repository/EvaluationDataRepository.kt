@@ -10,13 +10,15 @@ import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Repository
 import de.mertendieckmann.griplbackend.model.analysis.GdprProcessingClass
 import de.mertendieckmann.griplbackend.model.dto.ExpectedValue
+import de.mertendieckmann.griplbackend.application.TestCaseLanguageDetector
 import org.springframework.transaction.annotation.Transactional
 
 @Repository
 class EvaluationDataRepository(
     private val jdbc: JdbcTemplate,
     private val objectMapper: ObjectMapper,
-    private val evaluationDataLabelRepository: EvaluationDataLabelRepository
+    private val evaluationDataLabelRepository: EvaluationDataLabelRepository,
+    private val languageDetector: TestCaseLanguageDetector
 ) {
 
     private val mapper = RowMapper { rs, _ ->
@@ -26,6 +28,8 @@ class EvaluationDataRepository(
             bpmnXml = rs.getString("bpmn_xml"),
             expectedJson = rs.getString("expected_values"),
             datasetId = rs.getLong("dataset_id"),
+            language = rs.getString("language"),
+            languageManuallySet = rs.getBoolean("language_manually_set")
         )
     }
 
@@ -172,8 +176,8 @@ class EvaluationDataRepository(
     @Transactional
     fun insertEvaluationData(data: EvaluationDataWithOptionalId): Int? {
         val sql = """
-            INSERT INTO evaluation_data (name, bpmn_xml, expected_values, dataset_id)
-            VALUES (?, ?, ?::jsonb, ?)
+            INSERT INTO evaluation_data (name, bpmn_xml, expected_values, dataset_id, language)
+            VALUES (?, ?, ?::jsonb, ?, ?)
             RETURNING id
         """.trimIndent()
 
@@ -189,7 +193,8 @@ class EvaluationDataRepository(
             data.name,
             data.bpmnXml,
             value,
-            data.datasetId
+            data.datasetId, 
+            languageDetector.detect(data.bpmnXml)
         )!!
 
         evaluationDataLabelRepository.replaceProvidedAssignments(
@@ -212,7 +217,8 @@ class EvaluationDataRepository(
     fun insertImportedEvaluationData(
         data: EvaluationDataWithOptionalId,
         createdAt: String?,
-        updatedAt: String?
+        updatedAt: String?,
+        manualLanguage: String? = null
     ): Long {
         val sql = """
             INSERT INTO evaluation_data (
@@ -221,7 +227,9 @@ class EvaluationDataRepository(
                 expected_values,
                 dataset_id,
                 created_at,
-                updated_at
+                updated_at, 
+                language,
+                language_manually_set
             )
             VALUES (
                 ?,
@@ -229,7 +237,9 @@ class EvaluationDataRepository(
                 ?::jsonb,
                 ?,
                 COALESCE(?::timestamptz, now()),
-                COALESCE(?::timestamptz, now())
+                COALESCE(?::timestamptz, now()),
+                ?,
+                ?
             )
             RETURNING id
         """.trimIndent()
@@ -247,7 +257,9 @@ class EvaluationDataRepository(
             value,
             data.datasetId,
             createdAt,
-            updatedAt
+            updatedAt,
+            manualLanguage ?: languageDetector.detect(data.bpmnXml),
+            manualLanguage != null
         )!!
 
         evaluationDataLabelRepository.replaceProvidedAssignments(
@@ -274,19 +286,22 @@ class EvaluationDataRepository(
             SELECT ed.id::text, ed.bpmn_xml, ed.expected_values::text,
                    (ed.created_at AT TIME ZONE 'UTC')::text || '+00',
                    (ed.updated_at AT TIME ZONE 'UTC')::text || '+00',
-                   ed.name, ed.dataset_id::text
+                    ed.name, ed.dataset_id::text,
+                    CASE WHEN ed.language_manually_set THEN ed.language END AS manual_language
             FROM evaluation_data ed
             JOIN dataset d ON ed.dataset_id = d.id
             WHERE ed.dataset_id IN (${datasetIds.joinToString(",")}) AND d.owner_user_id = ?
             ORDER BY ed.id
         """.trimIndent()
-        val rowMapper = RowMapper { rs, _ -> (1..7).map { rs.getString(it) } }
+        val rowMapper = RowMapper { rs, _ -> (1..8).map { rs.getString(it) } }
         return jdbc.query(sql, rowMapper, ownerUserId)
     }
 
     /**
-    * Updates a test case and its explicitly supplied relational label assignments.
-    */
+     * Updates a test case and its explicitly supplied label assignments.
+     * Automatic language metadata is refreshed when the BPMN changes or
+     * detection is still pending. Manual corrections are preserved.
+     */
     @Transactional
     fun updateEvaluationData(
         data: EvaluationData,
@@ -297,14 +312,22 @@ class EvaluationDataRepository(
             SET name = ?,
                 bpmn_xml = ?,
                 expected_values = ?::jsonb,
+                language = CASE
+                    WHEN NOT language_manually_set
+                         AND (language IS NULL OR bpmn_xml IS DISTINCT FROM ?)
+                    THEN ?
+                    ELSE language
+                END,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
-            AND dataset_id IN (
-                SELECT id
-                FROM dataset
-                WHERE owner_user_id = ?
-            )
+              AND dataset_id IN (
+                  SELECT id
+                  FROM dataset
+                  WHERE owner_user_id = ?
+              )
         """.trimIndent()
+
+        val detectedLanguage = languageDetector.detect(data.bpmnXml)
 
         val updatedRows = jdbc.update(sql) { ps ->
             ps.setString(1, data.name)
@@ -316,8 +339,10 @@ class EvaluationDataRepository(
             }
 
             ps.setObject(3, pgObject)
-            ps.setLong(4, data.id)
-            ps.setString(5, ownerUserId)
+            ps.setString(4, data.bpmnXml)
+            ps.setString(5, detectedLanguage)
+            ps.setLong(6, data.id)
+            ps.setString(7, ownerUserId)
         }
 
         if (updatedRows == 1) {
@@ -334,6 +359,80 @@ class EvaluationDataRepository(
 
         return updatedRows
     }
+    
+    /**
+     * Reads a small batch of test cases whose language detection is pending.
+     * Internal maintenance operation across all owners, not exposed by an endpoint.
+     */
+    fun findPendingLanguageDetections(
+        afterId: Long,
+        batchSize: Int = 100
+    ): List<Pair<Long, String>> {
+        val sql = """
+            SELECT id, bpmn_xml
+            FROM evaluation_data
+            WHERE language IS NULL
+              AND NOT language_manually_set
+              AND id > ?
+            ORDER BY id
+            LIMIT ?
+        """.trimIndent()
+
+        return jdbc.query(
+            sql,
+            RowMapper { rs, _ ->
+                rs.getLong("id") to rs.getString("bpmn_xml")
+            },
+            afterId,
+            batchSize
+        )
+    }
+
+    /**
+     * Fills pending language metadata only if the model has not changed
+     * and no other operation has set the language in the meantime.
+     * Existing content timestamps are preserved during this backfill.
+     */
+    fun fillPendingLanguage(
+        id: Long,
+        originalBpmnXml: String,
+        language: String
+    ): Int {
+        val sql = """
+            UPDATE evaluation_data
+            SET language = ?
+            WHERE id = ?
+              AND language IS NULL
+              AND NOT language_manually_set
+              AND bpmn_xml = ?
+        """.trimIndent()
+
+        return jdbc.update(sql, language, id, originalBpmnXml)
+    }
+    
+    /**
+     * Stores a validated manual language selection for an owned test case.
+     * Automatic detection must preserve this value on later model updates.
+     */
+    fun updateEvaluationDataLanguage(
+        id: Long,
+        language: String,
+        ownerUserId: String
+    ): Int {
+        val sql = """
+            UPDATE evaluation_data
+            SET language = ?,
+                language_manually_set = true,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+              AND dataset_id IN (
+                  SELECT id FROM dataset WHERE owner_user_id = ?
+              )
+        """.trimIndent()
+
+        return jdbc.update(sql, language, id, ownerUserId)
+    }
+
 
     /** Renames a test case; only matches if its parent dataset is owned by [ownerUserId] (0 rows otherwise). */
     fun updateEvaluationDataName(id: Long, name: String?, ownerUserId: String): Int {

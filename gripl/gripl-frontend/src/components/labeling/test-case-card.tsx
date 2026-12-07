@@ -20,6 +20,12 @@ export default function TestCaseCard({ metadata } : TestCaseCardProps) {
         imageClassName: "w-auto h-28",
     })
 
+    const languageLabel =
+        metadata.language === "de" ? "German" :
+        metadata.language === "en" ? "English" :
+        metadata.language == null ? "Detection pending" :
+        "Undetermined";
+
     // h-full: all tiles in a grid row get the same height, even with multi-line names
     return <div className="flex flex-row items-stretch h-full min-w-0">
         <Card className="flex-1 min-w-0 relative hover:bg-card/40">
@@ -35,6 +41,14 @@ export default function TestCaseCard({ metadata } : TestCaseCardProps) {
                         {metadata.labelCount ?? 0} labeled
                         {(metadata.unclassifiedLabelCount ?? 0) > 0 && (
                             <span className="text-amber-600"> · {metadata.unclassifiedLabelCount} without class</span>
+                        )}
+                    </p>
+                    <p className="text-xs text-muted-foreground mb-4">
+                        Language: {languageLabel}
+                        {metadata.language != null && (
+                            <span>
+                                {" "}({metadata.languageManuallySet ? "manual" : "automatic"})
+                            </span>
                         )}
                     </p>
                     { isLoading && !previewImage && <Skeleton className="h-28 w-full" /> }

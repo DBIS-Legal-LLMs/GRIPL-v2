@@ -117,7 +117,8 @@ class ProcessModelLabelExportService(
                 null,
                 null,
                 model.name,
-                DATASET_ID
+                DATASET_ID,
+                null // Detect the language when the process model is imported into Labeling.
             )
         }
         val summary = LabelExportSummary(

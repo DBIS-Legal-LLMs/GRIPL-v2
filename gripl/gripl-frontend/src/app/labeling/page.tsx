@@ -1,6 +1,7 @@
 import React from "react";
 import {cookies} from "next/headers";
 import {EvaluationDataMeta} from "@/models/dto/EvaluationData";
+import DatasetStatisticsButton from "@/components/labeling/dataset-statistics-button";
 import DatasetList from "@/components/labeling/dataset-list";
 import getDatasets from "@/actions/get-datasets";
 import CreateDatasetButton from "@/components/labeling/create-dataset-button";
@@ -33,9 +34,10 @@ export default async function LabelingPage() {
 
     return <div className="h-full w-full p-6 overflow-y-auto">
         <div className="container mx-auto">
-            <div className="flex flex-row justify-between items-start">
+            <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="font-bold text-3xl mb-6">Labeling Datasets</h2>
-                <div className="flex flex-row gap-2">
+                <div className="flex flex-wrap gap-2">
+                    <DatasetStatisticsButton datasets={datasets} />
                     <ImportDatasetsButton />
                     <ExportDatasetsButton />
                     <CreateDatasetButton />

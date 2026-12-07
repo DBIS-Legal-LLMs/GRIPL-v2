@@ -12,7 +12,11 @@ data class EvaluationData(
     val name: String?,
     val bpmnXml: String,
     val expectedValues: List<ExpectedValue>,
-    val datasetId: Long? = null
+    val datasetId: Long? = null,
+    /** Language code; null means that automatic detection is still pending. */
+    val language: String? = null,
+    /** Prevents automatic detection from overwriting a manual correction. */
+    val languageManuallySet: Boolean = false
 ) {
     /** Number of labels without a GDPR class (binary / legacy labels) */
     val unclassifiedLabelCount: Int
@@ -21,14 +25,16 @@ data class EvaluationData(
     companion object {
         private val mapper = jacksonObjectMapper()
 
-        fun fromRow(id: Long, name: String?, bpmnXml: String, expectedJson: String, datasetId: Long?): EvaluationData {
+        fun fromRow(id: Long, name: String?, bpmnXml: String, expectedJson: String, datasetId: Long?, language: String? = null, languageManuallySet: Boolean = false): EvaluationData {
             val list: List<ExpectedValue> = mapper.readValue(expectedJson)
             return EvaluationData(
                 id = id,
                 name = name,
                 bpmnXml = bpmnXml,
                 expectedValues = list,
-                datasetId = datasetId
+                datasetId = datasetId,
+                language = language,
+                languageManuallySet = languageManuallySet
             )
         }
     }
@@ -72,7 +78,9 @@ data class EvaluationDataMeta(
     val name: String?,
     val datasetId: Long?,
     val labelCount: Int = 0,
-    val unclassifiedLabelCount: Int = 0
+    val unclassifiedLabelCount: Int = 0,
+    val language: String? = null,
+    val languageManuallySet: Boolean = false
 )
 
 data class EvaluationDataWithOptionalId(

@@ -31,6 +31,12 @@
 		<kotlin.version>2.2.21</kotlin.version>
 	</properties>
 	<dependencies>
+	        <!-- Local language detection for BPMN labels; no external API required. -->
+        <dependency>
+            <groupId>com.github.pemistahl</groupId>
+            <artifactId>lingua</artifactId>
+            <version>1.2.2</version>
+        </dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jdbc</artifactId>
