@@ -220,7 +220,9 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
 
     return (
         <div className="w-full">
-            <EvaluationConfig onMultiConfigChanged={setEvaluationRequest} datasets={datasets} className="mb-6">
+            <section className="px-6 pt-6 container mx-auto">
+                <h2 className="font-bold text-3xl mb-6">Evaluation</h2>
+                <EvaluationConfig onMultiConfigChanged={setEvaluationRequest} datasets={datasets} className="mb-6">
                 <>
                 <div className="flex flex-row justify-between items-start flex-wrap mb-4 gap-4">
                     <div className="flex flex-row gap-4 flex-wrap">
@@ -275,6 +277,7 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
                 )}
                 </>
             </EvaluationConfig>
+            </section>
 
             <section className="px-6 container mx-auto">
                 <EvaluationRunList/>

@@ -46,7 +46,9 @@ export default function DeleteTestCaseButton({ testCaseId, testCaseName }: Delet
     };
 
     return <>
-        <Button variant="destructive" className="z-10" size="icon" onClick={(e: React.MouseEvent) => handleDeleteClick(e)}>
+        <Button variant="ghost" size="icon" title="Delete test case"
+                className="z-10 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={(e: React.MouseEvent) => handleDeleteClick(e)}>
             <Trash2 className="h-4 w-4" />
         </Button>
         <ConfirmationDialog

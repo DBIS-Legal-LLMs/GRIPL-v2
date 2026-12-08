@@ -38,7 +38,7 @@ export default function AnalyzeSelectedButton({selectedIds, settings, onEnqueued
     }
 
     return <Button
-        variant="default"
+        variant={selectedIds.length > 0 ? "default" : "outline"}
         onClick={handleClick}
         disabled={selectedIds.length === 0 || isSubmitting}
     >
