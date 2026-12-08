@@ -44,12 +44,16 @@ const STATUS_LABELS: Record<EvaluationRunStatus, string> = {
     ERROR: "Failed",
 };
 
-function statusBadge(status: EvaluationRunStatus) {
+function statusBadge(status: EvaluationRunStatus, cancelling = false) {
     switch (status) {
         case "QUEUED":
         case "RUNNING":
-            return <Badge variant="outline" className="gap-1.5">
-                <Spinner size="small" className="h-3 w-3"/> {STATUS_LABELS[status]}
+            // While the cancel request is on its way the backend still reports
+            // the run as active — show that cancellation is in progress.
+            return <Badge variant="outline" className={cancelling
+                ? "gap-1.5 border-amber-500 text-amber-600 dark:text-amber-400"
+                : "gap-1.5"}>
+                <Spinner size="small" className="h-3 w-3"/> {cancelling ? "Canceling…" : STATUS_LABELS[status]}
             </Badge>;
         case "DONE":
             return <Badge variant="outline" className="border-emerald-500 text-emerald-600 dark:text-emerald-400">
@@ -83,6 +87,9 @@ export default function EvaluationRunList() {
     const [downloadingId, setDownloadingId] = useState<number | null>(null);
     const [editing, setEditing] = useState<{ id: number; name: string } | null>(null);
     const [savingNameId, setSavingNameId] = useState<number | null>(null);
+    /** Run ids whose cancel request was sent — kept until the backend reports
+        them as no longer active, so the badge shows "Canceling…" meanwhile. */
+    const [cancellingIds, setCancellingIds] = useState<Set<number>>(new Set());
     /** Set once an edit is saved or cancelled, so a blur that follows (Enter, Escape, unmount) does nothing. */
     const editDoneRef = useRef(false);
     const cancelEdit = () => {
@@ -113,11 +120,20 @@ export default function EvaluationRunList() {
     }, [anyActive, refresh]);
 
     async function cancel(id: number) {
+        // Immediate feedback: the request takes a moment, and the backend keeps
+        // reporting "running" until the worker actually stops.
+        setCancellingIds(prev => new Set(prev).add(id));
         try {
             const response = await authenticatedFetch(`${RUNS_URL}/${id}/cancel`, {method: "POST"});
             if (!response.ok) throw new Error(await extractErrorDetails(response));
             if (shownRun?.id === id) await loadRun(id);
         } catch (error) {
+            // Failed — allow another attempt.
+            setCancellingIds(prev => {
+                const next = new Set(prev);
+                next.delete(id);
+                return next;
+            });
             showError("Could not cancel the evaluation", toErrorMessage(error));
         }
         await refresh();
@@ -206,6 +222,7 @@ export default function EvaluationRunList() {
                 {runs?.map((item) => {
                     const isShown = shownRun?.id === item.id;
                     const isEditing = editing?.id === item.id;
+                    const cancelling = cancellingIds.has(item.id);
                     const open = () => {
                         if (!isShown) void loadRun(item.id);
                     };
@@ -272,7 +289,7 @@ export default function EvaluationRunList() {
                                 </div>
                             )}
                             <div className="flex flex-row flex-wrap items-center gap-2">
-                                {statusBadge(item.status)}
+                                {statusBadge(item.status, cancelling)}
                                 <span className="text-sm">{formatDate(item.createdAt)}</span>
                                 <span className="text-sm text-muted-foreground">
                                     {item.completedTestCases} / {item.totalTestCases ?? "?"} test cases
@@ -310,8 +327,9 @@ export default function EvaluationRunList() {
                                 </DropdownMenuContent>
                             </DropdownMenu>
                             {isActiveRun(item.status) && (
-                                <Button variant="outline" size="sm" onClick={() => cancel(item.id)}>
-                                    <Square className="h-4 w-4"/> Cancel
+                                <Button variant="outline" size="sm" disabled={cancelling} onClick={() => cancel(item.id)}>
+                                    {cancelling ? <Spinner size="small" className="h-4 w-4"/> : <Square className="h-4 w-4"/>}
+                                    {cancelling ? "Canceling…" : "Cancel"}
                                 </Button>
                             )}
                             {isResumableRun(item.status) && (
