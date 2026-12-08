@@ -3,6 +3,8 @@
 import {Card} from "@/components/ui/card";
 import Link from "next/link";
 import DeleteTestCaseButton from "@/components/labeling/delete-test-case-button";
+import DuplicateTestcaseButton from "@/components/labeling/duplicate-testcase-button";
+import {Dataset} from "@/models/dto/Dataset";
 import DownloadTestCaseButton from "@/components/labeling/download-test-case-button";
 import EditTestcaseButton from "@/components/labeling/edit-testcase-button";
 import {EvaluationDataMeta} from "@/models/dto/EvaluationData";
@@ -10,10 +12,11 @@ import {Skeleton} from "@/components/ui/skeleton";
 import useLoadPreviewImage from "@/hooks/use-load-preview-image";
 
 interface TestCaseCardProps {
-    metadata: EvaluationDataMeta
+    metadata: EvaluationDataMeta;
+    datasets: Dataset[];
 }
 
-export default function TestCaseCard({ metadata } : TestCaseCardProps) {
+export default function TestCaseCard({ metadata, datasets }: TestCaseCardProps) {
 
     const { previewImage, isLoading} = useLoadPreviewImage({
         testCaseId: metadata.id,
@@ -32,7 +35,7 @@ export default function TestCaseCard({ metadata } : TestCaseCardProps) {
             <Link href={`/labeling/${metadata.id}`} className="block h-full">
                 <div className="p-4">
                     <h2
-                        className="mr-24 truncate text-lg font-bold"
+                        className="mr-48 truncate text-lg font-bold"
                         title={metadata.name || "Test Case"}
                     >
                         {metadata.name || "Test Case"}
@@ -56,6 +59,7 @@ export default function TestCaseCard({ metadata } : TestCaseCardProps) {
                 </div>
             </Link>
             <div className="absolute right-4 top-4 flex space-x-2">
+                <DuplicateTestcaseButton testcase={metadata} datasets={datasets}/>
                 <EditTestcaseButton testcase={metadata} />
                 <DownloadTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>
                 <DeleteTestCaseButton testCaseId={metadata.id} testCaseName={metadata.name}/>

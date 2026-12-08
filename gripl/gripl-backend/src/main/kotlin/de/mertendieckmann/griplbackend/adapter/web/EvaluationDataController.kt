@@ -173,6 +173,29 @@ class EvaluationDataController(
 
 
     @Operation(
+        summary = "Duplicate Testcase",
+        description = "Duplicates a test case into another dataset owned by the caller. " +
+            "The copied test case receives a new id and keeps the BPMN model and expected values."
+    )
+    @PostMapping("/{id}/duplicate", produces = [MediaType.APPLICATION_JSON_VALUE])
+    fun duplicateBpmnDataset(
+        @PathVariable("id") id: Long,
+        @RequestBody request: DuplicateTestcaseRequest,
+        exchange: ServerWebExchange
+    ): ResponseEntity<Int> {
+        val userId = exchange.authenticatedUserId()
+        exchange.requirePrivilegedGriplRole()
+
+        val copiedId = evaluationDataRepository.duplicateEvaluationData(
+            sourceId = id,
+            targetDatasetId = request.targetDatasetId,
+            ownerUserId = userId
+        ) ?: return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(copiedId)
+    }
+
+    @Operation(
         summary = "Update Testcase name by Id",
         description = "Updates only the name of an existing testcase entry."
     )

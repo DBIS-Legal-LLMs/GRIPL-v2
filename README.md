@@ -249,6 +249,8 @@ All paths below except `/actuator/health`, `/swagger-ui`, `/v3/api-docs` and `/t
 | Labeling | `GET` `POST` `DELETE` | `/dataset/testcase`, `/dataset/testcase/{id}` | admin, researcher | List, create, get, update, or delete test cases; expected values return `labels` and accept `labelIds` |
 | Labeling | `GET` | `/dataset/testcase/{id}/preview` | admin, researcher | SVG preview of a test case's process model |
 | Labeling | `GET` `POST` | `/dataset/export`, `/dataset/{id}/export`, `/dataset/import` | admin, researcher | Export or import datasets as ZIP files; ZIP transfers preserve custom labels and their assignments |
+| Labeling | `POST` | `/dataset/{datasetId}/duplicate` | admin, researcher | Duplicate an owned dataset with all test cases and label assignments |
+| Labeling | `POST` | `/dataset/testcase/{id}/duplicate` | admin, researcher | Duplicate an owned test case into an owned dataset selected via `targetDatasetId` |
 | Evaluation | `POST` | `/gdpr/evaluation/markdown` | admin, researcher | Run an evaluation, markdown report |
 | Evaluation | `POST` | `/gdpr/evaluation/stream` | admin, researcher | Run an evaluation, NDJSON stream |
 | Evaluation | `POST` `GET` | `/gdpr/evaluation/runs` | admin, researcher | Start an evaluation as a background job (202, 409 if the caller already has one running) or list the caller's runs. The job keeps running when the browser disconnects and stores every result |
