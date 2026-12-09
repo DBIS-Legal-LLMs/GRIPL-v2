@@ -29,6 +29,10 @@ class EvaluationDataRepository(
         return jdbc.query("SELECT * FROM evaluation_data", mapper)
     }
 
+    fun getEvaluationDataByDatasetId(datasetId: Long): List<EvaluationData> {
+        return jdbc.query("SELECT * FROM evaluation_data WHERE dataset_id = ?", mapper, datasetId)
+    }
+
     fun getEvaluationDataByDatasetIdsOrAll(dataset: List<Int>): List<EvaluationData> {
         if (dataset.isEmpty()) {
             return getAllEvaluationData()
