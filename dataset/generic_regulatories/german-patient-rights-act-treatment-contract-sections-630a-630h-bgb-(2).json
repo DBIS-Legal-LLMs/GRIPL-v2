@@ -1,0 +1,376 @@
+{
+  "id": 9,
+  "title": "German Patient Rights Act – Treatment Contract (Sections 630a–630h BGB)",
+  "version": "BGB Sections 630a–630h; legal text checked on 08 November 2026",
+  "authority": "Federal Republic of Germany – Bürgerliches Gesetzbuch (BGB)",
+  "rules": [
+    {
+      "id": 201,
+      "name": "Performance of the agreed medical treatment according to professional standards",
+      "description": "The treating party must provide the contractually owed treatment in accordance with generally accepted professional standards at the time of treatment, unless otherwise agreed. (Section 630a(1)–(2) BGB)",
+      "severity": "HIGH",
+      "regulationId": 9,
+      "constraints": [
+        {
+          "id": 255,
+          "complianceRuleId": 201,
+          "perspective": "APPROVAL",
+          "predicate": "must be performed",
+          "operator": "EXISTS",
+          "condition": "where medical treatment is owed under a treatment contract",
+          "leftOperandName": "Agreed Medical Treatment",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Treatment Performance",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 256,
+          "complianceRuleId": 201,
+          "perspective": "APPROVAL",
+          "predicate": "must comply with",
+          "operator": "CONFORMS_TO",
+          "condition": "unless a different standard has been agreed",
+          "leftOperandName": "Medical Treatment",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Generally Accepted Professional Standards at the Time of Treatment",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 202,
+      "name": "Application of service-contract provisions to the treatment relationship",
+      "description": "Service-contract rules for non-employment relationships apply unless Sections 630a et seq. provide otherwise. Section 630b is a cross-reference, not a separate clinical workflow duty. (Section 630b BGB)",
+      "severity": "LOW",
+      "regulationId": 9,
+      "constraints": [
+        {
+          "id": 257,
+          "complianceRuleId": 202,
+          "perspective": "APPROVAL",
+          "predicate": "must be governed by",
+          "operator": "APPLIES_WHEN",
+          "condition": "to the extent that the treatment-contract subtitle contains no deviating provision",
+          "leftOperandName": "Treatment Relationship",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Applicable Service-Relationship Provisions",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 203,
+      "name": "Cooperation and patient information duties",
+      "description": "Both parties must cooperate. The treating party must explain material treatment facts understandably, disclose recognisable errors when required, and give text-form cost information before treatment if third-party coverage is uncertain. (Section 630c BGB)",
+      "severity": "HIGH",
+      "regulationId": 9,
+      "constraints": [
+        {
+          "id": 258,
+          "complianceRuleId": 203,
+          "perspective": "CUSTOMER",
+          "predicate": "must cooperate in carrying out",
+          "operator": "EXISTS",
+          "condition": "throughout the treatment relationship",
+          "leftOperandName": "Treating Party and Patient",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Treatment",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 259,
+          "complianceRuleId": 203,
+          "perspective": "CUSTOMER",
+          "predicate": "must be informed in understandable terms about",
+          "operator": "EXISTS",
+          "condition": "at the beginning of treatment and, where necessary, during treatment",
+          "leftOperandName": "Patient",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Material Treatment Circumstances",
+          "rightOperandConcept": "OTHER"
+        },
+        {
+          "id": 260,
+          "complianceRuleId": 203,
+          "perspective": "CUSTOMER",
+          "predicate": "must be informed about recognisable circumstances indicating a treatment error",
+          "operator": "IF_THEN",
+          "condition": "if the patient asks or disclosure is necessary to avert health risks",
+          "leftOperandName": "Recognisable Circumstances Indicating a Treatment Error",
+          "leftOperandConcept": "OTHER",
+          "rightOperandName": "Patient Information",
+          "rightOperandConcept": "CUSTOMER"
+        },
+        {
+          "id": 261,
+          "complianceRuleId": 203,
+          "perspective": "CUSTOMER",
+          "predicate": "must receive expected cost information in text form before treatment",
+          "operator": "IF_THEN",
+          "condition": "if full third-party coverage is not secured or sufficient indications of non-coverage exist",
+          "leftOperandName": "Uncertain Full Third-Party Cost Coverage",
+          "leftOperandConcept": "OTHER",
+          "rightOperandName": "Expected Treatment Costs in Text Form",
+          "rightOperandConcept": "CUSTOMER"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 204,
+      "name": "Obtaining and respecting patient consent",
+      "description": "Obtain consent before medical measures. If the patient lacks capacity, seek it from an authorised person unless an advance directive applies. In emergencies, follow presumed will. Consent requires prior Section 630e information and may be revoked anytime.",
+      "severity": "HIGH",
+      "regulationId": 9,
+      "constraints": [
+        {
+          "id": 262,
+          "complianceRuleId": 204,
+          "perspective": "CONSENT",
+          "predicate": "must be obtained before",
+          "operator": "PRECEDES",
+          "condition": "before carrying out a medical measure",
+          "leftOperandName": "Patient Consent or Consent of an Authorised Person",
+          "leftOperandConcept": "CONSENT",
+          "rightOperandName": "Medical Measure",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 263,
+          "complianceRuleId": 204,
+          "perspective": "CONSENT",
+          "predicate": "must be supported by prior information",
+          "operator": "PRECEDES",
+          "condition": "as required by Section 630e(1)–(4) BGB",
+          "leftOperandName": "Patient Information",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Consent",
+          "rightOperandConcept": "CONSENT"
+        },
+        {
+          "id": 264,
+          "complianceRuleId": 204,
+          "perspective": "CONSENT",
+          "predicate": "may be revoked at any time without form or reasons",
+          "operator": "EXISTS",
+          "condition": "throughout the treatment process",
+          "leftOperandName": "Patient",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Consent Revocation Option",
+          "rightOperandConcept": "CONSENT"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 205,
+      "name": "Providing adequate patient information before consent",
+      "description": "Before consent, explain the measure, its risks, consequences, necessity and prospects, plus materially different alternatives. Information must be oral, understandable and timely; give copies of signed information and consent documents.",
+      "severity": "HIGH",
+      "regulationId": 9,
+      "constraints": [
+        {
+          "id": 265,
+          "complianceRuleId": 205,
+          "perspective": "CUSTOMER",
+          "predicate": "must be informed about all circumstances material to consent",
+          "operator": "EXISTS",
+          "condition": "before consent to the relevant medical measure",
+          "leftOperandName": "Patient",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Nature, Scope, Implementation, Consequences, Risks, Necessity, Urgency, Suitability and Prospects of the Measure",
+          "rightOperandConcept": "OTHER"
+        },
+        {
+          "id": 266,
+          "complianceRuleId": 205,
+          "perspective": "CUSTOMER",
+          "predicate": "must be informed about materially different treatment alternatives",
+          "operator": "IF_THEN",
+          "condition": "if several medically equally indicated and customary methods entail materially different burdens, risks or prospects of recovery",
+          "leftOperandName": "Available Medically Indicated Methods",
+          "leftOperandConcept": "OTHER",
+          "rightOperandName": "Information on Treatment Alternatives",
+          "rightOperandConcept": "CUSTOMER"
+        },
+        {
+          "id": 267,
+          "complianceRuleId": 205,
+          "perspective": "CUSTOMER",
+          "predicate": "must receive information orally, understandably and sufficiently early",
+          "operator": "EXISTS",
+          "condition": "so that the patient can make a well-considered consent decision",
+          "leftOperandName": "Patient",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Timely Oral and Understandable Information by a Qualified Person",
+          "rightOperandConcept": "CUSTOMER"
+        },
+        {
+          "id": 268,
+          "complianceRuleId": 205,
+          "perspective": "CUSTOMER",
+          "predicate": "must receive copies of signed information or consent documents",
+          "operator": "AFTER",
+          "condition": "when the patient has signed documents in connection with information or consent",
+          "leftOperandName": "Signed Information or Consent Documents",
+          "leftOperandConcept": "CONSENT",
+          "rightOperandName": "Copies Provided to Patient",
+          "rightOperandConcept": "CUSTOMER"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 206,
+      "name": "Maintaining complete, timely and traceable treatment records",
+      "description": "Keep paper or electronic records promptly, document professionally material measures and results, preserve original entries when making corrections, and retain records for ten years after treatment unless another period applies. (Section 630f BGB)",
+      "severity": "HIGH",
+      "regulationId": 9,
+      "constraints": [
+        {
+          "id": 269,
+          "complianceRuleId": 206,
+          "perspective": "APPROVAL",
+          "predicate": "must be recorded in a medical record",
+          "operator": "EXISTS",
+          "condition": "in close temporal connection with treatment, in paper or electronic form",
+          "leftOperandName": "Treatment",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Medical Record",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 270,
+          "complianceRuleId": 206,
+          "perspective": "APPROVAL",
+          "predicate": "must preserve the original entry and identify the time of change",
+          "operator": "EXISTS",
+          "condition": "whenever a medical record entry is corrected or amended",
+          "leftOperandName": "Correction or Amendment",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Traceable Original and Amendment History",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 271,
+          "complianceRuleId": 206,
+          "perspective": "APPROVAL",
+          "predicate": "must include all professionally material measures and results",
+          "operator": "CONTAINS",
+          "condition": "for current and future treatment, including consent and information",
+          "leftOperandName": "Medical Record",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Clinically Material Treatment Information",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 272,
+          "complianceRuleId": 206,
+          "perspective": "APPROVAL",
+          "predicate": "must be retained for at least the statutory period",
+          "operator": "EXISTS",
+          "condition": "for ten years after completion of treatment unless another statutory retention period applies",
+          "leftOperandName": "Medical Record",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Retention for Ten Years After Treatment",
+          "rightOperandConcept": "RETENTION_PERIOD"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 207,
+      "name": "Providing access to the complete medical record",
+      "description": "On request, provide prompt access to the complete record and copies; the first copy is free. Refuse only for significant therapeutic reasons or third-party rights, and explain why. Post-death access follows statutory conditions and the patient’s will.",
+      "severity": "HIGH",
+      "regulationId": 9,
+      "constraints": [
+        {
+          "id": 273,
+          "complianceRuleId": 207,
+          "perspective": "CUSTOMER",
+          "predicate": "must be granted access to the complete medical record without undue delay",
+          "operator": "IF_THEN",
+          "condition": "upon a request by the patient",
+          "leftOperandName": "Patient Request for Record Access",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Complete Medical Record Access",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 274,
+          "complianceRuleId": 207,
+          "perspective": "CUSTOMER",
+          "predicate": "must be provided with copies, with the first copy free of charge",
+          "operator": "IF_THEN",
+          "condition": "upon the patient's request for copies, including electronic copies",
+          "leftOperandName": "Patient Request for Copies",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Medical Record Copies",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 275,
+          "complianceRuleId": 207,
+          "perspective": "APPROVAL",
+          "predicate": "may be refused only for significant therapeutic reasons or significant third-party rights and refusal must be reasoned",
+          "operator": "IF_THEN",
+          "condition": "when access is refused in whole or in part",
+          "leftOperandName": "Significant Therapeutic Reasons or Third-Party Rights",
+          "leftOperandConcept": "OTHER",
+          "rightOperandName": "Reasoned Refusal of Access",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 208,
+      "name": "Observing statutory burden-of-proof rules for treatment and information errors",
+      "description": "Section 630h sets evidentiary presumptions and burden-of-proof rules for controllable risks, consent, information, records, qualifications, gross errors and omitted findings. It governs liability cases, not a standalone clinical task.",
+      "severity": "HIGH",
+      "regulationId": 9,
+      "constraints": [
+        {
+          "id": 276,
+          "complianceRuleId": 208,
+          "perspective": "APPROVAL",
+          "predicate": "must be capable of demonstrating that consent was obtained and adequate information was provided",
+          "operator": "EXISTS",
+          "condition": "where liability for treatment or information errors is disputed; the treating party bears the proof under subsection (2)",
+          "leftOperandName": "Consent and Patient Information",
+          "leftOperandConcept": "CONSENT",
+          "rightOperandName": "Evidence of Consent and Adequate Information",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 277,
+          "complianceRuleId": 208,
+          "perspective": "APPROVAL",
+          "predicate": "must be documented and retained to avoid the statutory presumption of non-performance",
+          "operator": "EXISTS",
+          "condition": "for medically required essential measures and their results under subsection (3)",
+          "leftOperandName": "Medically Required Essential Measures and Results",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Complete and Retained Medical Records",
+          "rightOperandConcept": "APPROVAL"
+        },
+        {
+          "id": 278,
+          "complianceRuleId": 208,
+          "perspective": "APPROVAL",
+          "predicate": "may trigger a presumption of causation or error",
+          "operator": "IF_THEN",
+          "condition": "in the statutory cases of fully controllable risks, lack of qualification, gross treatment error or omitted findings",
+          "leftOperandName": "Statutory Conditions under Section 630h(1), (4) or (5)",
+          "leftOperandConcept": "OTHER",
+          "rightOperandName": "Evidentiary Presumption",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    }
+  ]
+}

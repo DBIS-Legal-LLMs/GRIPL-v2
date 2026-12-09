@@ -1,0 +1,2258 @@
+{
+  "id": 3,
+  "title": "GDPR",
+  "version": "2016/679",
+  "authority": "Europäische Union",
+  "rules": [
+    {
+      "id": 35,
+      "name": "Art 1",
+      "description": "Subject matter and objectives: protect natural persons in relation to personal data processing.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 35,
+          "complianceRuleId": 35,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be protected",
+          "operator": "EQUALS",
+          "condition": "within the scope of the GDPR",
+          "leftOperandName": "Personal Data Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Data Protection",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 36,
+      "name": "Art 2",
+      "description": "Material scope: automated processing and personal data in filing systems.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 36,
+          "complianceRuleId": 36,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must fall within",
+          "operator": "EQUALS",
+          "condition": "where Article 2 applies",
+          "leftOperandName": "Personal Data Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "GDPR Material Scope",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 37,
+      "name": "Art 3",
+      "description": "Territorial scope: processing connected to EU establishments or covered persons in the Union.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 37,
+          "complianceRuleId": 37,
+          "perspective": "CONTROLLER",
+          "predicate": "must comply with",
+          "operator": "EQUALS",
+          "condition": "where territorial scope requirements are met",
+          "leftOperandName": "Controller Processing",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "GDPR Requirements",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 38,
+      "name": "Art 4",
+      "description": "Definitions of personal data, processing, controller, processor, consent and other GDPR terms.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 38,
+          "complianceRuleId": 38,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be classified according to",
+          "operator": "EQUALS",
+          "condition": "when determining GDPR applicability",
+          "leftOperandName": "Personal Data",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "GDPR Definitions",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 39,
+      "name": "Art 5",
+      "description": "Principles: lawfulness, fairness, transparency, purpose limitation, minimisation, accuracy, storage limitation, security and accountability.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 39,
+          "complianceRuleId": 39,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be processed lawfully, fairly and transparently",
+          "operator": "EQUALS",
+          "condition": "during all processing",
+          "leftOperandName": "Personal Data Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Lawful Fair Transparent Processing",
+          "rightOperandConcept": "PERSONAL_DATA"
+        },
+        {
+          "id": 40,
+          "complianceRuleId": 39,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be collected for",
+          "operator": "EQUALS",
+          "condition": "",
+          "leftOperandName": "Personal Data",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Specified Legitimate Purposes",
+          "rightOperandConcept": "LEGAL_BASIS"
+        },
+        {
+          "id": 41,
+          "complianceRuleId": 39,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be limited to",
+          "operator": "EQUALS",
+          "condition": "",
+          "leftOperandName": "Personal Data",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Necessary Data",
+          "rightOperandConcept": "PERSONAL_DATA"
+        },
+        {
+          "id": 42,
+          "complianceRuleId": 39,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be",
+          "operator": "EQUALS",
+          "condition": "where necessary",
+          "leftOperandName": "Personal Data",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Accurate and Updated Data",
+          "rightOperandConcept": "PERSONAL_DATA"
+        },
+        {
+          "id": 43,
+          "complianceRuleId": 39,
+          "perspective": "RETENTION_PERIOD",
+          "predicate": "must not exceed",
+          "operator": "EQUALS",
+          "condition": "unless an applicable longer retention justification exists",
+          "leftOperandName": "Data Retention Period",
+          "leftOperandConcept": "RETENTION_PERIOD",
+          "rightOperandName": "Necessary Retention Period",
+          "rightOperandConcept": "RETENTION_PERIOD"
+        },
+        {
+          "id": 44,
+          "complianceRuleId": 39,
+          "perspective": "ENCRYPTION",
+          "predicate": "must ensure",
+          "operator": "EQUALS",
+          "condition": "using appropriate technical and organisational measures",
+          "leftOperandName": "Personal Data Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Integrity and Confidentiality",
+          "rightOperandConcept": "ENCRYPTION"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 40,
+      "name": "Art 6",
+      "description": "Lawfulness of processing: at least one applicable legal basis is required.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 45,
+          "complianceRuleId": 40,
+          "perspective": "LEGAL_BASIS",
+          "predicate": "must have",
+          "operator": "EQUALS",
+          "condition": "before processing",
+          "leftOperandName": "Personal Data Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Applicable Legal Basis",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 41,
+      "name": "Art 7",
+      "description": "Conditions for consent, including demonstration and withdrawal.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 46,
+          "complianceRuleId": 41,
+          "perspective": "CONSENT",
+          "predicate": "must be",
+          "operator": "EQUALS",
+          "condition": "where consent is the legal basis",
+          "leftOperandName": "Consent",
+          "leftOperandConcept": "CONSENT",
+          "rightOperandName": "Freely Given Specific Informed Unambiguous Consent",
+          "rightOperandConcept": "CONSENT"
+        },
+        {
+          "id": 47,
+          "complianceRuleId": 41,
+          "perspective": "CONSENT",
+          "predicate": "must be withdrawable",
+          "operator": "EQUALS",
+          "condition": "at any time",
+          "leftOperandName": "Consent",
+          "leftOperandConcept": "CONSENT",
+          "rightOperandName": "Withdrawal Mechanism",
+          "rightOperandConcept": "CONSENT"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 42,
+      "name": "Art 8",
+      "description": "Conditions for children's consent for covered information society services.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 48,
+          "complianceRuleId": 42,
+          "perspective": "CONSENT",
+          "predicate": "must have",
+          "operator": "EQUALS",
+          "condition": "where Article 8 applies and the child is below the applicable age threshold",
+          "leftOperandName": "Child Consent",
+          "leftOperandConcept": "CONSENT",
+          "rightOperandName": "Required Parental Authorisation",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 43,
+      "name": "Art 9",
+      "description": "Processing special categories of personal data is prohibited unless an applicable exception applies.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 49,
+          "complianceRuleId": 43,
+          "perspective": "SENSITIVE_DATA",
+          "predicate": "must have",
+          "operator": "EQUALS",
+          "condition": "when special-category data are processed",
+          "leftOperandName": "Special Category Data Processing",
+          "leftOperandConcept": "SENSITIVE_DATA",
+          "rightOperandName": "Applicable Article 9 Exception",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 44,
+      "name": "Art 10",
+      "description": "Processing personal data relating to criminal convictions and offences requires official authority or legal authorisation with safeguards.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 50,
+          "complianceRuleId": 44,
+          "perspective": "SENSITIVE_DATA",
+          "predicate": "must be authorised by",
+          "operator": "EQUALS",
+          "condition": "when criminal-offence data are processed",
+          "leftOperandName": "Criminal Offence Data Processing",
+          "leftOperandConcept": "SENSITIVE_DATA",
+          "rightOperandName": "Official Authority or Legal Authorisation",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 45,
+      "name": "Art 11",
+      "description": "Processing that does not require identification.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 51,
+          "complianceRuleId": 45,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must not require",
+          "operator": "EQUALS",
+          "condition": "solely to comply with the GDPR where identification is not otherwise necessary",
+          "leftOperandName": "Personal Data Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Unnecessary Identification",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 46,
+      "name": "Art 12",
+      "description": "Transparent information, communications and modalities for exercising data-subject rights.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 52,
+          "complianceRuleId": 46,
+          "perspective": "CUSTOMER",
+          "predicate": "must receive",
+          "operator": "EQUALS",
+          "condition": "when information or rights communications are required",
+          "leftOperandName": "Data Subject",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Clear Accessible Information",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 47,
+      "name": "Art 13",
+      "description": "Information required when personal data are collected from the data subject.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 53,
+          "complianceRuleId": 47,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be accompanied by",
+          "operator": "EQUALS",
+          "condition": "at collection, unless an applicable exception applies",
+          "leftOperandName": "Directly Collected Personal Data",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Article 13 Privacy Information",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 48,
+      "name": "Art 14",
+      "description": "Information required when personal data have not been obtained from the data subject.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 54,
+          "complianceRuleId": 48,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be accompanied by",
+          "operator": "EQUALS",
+          "condition": "when data are obtained indirectly, unless an exception applies",
+          "leftOperandName": "Indirectly Obtained Personal Data",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Article 14 Privacy Information",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 49,
+      "name": "Art 15",
+      "description": "Right of access by the data subject.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 55,
+          "complianceRuleId": 49,
+          "perspective": "CUSTOMER",
+          "predicate": "must be able to obtain",
+          "operator": "EQUALS",
+          "condition": "on a valid access request, subject to Article 15",
+          "leftOperandName": "Data Subject",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Personal Data and Processing Information",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 50,
+      "name": "Art 16",
+      "description": "Right to rectification of inaccurate or incomplete personal data.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 56,
+          "complianceRuleId": 50,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be rectified",
+          "operator": "EQUALS",
+          "condition": "on a valid rectification request",
+          "leftOperandName": "Inaccurate Personal Data",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Corrected Personal Data",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 51,
+      "name": "Art 17",
+      "description": "Right to erasure where one of the statutory grounds applies, subject to exceptions.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 57,
+          "complianceRuleId": 51,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be deleted",
+          "operator": "EQUALS",
+          "condition": "where an Article 17 ground applies and no exception prevails",
+          "leftOperandName": "Personal Data Subject to Erasure",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Deletion",
+          "rightOperandConcept": "DELETION"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 52,
+      "name": "Art 18",
+      "description": "Right to restriction of processing in specified circumstances.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 58,
+          "complianceRuleId": 52,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be restricted",
+          "operator": "EQUALS",
+          "condition": "where an Article 18 ground applies",
+          "leftOperandName": "Personal Data Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Restricted Processing",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 53,
+      "name": "Art 19",
+      "description": "Notification of rectification, erasure or restriction to recipients unless impossible or disproportionate.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 59,
+          "complianceRuleId": 53,
+          "perspective": "CONTROLLER",
+          "predicate": "must notify",
+          "operator": "EQUALS",
+          "condition": "unless notification is impossible or involves disproportionate effort",
+          "leftOperandName": "Controller",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Relevant Recipients",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 54,
+      "name": "Art 20",
+      "description": "Right to data portability where the statutory conditions apply.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 60,
+          "complianceRuleId": 54,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be provided in",
+          "operator": "EQUALS",
+          "condition": "where Article 20 conditions apply",
+          "leftOperandName": "Portable Personal Data",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Structured Machine Readable Format",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 55,
+      "name": "Art 21",
+      "description": "Right to object, including an unconditional right to object to direct marketing.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 61,
+          "complianceRuleId": 55,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must stop",
+          "operator": "EQUALS",
+          "condition": "when the data subject objects to direct marketing",
+          "leftOperandName": "Direct Marketing Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Stopped Processing",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 56,
+      "name": "Art 22",
+      "description": "Restrictions on solely automated decisions with legal or similarly significant effects.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 62,
+          "complianceRuleId": 56,
+          "perspective": "CUSTOMER",
+          "predicate": "must have applicable safeguards for",
+          "operator": "EQUALS",
+          "condition": "where solely automated decisions have legal or similarly significant effects",
+          "leftOperandName": "Data Subject",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Human Intervention and Decision Safeguards",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 57,
+      "name": "Art 23",
+      "description": "Restrictions on rights and obligations may be imposed only under qualifying legislative measures.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 63,
+          "complianceRuleId": 57,
+          "perspective": "LEGAL_BASIS",
+          "predicate": "must be authorised by",
+          "operator": "EQUALS",
+          "condition": "when restricting GDPR rights or obligations",
+          "leftOperandName": "Restriction",
+          "leftOperandConcept": "LEGAL_BASIS",
+          "rightOperandName": "Qualifying Legislative Measure",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 58,
+      "name": "Art 24",
+      "description": "Controller responsibility and ability to demonstrate compliance.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 64,
+          "complianceRuleId": 58,
+          "perspective": "CONTROLLER",
+          "predicate": "must demonstrate",
+          "operator": "EQUALS",
+          "condition": "for processing under its responsibility",
+          "leftOperandName": "Controller",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "GDPR Compliance",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 59,
+      "name": "Art 25",
+      "description": "Data protection by design and by default.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 65,
+          "complianceRuleId": 59,
+          "perspective": "CONTROLLER",
+          "predicate": "must implement",
+          "operator": "EQUALS",
+          "condition": "when determining means and during processing",
+          "leftOperandName": "Controller",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Data Protection by Design and Default",
+          "rightOperandConcept": "PERSONAL_DATA"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 60,
+      "name": "Art 26",
+      "description": "Joint controllers must transparently allocate responsibilities.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 66,
+          "complianceRuleId": 60,
+          "perspective": "CONTROLLER",
+          "predicate": "must define",
+          "operator": "EQUALS",
+          "condition": "where two or more controllers jointly determine purposes and means",
+          "leftOperandName": "Joint Controllers",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Transparent Responsibility Arrangement",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 61,
+      "name": "Art 27",
+      "description": "Certain non-EU controllers and processors must designate a Union representative.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 67,
+          "complianceRuleId": 61,
+          "perspective": "CONTROLLER",
+          "predicate": "must designate",
+          "operator": "EQUALS",
+          "condition": "where Article 27 applies",
+          "leftOperandName": "Non Union Controller or Processor",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Union Representative",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 62,
+      "name": "Art 28",
+      "description": "Processor engagement requires a binding contract or other legal act with prescribed terms.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 68,
+          "complianceRuleId": 62,
+          "perspective": "PROCESSOR",
+          "predicate": "must be governed by",
+          "operator": "EQUALS",
+          "condition": "when processing on behalf of a controller",
+          "leftOperandName": "Processor Engagement",
+          "leftOperandConcept": "PROCESSOR",
+          "rightOperandName": "Article 28 Processing Contract",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 63,
+      "name": "Art 29",
+      "description": "Persons acting under controller or processor authority must process data only on instructions unless required by law.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 69,
+          "complianceRuleId": 63,
+          "perspective": "PROCESSOR",
+          "predicate": "must follow",
+          "operator": "EQUALS",
+          "condition": "unless Union or Member State law requires otherwise",
+          "leftOperandName": "Authorised Processing Personnel",
+          "leftOperandConcept": "PROCESSOR",
+          "rightOperandName": "Controller Instructions",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 64,
+      "name": "Art 30",
+      "description": "Records of processing activities.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 70,
+          "complianceRuleId": 64,
+          "perspective": "CONTROLLER",
+          "predicate": "must maintain",
+          "operator": "EQUALS",
+          "condition": "unless a statutory exception applies",
+          "leftOperandName": "Controller or Processor",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Record of Processing Activities",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 65,
+      "name": "Art 31",
+      "description": "Cooperation with supervisory authorities.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 71,
+          "complianceRuleId": 65,
+          "perspective": "CONTROLLER",
+          "predicate": "must cooperate with",
+          "operator": "EQUALS",
+          "condition": "when required by the supervisory authority",
+          "leftOperandName": "Controller or Processor",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Supervisory Authority",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 66,
+      "name": "Art 32",
+      "description": "Security of processing with measures appropriate to risk.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 72,
+          "complianceRuleId": 66,
+          "perspective": "ENCRYPTION",
+          "predicate": "must implement",
+          "operator": "EQUALS",
+          "condition": "taking account of risks, state of the art and implementation costs",
+          "leftOperandName": "Personal Data Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Appropriate Security Measures",
+          "rightOperandConcept": "ENCRYPTION"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 67,
+      "name": "Art 33",
+      "description": "Notification of a personal data breach to the supervisory authority.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 73,
+          "complianceRuleId": 67,
+          "perspective": "CONTROLLER",
+          "predicate": "must notify",
+          "operator": "EQUALS",
+          "condition": "without undue delay and, where feasible, within 72 hours unless the breach is unlikely to risk rights and freedoms",
+          "leftOperandName": "Personal Data Breach",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Supervisory Authority",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 68,
+      "name": "Art 34",
+      "description": "Communication of a personal data breach to affected data subjects where high risk is likely.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 74,
+          "complianceRuleId": 68,
+          "perspective": "CONTROLLER",
+          "predicate": "must communicate",
+          "operator": "EQUALS",
+          "condition": "without undue delay where high risk is likely, unless an exception applies",
+          "leftOperandName": "Personal Data Breach",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Affected Data Subjects",
+          "rightOperandConcept": "CUSTOMER"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 69,
+      "name": "Art 35",
+      "description": "Data protection impact assessment for processing likely to result in high risk.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 75,
+          "complianceRuleId": 69,
+          "perspective": "CONTROLLER",
+          "predicate": "must conduct",
+          "operator": "EQUALS",
+          "condition": "before processing likely to result in high risk",
+          "leftOperandName": "Controller",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Data Protection Impact Assessment",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 70,
+      "name": "Art 36",
+      "description": "Prior consultation with the supervisory authority where high residual risk remains after a DPIA.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 76,
+          "complianceRuleId": 70,
+          "perspective": "CONTROLLER",
+          "predicate": "must consult",
+          "operator": "EQUALS",
+          "condition": "before processing where Article 36 applies",
+          "leftOperandName": "Controller",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Supervisory Authority",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 71,
+      "name": "Art 37",
+      "description": "Designation of a data protection officer in specified circumstances.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 77,
+          "complianceRuleId": 71,
+          "perspective": "CONTROLLER",
+          "predicate": "must designate",
+          "operator": "EQUALS",
+          "condition": "where Article 37 requires a DPO",
+          "leftOperandName": "Controller or Processor",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Data Protection Officer",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 72,
+      "name": "Art 38",
+      "description": "Position of the data protection officer: involvement, independence and resources.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 78,
+          "complianceRuleId": 72,
+          "perspective": "APPROVAL",
+          "predicate": "must ensure",
+          "operator": "EQUALS",
+          "condition": "where a DPO is designated",
+          "leftOperandName": "Controller or Processor",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Independent and Resourced DPO",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 73,
+      "name": "Art 39",
+      "description": "Tasks of the data protection officer.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 79,
+          "complianceRuleId": 73,
+          "perspective": "APPROVAL",
+          "predicate": "must perform",
+          "operator": "EQUALS",
+          "condition": "where a DPO is designated",
+          "leftOperandName": "Data Protection Officer",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Statutory DPO Tasks",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 74,
+      "name": "Art 40",
+      "description": "Codes of conduct may specify appropriate application of the GDPR.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 80,
+          "complianceRuleId": 74,
+          "perspective": "CONTROLLER",
+          "predicate": "may demonstrate compliance through",
+          "operator": "EQUALS",
+          "condition": "where an approved applicable code is followed",
+          "leftOperandName": "Controller or Processor",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Approved Code of Conduct",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 75,
+      "name": "Art 41",
+      "description": "Monitoring of approved codes of conduct by accredited bodies where applicable.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 81,
+          "complianceRuleId": 75,
+          "perspective": "APPROVAL",
+          "predicate": "must be monitored by",
+          "operator": "EQUALS",
+          "condition": "where Article 41 applies",
+          "leftOperandName": "Approved Code of Conduct",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Accredited Monitoring Body",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 76,
+      "name": "Art 42",
+      "description": "Data protection certification mechanisms.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 82,
+          "complianceRuleId": 76,
+          "perspective": "APPROVAL",
+          "predicate": "may demonstrate compliance through",
+          "operator": "EQUALS",
+          "condition": "where an applicable certification mechanism is available",
+          "leftOperandName": "Controller or Processor",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Data Protection Certification",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 77,
+      "name": "Art 43",
+      "description": "Certification bodies and accreditation requirements.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 83,
+          "complianceRuleId": 77,
+          "perspective": "APPROVAL",
+          "predicate": "must be accredited or authorised under",
+          "operator": "EQUALS",
+          "condition": "when issuing GDPR certifications",
+          "leftOperandName": "Certification Body",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Applicable Accreditation Requirements",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 78,
+      "name": "Art 44",
+      "description": "General principle for transfers of personal data to third countries or international organisations.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 84,
+          "complianceRuleId": 78,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must satisfy",
+          "operator": "EQUALS",
+          "condition": "for international transfers",
+          "leftOperandName": "Personal Data Transfer",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Chapter V Transfer Requirements",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 79,
+      "name": "Art 45",
+      "description": "Transfers based on an adequacy decision.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 85,
+          "complianceRuleId": 79,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "may be transferred under",
+          "operator": "EQUALS",
+          "condition": "where a valid adequacy decision applies",
+          "leftOperandName": "Personal Data Transfer",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Adequacy Decision",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 80,
+      "name": "Art 46",
+      "description": "Transfers subject to appropriate safeguards and enforceable rights and remedies.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 86,
+          "complianceRuleId": 80,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must have",
+          "operator": "EQUALS",
+          "condition": "where no adequacy decision applies and Article 46 is relied upon",
+          "leftOperandName": "Personal Data Transfer",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Appropriate Transfer Safeguards",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 81,
+      "name": "Art 47",
+      "description": "Binding corporate rules for intra-group international transfers.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 87,
+          "complianceRuleId": 81,
+          "perspective": "CONTROLLER",
+          "predicate": "must obtain approval for",
+          "operator": "EQUALS",
+          "condition": "where binding corporate rules are used",
+          "leftOperandName": "Binding Corporate Rules",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Required Supervisory Approval",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 82,
+      "name": "Art 48",
+      "description": "Foreign court or administrative authority decisions do not automatically authorise transfers.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 88,
+          "complianceRuleId": 82,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must not be transferred solely on the basis of",
+          "operator": "EQUALS",
+          "condition": "unless a recognised international agreement or GDPR transfer ground applies",
+          "leftOperandName": "Personal Data Transfer",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Foreign Authority Decision Alone",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 83,
+      "name": "Art 49",
+      "description": "Derogations for specific international transfer situations.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 89,
+          "complianceRuleId": 83,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must satisfy",
+          "operator": "EQUALS",
+          "condition": "when relying on a specific Article 49 derogation",
+          "leftOperandName": "Personal Data Transfer",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Applicable Transfer Derogation Conditions",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 84,
+      "name": "Art 50",
+      "description": "International cooperation for personal data protection.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 90,
+          "complianceRuleId": 84,
+          "perspective": "APPROVAL",
+          "predicate": "may cooperate through",
+          "operator": "EQUALS",
+          "condition": "for international data protection enforcement",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "International Cooperation Mechanism",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 85,
+      "name": "Art 51",
+      "description": "Member States must provide for independent supervisory authorities.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 91,
+          "complianceRuleId": 85,
+          "perspective": "APPROVAL",
+          "predicate": "must establish",
+          "operator": "EQUALS",
+          "condition": "under Member State law",
+          "leftOperandName": "Member State",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Independent Supervisory Authority",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 86,
+      "name": "Art 52",
+      "description": "Independence of supervisory authorities.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 92,
+          "complianceRuleId": 86,
+          "perspective": "APPROVAL",
+          "predicate": "must act with",
+          "operator": "EQUALS",
+          "condition": "when performing statutory tasks",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Complete Independence",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 87,
+      "name": "Art 53",
+      "description": "General conditions for supervisory-authority members.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 93,
+          "complianceRuleId": 87,
+          "perspective": "APPROVAL",
+          "predicate": "must satisfy",
+          "operator": "EQUALS",
+          "condition": "when appointing supervisory-authority members",
+          "leftOperandName": "Supervisory Authority Member",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Statutory Appointment Conditions",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 88,
+      "name": "Art 54",
+      "description": "Rules on the establishment and organisation of supervisory authorities.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 94,
+          "complianceRuleId": 88,
+          "perspective": "APPROVAL",
+          "predicate": "must be established under",
+          "operator": "EQUALS",
+          "condition": "by the applicable Member State",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "National Establishment Rules",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 89,
+      "name": "Art 55",
+      "description": "Competence of supervisory authorities.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 95,
+          "complianceRuleId": 89,
+          "perspective": "APPROVAL",
+          "predicate": "must exercise competence according to",
+          "operator": "EQUALS",
+          "condition": "subject to the GDPR's jurisdictional rules",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "GDPR Competence Rules",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 90,
+      "name": "Art 56",
+      "description": "Lead supervisory authority for cross-border processing.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 96,
+          "complianceRuleId": 90,
+          "perspective": "APPROVAL",
+          "predicate": "must determine",
+          "operator": "EQUALS",
+          "condition": "for qualifying cross-border processing",
+          "leftOperandName": "Supervisory Authorities",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Lead Supervisory Authority",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 91,
+      "name": "Art 57",
+      "description": "Tasks of supervisory authorities.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 97,
+          "complianceRuleId": 91,
+          "perspective": "APPROVAL",
+          "predicate": "must perform",
+          "operator": "EQUALS",
+          "condition": "within its statutory competence",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Statutory Supervisory Tasks",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 92,
+      "name": "Art 58",
+      "description": "Investigative, corrective, authorisation and advisory powers of supervisory authorities.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 98,
+          "complianceRuleId": 92,
+          "perspective": "APPROVAL",
+          "predicate": "may exercise",
+          "operator": "EQUALS",
+          "condition": "as authorised by Article 58",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Statutory Supervisory Powers",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 93,
+      "name": "Art 59",
+      "description": "Annual reports on supervisory-authority activities.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 99,
+          "complianceRuleId": 93,
+          "perspective": "APPROVAL",
+          "predicate": "must publish",
+          "operator": "EQUALS",
+          "condition": "annually",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Annual Activity Report",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 94,
+      "name": "Art 60",
+      "description": "Cooperation between supervisory authorities and the lead authority.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 100,
+          "complianceRuleId": 94,
+          "perspective": "APPROVAL",
+          "predicate": "must cooperate through",
+          "operator": "EQUALS",
+          "condition": "in cross-border cases",
+          "leftOperandName": "Concerned Supervisory Authorities",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Cooperation Procedure",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 95,
+      "name": "Art 61",
+      "description": "Mutual assistance between supervisory authorities.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 101,
+          "complianceRuleId": 95,
+          "perspective": "APPROVAL",
+          "predicate": "must provide",
+          "operator": "EQUALS",
+          "condition": "under the mutual-assistance provisions",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Mutual Assistance",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 96,
+      "name": "Art 62",
+      "description": "Joint operations of supervisory authorities.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 102,
+          "complianceRuleId": 96,
+          "perspective": "APPROVAL",
+          "predicate": "may conduct",
+          "operator": "EQUALS",
+          "condition": "where joint operations are appropriate",
+          "leftOperandName": "Supervisory Authorities",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Joint Supervisory Operation",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 97,
+      "name": "Art 63",
+      "description": "Consistency mechanism for consistent application of the GDPR.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 103,
+          "complianceRuleId": 97,
+          "perspective": "APPROVAL",
+          "predicate": "must follow",
+          "operator": "EQUALS",
+          "condition": "in cases covered by the consistency mechanism",
+          "leftOperandName": "Supervisory Authorities",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Consistency Mechanism",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 98,
+      "name": "Art 64",
+      "description": "Opinions of the European Data Protection Board in specified cases.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 104,
+          "complianceRuleId": 98,
+          "perspective": "APPROVAL",
+          "predicate": "must obtain or consider",
+          "operator": "EQUALS",
+          "condition": "where Article 64 requires an opinion",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Board Opinion",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 99,
+      "name": "Art 65",
+      "description": "Binding dispute resolution by the European Data Protection Board.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 105,
+          "complianceRuleId": 99,
+          "perspective": "APPROVAL",
+          "predicate": "must comply with",
+          "operator": "EQUALS",
+          "condition": "where a binding Board decision applies",
+          "leftOperandName": "Concerned Supervisory Authorities",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Binding Board Decision",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 100,
+      "name": "Art 66",
+      "description": "Urgency procedure for exceptional circumstances.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 106,
+          "complianceRuleId": 100,
+          "perspective": "APPROVAL",
+          "predicate": "may invoke",
+          "operator": "EQUALS",
+          "condition": "in exceptional circumstances requiring urgent action",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Urgency Procedure",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 101,
+      "name": "Art 67",
+      "description": "Exchange of information under the consistency mechanism.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 107,
+          "complianceRuleId": 101,
+          "perspective": "APPROVAL",
+          "predicate": "must exchange",
+          "operator": "EQUALS",
+          "condition": "as required for the consistency mechanism",
+          "leftOperandName": "Relevant Authorities",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Relevant Information",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 102,
+      "name": "Art 68",
+      "description": "Establishment of the European Data Protection Board.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 108,
+          "complianceRuleId": 102,
+          "perspective": "APPROVAL",
+          "predicate": "must be established as",
+          "operator": "EQUALS",
+          "condition": "under the GDPR",
+          "leftOperandName": "European Data Protection Board",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Independent Union Body",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 103,
+      "name": "Art 69",
+      "description": "Independence of the European Data Protection Board.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 109,
+          "complianceRuleId": 103,
+          "perspective": "APPROVAL",
+          "predicate": "must act independently",
+          "operator": "EQUALS",
+          "condition": "when performing its tasks",
+          "leftOperandName": "European Data Protection Board",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Independent Decision Making",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 104,
+      "name": "Art 70",
+      "description": "Tasks of the European Data Protection Board.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 110,
+          "complianceRuleId": 104,
+          "perspective": "APPROVAL",
+          "predicate": "must perform",
+          "operator": "EQUALS",
+          "condition": "within its statutory remit",
+          "leftOperandName": "European Data Protection Board",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Board Statutory Tasks",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 105,
+      "name": "Art 71",
+      "description": "Annual report of the European Data Protection Board.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 111,
+          "complianceRuleId": 105,
+          "perspective": "APPROVAL",
+          "predicate": "must prepare",
+          "operator": "EQUALS",
+          "condition": "annually",
+          "leftOperandName": "European Data Protection Board",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Annual Board Report",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 106,
+      "name": "Art 72",
+      "description": "Board decision-making procedures.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 112,
+          "complianceRuleId": 106,
+          "perspective": "APPROVAL",
+          "predicate": "must follow",
+          "operator": "EQUALS",
+          "condition": "when adopting Board decisions",
+          "leftOperandName": "European Data Protection Board",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Board Decision Procedure",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 107,
+      "name": "Art 73",
+      "description": "Chair of the European Data Protection Board.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 113,
+          "complianceRuleId": 107,
+          "perspective": "APPROVAL",
+          "predicate": "must appoint",
+          "operator": "EQUALS",
+          "condition": "under the Board's rules",
+          "leftOperandName": "European Data Protection Board",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Board Chair",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 108,
+      "name": "Art 74",
+      "description": "Tasks of the Board Chair.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 114,
+          "complianceRuleId": 108,
+          "perspective": "APPROVAL",
+          "predicate": "must perform",
+          "operator": "EQUALS",
+          "condition": "in accordance with Article 74",
+          "leftOperandName": "Board Chair",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Chair Statutory Tasks",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 109,
+      "name": "Art 75",
+      "description": "Secretariat of the European Data Protection Board.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 115,
+          "complianceRuleId": 109,
+          "perspective": "APPROVAL",
+          "predicate": "must provide",
+          "operator": "EQUALS",
+          "condition": "for Board operations",
+          "leftOperandName": "European Data Protection Board",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Board Secretariat",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 110,
+      "name": "Art 76",
+      "description": "Confidentiality of Board discussions and information where required.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 116,
+          "complianceRuleId": 110,
+          "perspective": "APPROVAL",
+          "predicate": "must preserve",
+          "operator": "EQUALS",
+          "condition": "for confidential discussions and information",
+          "leftOperandName": "Board Members and Participants",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Confidentiality",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 111,
+      "name": "Art 77",
+      "description": "Right to lodge a complaint with a supervisory authority.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 117,
+          "complianceRuleId": 111,
+          "perspective": "CUSTOMER",
+          "predicate": "must be able to lodge",
+          "operator": "EQUALS",
+          "condition": "where the data subject considers processing infringes the GDPR",
+          "leftOperandName": "Data Subject",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Supervisory Authority Complaint",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 112,
+      "name": "Art 78",
+      "description": "Right to an effective judicial remedy against a supervisory authority.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 118,
+          "complianceRuleId": 112,
+          "perspective": "CUSTOMER",
+          "predicate": "must have access to",
+          "operator": "EQUALS",
+          "condition": "under the circumstances specified in Article 78",
+          "leftOperandName": "Data Subject",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Judicial Remedy Against Supervisory Authority",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 113,
+      "name": "Art 79",
+      "description": "Right to an effective judicial remedy against a controller or processor.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 119,
+          "complianceRuleId": 113,
+          "perspective": "CUSTOMER",
+          "predicate": "must have access to",
+          "operator": "EQUALS",
+          "condition": "where the data subject considers GDPR rights infringed",
+          "leftOperandName": "Data Subject",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Judicial Remedy Against Controller or Processor",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 114,
+      "name": "Art 80",
+      "description": "Representation of data subjects by qualifying non-profit bodies.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 120,
+          "complianceRuleId": 114,
+          "perspective": "CUSTOMER",
+          "predicate": "may be represented by",
+          "operator": "EQUALS",
+          "condition": "where Article 80 conditions are satisfied",
+          "leftOperandName": "Data Subject",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Qualifying Representative Organisation",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 115,
+      "name": "Art 81",
+      "description": "Suspension of proceedings where parallel proceedings concern the same subject matter.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 121,
+          "complianceRuleId": 115,
+          "perspective": "APPROVAL",
+          "predicate": "must consider suspension of",
+          "operator": "EQUALS",
+          "condition": "where Article 81 conditions apply",
+          "leftOperandName": "Court Proceedings",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Related Parallel Proceedings",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 116,
+      "name": "Art 82",
+      "description": "Right to compensation and liability for material or non-material damage caused by infringement.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 122,
+          "complianceRuleId": 116,
+          "perspective": "CUSTOMER",
+          "predicate": "may claim",
+          "operator": "EQUALS",
+          "condition": "where damage has been suffered due to a GDPR infringement",
+          "leftOperandName": "Data Subject",
+          "leftOperandConcept": "CUSTOMER",
+          "rightOperandName": "Compensation for Damage",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 117,
+      "name": "Art 83",
+      "description": "Administrative fines must be effective, proportionate and dissuasive and determined using statutory factors.",
+      "severity": "HIGH",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 123,
+          "complianceRuleId": 117,
+          "perspective": "CONTROLLER",
+          "predicate": "may be subject to",
+          "operator": "EQUALS",
+          "condition": "where an infringement and the statutory conditions for a fine are established",
+          "leftOperandName": "Controller or Processor",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "Administrative Fine",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 118,
+      "name": "Art 84",
+      "description": "Member States must provide rules on other penalties for GDPR infringements.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 124,
+          "complianceRuleId": 118,
+          "perspective": "APPROVAL",
+          "predicate": "must establish",
+          "operator": "EQUALS",
+          "condition": "for infringements not covered by Article 83 and other applicable cases",
+          "leftOperandName": "Member State",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Effective Proportionate Dissuasive Penalties",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 119,
+      "name": "Art 85",
+      "description": "Reconciliation of data protection with freedom of expression and information.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 125,
+          "complianceRuleId": 119,
+          "perspective": "LEGAL_BASIS",
+          "predicate": "must reconcile",
+          "operator": "EQUALS",
+          "condition": "for journalism and academic, artistic or literary expression",
+          "leftOperandName": "Data Protection Requirements",
+          "leftOperandConcept": "LEGAL_BASIS",
+          "rightOperandName": "Freedom of Expression and Information",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 120,
+      "name": "Art 86",
+      "description": "Personal data in official documents may be disclosed under applicable law reconciling public access and data protection.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 126,
+          "complianceRuleId": 120,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must be disclosed according to",
+          "operator": "EQUALS",
+          "condition": "when public access to official documents is permitted",
+          "leftOperandName": "Personal Data in Official Documents",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Applicable Public Access Law",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 121,
+      "name": "Art 87",
+      "description": "Member States may specify conditions for processing national identification numbers.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 127,
+          "complianceRuleId": 121,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must comply with",
+          "operator": "EQUALS",
+          "condition": "when national identification numbers are processed",
+          "leftOperandName": "National Identification Data Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Applicable National Safeguards",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 122,
+      "name": "Art 88",
+      "description": "Member States may provide more specific rules for processing personal data in employment.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 128,
+          "complianceRuleId": 122,
+          "perspective": "EMPLOYEE",
+          "predicate": "must comply with",
+          "operator": "EQUALS",
+          "condition": "for employment-related processing",
+          "leftOperandName": "Employee Personal Data Processing",
+          "leftOperandConcept": "EMPLOYEE",
+          "rightOperandName": "Applicable Employment Data Protection Rules",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 123,
+      "name": "Art 89",
+      "description": "Safeguards and derogations for public-interest archiving, research and statistical processing.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 129,
+          "complianceRuleId": 123,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must implement",
+          "operator": "EQUALS",
+          "condition": "for processing covered by Article 89",
+          "leftOperandName": "Research Archiving or Statistical Processing",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Appropriate Safeguards",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 124,
+      "name": "Art 90",
+      "description": "Member States may regulate supervisory powers concerning professional secrecy obligations.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 130,
+          "complianceRuleId": 124,
+          "perspective": "APPROVAL",
+          "predicate": "must respect",
+          "operator": "EQUALS",
+          "condition": "where national law provides rules for professional secrecy",
+          "leftOperandName": "Supervisory Authority",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Applicable Secrecy Safeguards",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 125,
+      "name": "Art 91",
+      "description": "Existing data protection rules of churches and religious associations may continue subject to GDPR conditions.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 131,
+          "complianceRuleId": 125,
+          "perspective": "CONTROLLER",
+          "predicate": "must ensure",
+          "operator": "EQUALS",
+          "condition": "where existing religious-organisation rules are relied upon",
+          "leftOperandName": "Religious Organisation",
+          "leftOperandConcept": "CONTROLLER",
+          "rightOperandName": "GDPR Compatible Rules and Independent Supervision",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 126,
+      "name": "Art 92",
+      "description": "Exercise of delegated powers by the European Commission.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 132,
+          "complianceRuleId": 126,
+          "perspective": "APPROVAL",
+          "predicate": "must exercise delegated powers according to",
+          "operator": "EQUALS",
+          "condition": "within the limits established by the GDPR",
+          "leftOperandName": "European Commission",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Delegation Conditions",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 127,
+      "name": "Art 93",
+      "description": "Committee procedure for specified implementing acts.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 133,
+          "complianceRuleId": 127,
+          "perspective": "APPROVAL",
+          "predicate": "must follow",
+          "operator": "EQUALS",
+          "condition": "when adopting implementing acts covered by Article 93",
+          "leftOperandName": "European Commission",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Applicable Committee Procedure",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 128,
+      "name": "Art 94",
+      "description": "Repeal of Directive 95/46/EC.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 134,
+          "complianceRuleId": 128,
+          "perspective": "LEGAL_BASIS",
+          "predicate": "replaces",
+          "operator": "EQUALS",
+          "condition": "from the GDPR's applicable date",
+          "leftOperandName": "GDPR",
+          "leftOperandConcept": "LEGAL_BASIS",
+          "rightOperandName": "Directive 95/46/EC",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 129,
+      "name": "Art 95",
+      "description": "Relationship with Directive 2002/58/EC.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 135,
+          "complianceRuleId": 129,
+          "perspective": "LEGAL_BASIS",
+          "predicate": "must be interpreted consistently with",
+          "operator": "EQUALS",
+          "condition": "where processing is subject to the relevant ePrivacy obligations",
+          "leftOperandName": "GDPR",
+          "leftOperandConcept": "LEGAL_BASIS",
+          "rightOperandName": "Directive 2002/58/EC",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 130,
+      "name": "Art 96",
+      "description": "Existing international agreements concerning personal data transfers.",
+      "severity": "MEDIUM",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 136,
+          "complianceRuleId": 130,
+          "perspective": "PERSONAL_DATA",
+          "predicate": "must comply with applicable transfer conditions for",
+          "operator": "EQUALS",
+          "condition": "for qualifying pre-existing international agreements",
+          "leftOperandName": "International Data Transfer",
+          "leftOperandConcept": "PERSONAL_DATA",
+          "rightOperandName": "Applicable GDPR Transfer Conditions",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 131,
+      "name": "Art 97",
+      "description": "Commission reports on evaluation and review of the GDPR.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 137,
+          "complianceRuleId": 131,
+          "perspective": "APPROVAL",
+          "predicate": "must evaluate and report on",
+          "operator": "EQUALS",
+          "condition": "at the intervals specified by Article 97",
+          "leftOperandName": "European Commission",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "GDPR Evaluation Report",
+          "rightOperandConcept": "APPROVAL"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 132,
+      "name": "Art 98",
+      "description": "Review of other Union legal acts on data protection.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 138,
+          "complianceRuleId": 132,
+          "perspective": "APPROVAL",
+          "predicate": "may propose amendments to",
+          "operator": "EQUALS",
+          "condition": "where necessary for consistent data protection",
+          "leftOperandName": "European Commission",
+          "leftOperandConcept": "APPROVAL",
+          "rightOperandName": "Other Union Data Protection Acts",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": 133,
+      "name": "Art 99",
+      "description": "Entry into force and application of the GDPR.",
+      "severity": "LOW",
+      "regulationId": 3,
+      "constraints": [
+        {
+          "id": 139,
+          "complianceRuleId": 133,
+          "perspective": "LEGAL_BASIS",
+          "predicate": "applies from",
+          "operator": "EQUALS",
+          "condition": "25 May 2018",
+          "leftOperandName": "GDPR",
+          "leftOperandConcept": "LEGAL_BASIS",
+          "rightOperandName": "Applicable Regulation",
+          "rightOperandConcept": "LEGAL_BASIS"
+        }
+      ],
+      "exceptions": []
+    }
+  ]
+}

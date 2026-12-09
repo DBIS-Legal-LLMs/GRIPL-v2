@@ -1,0 +1,23 @@
+defaultEvaluationEndpoint: /generic-regulatories/conformance/analyze
+maxConcurrent: 10
+repetitions: 5
+models:
+  - label: Gemini Flash 2.5
+    llmProps:
+      baseUrl: https://openrouter.ai/api/v1
+      modelName: google/gemini-2.5-flash
+      apiKey: <OPEN_ROUTER_KEY>
+      timeoutSeconds: 300
+      temperature: 0.1
+      topP: 1
+datasets:
+  - 5
+  - 4
+  - 9
+  - 8
+  - 7
+  - 6
+useRag: false
+ragMode: hybrid
+evaluateRag: false
+activitiesOnly: true

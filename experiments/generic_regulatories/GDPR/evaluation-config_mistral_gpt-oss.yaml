@@ -1,0 +1,31 @@
+defaultEvaluationEndpoint: /generic-regulatories/conformance/analyze
+maxConcurrent: 10
+repetitions: 5
+models:
+  - label: GPT-OSS-20B
+    llmProps:
+      baseUrl: https://openrouter.ai/api/v1
+      modelName: openai/gpt-oss-20b
+      apiKey: <OPEN_ROUTER_KEY>
+      timeoutSeconds: 300
+      temperature: 0.1
+      topP: 1
+  - label: Mistral Medium 3.1
+    llmProps:
+      baseUrl: https://openrouter.ai/api/v1
+      modelName: mistralai/mistral-medium-3.1
+      apiKey: <OPEN_ROUTER_KEY>
+      timeoutSeconds: 300
+      temperature: 0.1
+      topP: 1
+datasets:
+  - 5
+  - 4
+  - 9
+  - 8
+  - 7
+  - 6
+useRag: false
+ragMode: hybrid
+evaluateRag: false
+activitiesOnly: false
