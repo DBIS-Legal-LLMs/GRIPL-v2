@@ -2,7 +2,7 @@
 # Create a small private CA and a server certificate for the base domain.
 #
 #   ./make-selfsigned-cert.sh <base-domain> [server-ip] [output-dir]
-#   ./make-selfsigned-cert.sh 134.60.71.167.nip.io 134.60.71.167
+#   ./make-selfsigned-cert.sh 134.60.71.165.nip.io 134.60.71.165
 #
 # Writes into <output-dir> (default ./certs, next to the compose file):
 #   tls.crt / tls.key   what Traefik serves (covers <base-domain>, *.<base-domain>, the IP)
