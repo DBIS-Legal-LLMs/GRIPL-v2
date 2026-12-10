@@ -31,7 +31,7 @@ if [ ! -f ca.key ]; then
   [ -n "$ip" ] && constraints="$constraints,permitted;IP:$ip/255.255.255.255"
   openssl ecparam -name prime256v1 -genkey -noout -out ca.key
   openssl req -x509 -new -key ca.key -sha256 -days 1825 \
-    -subj "/O=GRIPL server/CN=GRIPL server CA" \
+    -subj "/O=GRIPL server/CN=GRIPL server CA $base" \
     -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
     -addext "keyUsage=critical,keyCertSign,cRLSign" \
     -addext "nameConstraints=critical,$constraints" \
