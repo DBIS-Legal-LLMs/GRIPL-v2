@@ -3,6 +3,7 @@
 import {Button} from "@/components/ui/button";
 import React, {useEffect, useMemo, useState} from "react";
 import {
+    EvaluationMetadataReport,
     EvaluationReportError,
     EvaluationReportSummary,
     TestCaseReport
@@ -11,7 +12,6 @@ import TestCaseReportCard from "@/components/evaluation/test-case-report/test-ca
 import EvaluationReportSummaryCard from "@/components/evaluation/evaluation-report-summary-card";
 import MetricsCharts from "@/components/evaluation/metrics-charts";
 import {Spinner} from "@/components/ui/spinner";
-import {MultiEvaluationRequest} from "@/models/dto/MultiEvaluationRequest";
 import TestCaseErrorCard from "@/components/evaluation/test-case-report/test-case-error-card";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {Card, CardContent, CardDescription, CardHeader} from "@/components/ui/card";
@@ -72,8 +72,6 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
         void attachToActiveRun();
     }, [attachToActiveRun]);
 
-    const [isMetricsSummaryOpen, setIsMetricsSummaryOpen] = useState<boolean>(false);
-
     const { colors, setColors } = useColors()
     const { showError } = useToast()
 
@@ -92,7 +90,10 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
     const showExactMatchMetric = isMulticlassEvaluation && isAllClassesSelected(selectedClasses);
     const showClassSpecificMetrics = isMulticlassEvaluation && !isAllClassesSelected(selectedClasses);
 
-    const testCases = testCasesByRun.get(selectedRun) || [];
+    const testCases = useMemo(
+        () => testCasesByRun.get(selectedRun) || [],
+        [testCasesByRun, selectedRun]
+    );
     const summary = useMemo(() => {
         const rawSummary = summaryByRun.get(selectedRun) || new Map();
 
@@ -107,7 +108,10 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
             ])
         );
     }, [summaryByRun, selectedRun, isMulticlassEvaluation, selectedClasses]);
-    const errors = errorsByRun.get(selectedRun) || [];
+    const errors = useMemo(
+        () => errorsByRun.get(selectedRun) || [],
+        [errorsByRun, selectedRun]
+    );
 
 
     const involvedDatasets = useMemo(() => {
@@ -150,7 +154,6 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
         });
     };
 
-
     const handleUploadJsonReport = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
@@ -163,20 +166,21 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
                 const text = e.target?.result;
                 if (typeof text !== "string") throw new Error("File content is not a string");
 
-                const parsed = JSON.parse(text);
+                const parsed = JSON.parse(text) as
+                    { metadata?: EvaluationMetadataReport | null; testCasesByRun?: Record<string, (TestCaseReport & { modelLabel: string })[]>; summariesByRun?: Record<string, { label: string; summary: EvaluationReportSummary }[]>; errorsByRun?: Record<string, (EvaluationReportError & { modelLabel: string })[]>; colors?: Record<string, string> };
 
                 setMetadata(parsed.metadata || null);
 
                 const tcMap = new Map<number, (TestCaseReport & { modelLabel: string })[]>();
-                for (const [runNum, cases] of Object.entries(parsed.testCasesByRun)) {
-                    tcMap.set(parseInt(runNum), cases as any);
+                for (const [runNum, cases] of Object.entries(parsed.testCasesByRun || {})) {
+                    tcMap.set(parseInt(runNum), cases);
                 }
                 setTestCasesByRun(tcMap);
 
                 const summaryMap = new Map<number, Map<string, EvaluationReportSummary>>();
-                for (const [runNum, summaries] of Object.entries(parsed.summariesByRun)) {
+                for (const [runNum, summaries] of Object.entries(parsed.summariesByRun || {})) {
                     const runSummaryMap = new Map<string, EvaluationReportSummary>();
-                    (summaries as any[]).forEach((s: { label: string; summary: EvaluationReportSummary }) => {
+                    summaries.forEach((s) => {
                         runSummaryMap.set(s.label, s.summary);
                     });
                     summaryMap.set(parseInt(runNum), runSummaryMap);
@@ -185,7 +189,7 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
 
                 const errorsMap = new Map<number, (EvaluationReportError & { modelLabel: string })[]>();
                 for (const [runNum, errs] of Object.entries(parsed.errorsByRun || {})) {
-                    errorsMap.set(parseInt(runNum), errs as any);
+                    errorsMap.set(parseInt(runNum), errs);
                 }
                 setErrorsByRun(errorsMap);
 
@@ -216,7 +220,9 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
 
     return (
         <div className="w-full">
-            <EvaluationConfig onMultiConfigChanged={setEvaluationRequest} datasets={datasets} className="mb-6">
+            <section className="px-6 pt-6 container mx-auto">
+                <h2 className="font-bold text-3xl mb-6">Evaluation</h2>
+                <EvaluationConfig onMultiConfigChanged={setEvaluationRequest} datasets={datasets} className="mb-6">
                 <>
                 <div className="flex flex-row justify-between items-start flex-wrap mb-4 gap-4">
                     <div className="flex flex-row gap-4 flex-wrap">
@@ -271,6 +277,7 @@ export default function EvaluationPage({ datasets }: EvaluationPageProps) {
                 )}
                 </>
             </EvaluationConfig>
+            </section>
 
             <section className="px-6 container mx-auto">
                 <EvaluationRunList/>

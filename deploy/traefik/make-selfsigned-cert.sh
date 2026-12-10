@@ -2,7 +2,7 @@
 # Create a small private CA and a server certificate for the base domain.
 #
 #   ./make-selfsigned-cert.sh <base-domain> [server-ip] [output-dir]
-#   ./make-selfsigned-cert.sh 134.60.71.167.nip.io 134.60.71.167
+#   ./make-selfsigned-cert.sh 134.60.71.165.nip.io 134.60.71.165
 #
 # Writes into <output-dir> (default ./certs, next to the compose file):
 #   tls.crt / tls.key   what Traefik serves (covers <base-domain>, *.<base-domain>, the IP)
@@ -31,7 +31,7 @@ if [ ! -f ca.key ]; then
   [ -n "$ip" ] && constraints="$constraints,permitted;IP:$ip/255.255.255.255"
   openssl ecparam -name prime256v1 -genkey -noout -out ca.key
   openssl req -x509 -new -key ca.key -sha256 -days 1825 \
-    -subj "/O=GRIPL server/CN=GRIPL server CA" \
+    -subj "/O=GRIPL server/CN=GRIPL server CA $base" \
     -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
     -addext "keyUsage=critical,keyCertSign,cRLSign" \
     -addext "nameConstraints=critical,$constraints" \

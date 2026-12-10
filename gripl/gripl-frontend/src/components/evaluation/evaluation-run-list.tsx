@@ -44,12 +44,21 @@ const STATUS_LABELS: Record<EvaluationRunStatus, string> = {
     ERROR: "Failed",
 };
 
-function statusBadge(status: EvaluationRunStatus) {
+function statusBadge(status: EvaluationRunStatus, cancellingSeconds?: number) {
+    const cancelling = cancellingSeconds !== undefined;
     switch (status) {
         case "QUEUED":
         case "RUNNING":
-            return <Badge variant="outline" className="gap-1.5">
-                <Spinner size="small" className="h-3 w-3"/> {STATUS_LABELS[status]}
+            // While a cancel is pending the backend still reports the run as
+            // active — show that cancellation is in progress and for how long.
+            return <Badge variant="outline" className={cancelling
+                ? "gap-1.5 border-amber-500 text-amber-600 dark:text-amber-400 animate-pulse"
+                : "gap-1.5"}
+                title={cancelling
+                    ? "Cancellation requested — the currently running LLM request finishes first, only then does the run stop. This can take a minute or two."
+                    : undefined}>
+                <Spinner size="small" className="h-3 w-3"/>
+                {cancelling ? `Canceling… ${cancellingSeconds}s` : STATUS_LABELS[status]}
             </Badge>;
         case "DONE":
             return <Badge variant="outline" className="border-emerald-500 text-emerald-600 dark:text-emerald-400">
@@ -83,6 +92,34 @@ export default function EvaluationRunList() {
     const [downloadingId, setDownloadingId] = useState<number | null>(null);
     const [editing, setEditing] = useState<{ id: number; name: string } | null>(null);
     const [savingNameId, setSavingNameId] = useState<number | null>(null);
+    /** Run ids whose cancel request was sent → timestamp, kept until the backend
+        reports them as no longer active. The backend's cancel endpoint waits for
+        the currently running LLM request to finish (it can't be interrupted
+        mid-call), so this can take a minute or two — the badge shows the
+        elapsed time meanwhile. */
+    const [cancellingSince, setCancellingSince] = useState<Map<number, number>>(new Map());
+    // Re-render every second while a cancel is pending, so the elapsed time ticks.
+    const [, setTick] = useState(0);
+    useEffect(() => {
+        if (cancellingSince.size === 0) return;
+        const interval = setInterval(() => setTick(t => t + 1), 1000);
+        return () => clearInterval(interval);
+    }, [cancellingSince.size]);
+    // Forget cancel markers once the backend reports the run as stopped.
+    useEffect(() => {
+        setCancellingSince(prev => {
+            let changed = false;
+            const next = new Map(prev);
+            for (const id of next.keys()) {
+                const run = runs?.find(candidate => candidate.id === id);
+                if (!run || !isActiveRun(run.status)) {
+                    next.delete(id);
+                    changed = true;
+                }
+            }
+            return changed ? next : prev;
+        });
+    }, [runs]);
     /** Set once an edit is saved or cancelled, so a blur that follows (Enter, Escape, unmount) does nothing. */
     const editDoneRef = useRef(false);
     const cancelEdit = () => {
@@ -113,11 +150,20 @@ export default function EvaluationRunList() {
     }, [anyActive, refresh]);
 
     async function cancel(id: number) {
+        // Immediate feedback: the backend's cancel waits for the running LLM
+        // request to finish, so the HTTP call itself can take a while.
+        setCancellingSince(prev => new Map(prev).set(id, Date.now()));
         try {
             const response = await authenticatedFetch(`${RUNS_URL}/${id}/cancel`, {method: "POST"});
             if (!response.ok) throw new Error(await extractErrorDetails(response));
             if (shownRun?.id === id) await loadRun(id);
         } catch (error) {
+            // Failed — allow another attempt.
+            setCancellingSince(prev => {
+                const next = new Map(prev);
+                next.delete(id);
+                return next;
+            });
             showError("Could not cancel the evaluation", toErrorMessage(error));
         }
         await refresh();
@@ -206,6 +252,9 @@ export default function EvaluationRunList() {
                 {runs?.map((item) => {
                     const isShown = shownRun?.id === item.id;
                     const isEditing = editing?.id === item.id;
+                    const cancellingSeconds = cancellingSince.has(item.id)
+                        ? Math.max(0, Math.round((Date.now() - cancellingSince.get(item.id)!) / 1000))
+                        : undefined;
                     const open = () => {
                         if (!isShown) void loadRun(item.id);
                     };
@@ -272,7 +321,11 @@ export default function EvaluationRunList() {
                                 </div>
                             )}
                             <div className="flex flex-row flex-wrap items-center gap-2">
-                                {statusBadge(item.status)}
+                                {statusBadge(item.status, cancellingSeconds)}
+                                {cancellingSeconds !== undefined &&
+                                    <span className="text-xs text-amber-600 dark:text-amber-400">
+                                        waiting for the running LLM request to finish…
+                                    </span>}
                                 <span className="text-sm">{formatDate(item.createdAt)}</span>
                                 <span className="text-sm text-muted-foreground">
                                     {item.completedTestCases} / {item.totalTestCases ?? "?"} test cases
@@ -310,8 +363,9 @@ export default function EvaluationRunList() {
                                 </DropdownMenuContent>
                             </DropdownMenu>
                             {isActiveRun(item.status) && (
-                                <Button variant="outline" size="sm" onClick={() => cancel(item.id)}>
-                                    <Square className="h-4 w-4"/> Cancel
+                                <Button variant="outline" size="sm" disabled={cancellingSeconds !== undefined} onClick={() => cancel(item.id)}>
+                                    {cancellingSeconds !== undefined ? <Spinner size="small" className="h-4 w-4"/> : <Square className="h-4 w-4"/>}
+                                    {cancellingSeconds !== undefined ? "Canceling…" : "Cancel"}
                                 </Button>
                             )}
                             {isResumableRun(item.status) && (
