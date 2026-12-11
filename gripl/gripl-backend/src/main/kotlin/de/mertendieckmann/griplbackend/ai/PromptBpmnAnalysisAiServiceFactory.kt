@@ -6,34 +6,16 @@ import dev.langchain4j.service.AiServices
 
 object PromptBpmnAnalysisAiServiceFactory {
 
-    val defaultBasePrompt: String = loadResource("prompts/system-prompt-base.txt")
-    val defaultActivitiesOnlyBasePrompt: String = loadResource("prompts/system-prompt-base-activities-only.txt")
-    private val citationsPrompt: String = loadResource("prompts/system-prompt-citations.txt")
-
-    fun create(llm: ChatModel, memoryProvider: ChatMemoryProvider, systemPrompt: String): PromptBpmnAnalysisAiService =
-        build(llm, memoryProvider, "$systemPrompt\n\n$citationsPrompt")
-
-    fun createWithoutRag(llm: ChatModel, memoryProvider: ChatMemoryProvider, systemPrompt: String): PromptBpmnAnalysisAiService =
-        build(llm, memoryProvider, systemPrompt)
-
-    private fun build(
+    fun create(
         llm: ChatModel,
         memoryProvider: ChatMemoryProvider,
-        finalSystemPrompt: String
-    ): PromptBpmnAnalysisAiService {
+        systemPrompt: String
+    ): BpmnAnalysisAiService {
         return AiServices
-            .builder(PromptBpmnAnalysisAiService::class.java)
+            .builder(BpmnAnalysisAiService::class.java)
             .chatModel(llm)
             .chatMemoryProvider(memoryProvider)
-            .systemMessageProvider { _ -> finalSystemPrompt }
+            .systemMessageProvider { systemPrompt }
             .build()
     }
-
-    private fun loadResource(path: String): String =
-        checkNotNull(
-            PromptBpmnAnalysisAiServiceFactory::class.java.classLoader.getResourceAsStream(path)
-        ) { "Prompt resource not found: $path" }
-            .bufferedReader()
-            .readText()
-            .trim()
 }

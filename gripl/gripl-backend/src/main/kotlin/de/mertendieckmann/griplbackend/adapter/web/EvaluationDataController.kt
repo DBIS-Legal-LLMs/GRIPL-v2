@@ -1,6 +1,10 @@
 package de.mertendieckmann.griplbackend.adapter.web
 
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.fasterxml.jackson.module.kotlin.readValue
+import de.mertendieckmann.griplbackend.adapter.web.utils.ControllerUtils.requireValidBpmn
 import de.mertendieckmann.griplbackend.application.PreviewGenerator
+import de.mertendieckmann.griplbackend.application.failure.FailureMapper
 import de.mertendieckmann.griplbackend.model.dto.*
 import de.mertendieckmann.griplbackend.repository.DatasetRepository
 import de.mertendieckmann.griplbackend.repository.EvaluationDataRepository
@@ -20,8 +24,6 @@ import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.server.ServerWebExchange
 import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
-import de.mertendieckmann.griplbackend.adapter.web.utils.ControllerUtils.requireValidBpmn
-import de.mertendieckmann.griplbackend.application.failure.FailureMapper
 
 @RestController
 @RequestMapping("/dataset/testcase")
@@ -259,23 +261,30 @@ class EvaluationDataController(
         @RequestParam correctIds: List<String> = emptyList(),
         @RequestParam falsePositiveIds: List<String> = emptyList(),
         @RequestParam falseNegativeIds: List<String> = emptyList(),
+        @RequestParam classification: String? = null,
         @RequestParam theme: String = "light",
         request: ServerHttpRequest,
         exchange: ServerWebExchange
     ): Mono<ResponseEntity<String>> {
         val userId = exchange.authenticatedUserId()
         exchange.requirePrivilegedGriplRole()
+        val classificationMap = try {
+            classification?.let { jacksonObjectMapper().readValue<Map<String, List<String>>>(it) }
+        } catch (ex: Exception) {
+            log.error(ex) { "Ungültige Preview-Klassifikation für Id: $id" }
+            return Mono.just(ResponseEntity.badRequest().body("Ungültige classification-Daten: ${ex.message}"))
+        }
 
         val requestPath = request.uri.path
         val requestQueryWithoutSalt = request.uri.query
             ?.replace(Regex("&salt=[^&]*"), "")
             ?.let { "?$it" }.orEmpty()
         val relativeRequestUrl = "$requestPath$requestQueryWithoutSalt"
-
+        
         // Preview rendering (Playwright/Chromium) and the repository lookups below are all
         // blocking, so they must run off the Netty event-loop thread.
         return Mono.fromCallable {
-            renderSvgPreview(id, userId, relativeRequestUrl, correctIds, falsePositiveIds, falseNegativeIds, theme)
+            renderSvgPreview(id, userId, relativeRequestUrl, correctIds, falsePositiveIds, falseNegativeIds, classificationMap, theme)
         }.subscribeOn(Schedulers.boundedElastic())
     }
 
@@ -286,12 +295,13 @@ class EvaluationDataController(
         correctIds: List<String>,
         falsePositiveIds: List<String>,
         falseNegativeIds: List<String>,
+        classifications: Map<String, List<String>>?,
         theme: String
     ): ResponseEntity<String> {
         // Ownership check first — before any cache hit can short-circuit it.
         val datasetEntry = evaluationDataRepository.getEvaluationDataByIdForOwner(id, userId)
             ?: return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Kein Datensatz gefunden für Id: $id")
-
+            
         val cachedPreview = previewCacheRepository.getCachedPreview(id, relativeRequestUrl)
         if (cachedPreview != null) {
             log.info { "Returning cached SVG preview for Id: $id" }
@@ -299,11 +309,11 @@ class EvaluationDataController(
                 .header("Content-Type", "image/svg+xml")
                 .body(cachedPreview.svg)
         }
-
+        
         val bpmnXml = datasetEntry.bpmnXml
 
         val svg = try {
-            previewGenerator.convertXmlToSvg(bpmnXml, correctIds = correctIds, falsePositiveIds = falsePositiveIds, falseNegativeIds = falseNegativeIds, theme = theme)
+            previewGenerator.convertXmlToSvg(bpmnXml, correctIds, falsePositiveIds, falseNegativeIds, classifications, theme)
         } catch (ex: IllegalArgumentException) {
             log.error(ex) { "Ungültiges BPMN XML für Id: $id" }
             return ResponseEntity.badRequest().body("Fehler beim Parsen: ${ex.message}")
@@ -318,7 +328,7 @@ class EvaluationDataController(
             urlCacheKey = relativeRequestUrl,
             svg = svg
         ))
-
+        
         return ResponseEntity.ok()
             .header("Content-Type", "image/svg+xml")
             .body(svg)

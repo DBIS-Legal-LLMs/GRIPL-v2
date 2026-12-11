@@ -108,7 +108,7 @@ html.dark {
   body {
     @apply bg-background text-foreground overflow-hidden;
   }
-  
+
   /* Ensure proper scrolling behavior within the app shell */
   main {
     @apply h-full overflow-hidden;

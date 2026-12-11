@@ -17,6 +17,7 @@ import {
 const nameMap = {
     "process-analysis": "Process Analysis",
     labeling: "Labeling",
+    prompts: "Prompt Library",
     thesis: "Thesis",
     "custom-endpoints": "Custom Endpoints",
     settings: "Account Settings",

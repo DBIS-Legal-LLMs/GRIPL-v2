@@ -2,23 +2,26 @@ import {
     EvaluationMetadataReport,
     EvaluationReportError,
     EvaluationReportSummary,
-    TestCaseReport
+    TestCaseReport,
+    PromptInfo
 } from "@/models/dto/ReportData";
-import {AggregatedEvaluationResults} from "@/models/evaluation/AggregatedEvaluationResult";
+import {AggregatedEvaluationResults, AggregatedPromptEvaluationResults} from "@/models/evaluation/AggregatedEvaluationResult";
 import {EvaluationRunDetail, EvaluationRunEvent} from "@/models/dto/EvaluationRun";
 import {applyClassSelectionToSummary, isAllClassesSelected} from "@/lib/evaluation-class-metrics";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
 import {extractErrorDetails} from "@/lib/http-error";
 
-export type TestCasesByRun = Map<number, (TestCaseReport & { modelLabel: string })[]>;
+export type TestCasesByRun = Map<number, (TestCaseReport & { modelLabel: string; promptInfo?: PromptInfo | null; runNumber?: number })[]>;
 export type SummaryByRun = Map<number, Map<string, EvaluationReportSummary>>;
-export type ErrorsByRun = Map<number, (EvaluationReportError & { modelLabel: string })[]>;
+export type PromptSummaryByRun = Map<number, Map<string, Map<string, EvaluationReportSummary>>>;
+export type ErrorsByRun = Map<number, (EvaluationReportError & { modelLabel: string; promptInfo?: PromptInfo | null; runNumber?: number })[]>;
 
 /** Everything the result views and the report downloads are built from. */
 export interface EvaluationResultData {
     metadata: EvaluationMetadataReport | null;
     testCasesByRun: TestCasesByRun;
     summaryByRun: SummaryByRun;
+    promptSummaryByRun: PromptSummaryByRun;
     errorsByRun: ErrorsByRun;
 }
 
@@ -33,19 +36,27 @@ export function isMulticlassMetadata(metadata: EvaluationMetadataReport | null |
 export function groupEvents(events: EvaluationRunEvent[]) {
     const testCasesByRun: TestCasesByRun = new Map();
     const summaryByRun: SummaryByRun = new Map();
+    const promptSummaryByRun: PromptSummaryByRun = new Map();
     const errorsByRun: ErrorsByRun = new Map();
-    for (const {modelLabel, report, runNumber} of events) {
+    for (const {modelLabel, report, runNumber, promptInfo} of events) {
         if (report.type === "testCase") {
-            testCasesByRun.set(runNumber, [...(testCasesByRun.get(runNumber) ?? []), {...(report as TestCaseReport), modelLabel}]);
+            testCasesByRun.set(runNumber, [...(testCasesByRun.get(runNumber) ?? []), {...(report as TestCaseReport), modelLabel, promptInfo, runNumber}]);
         } else if (report.type === "summary") {
             const runSummaries = summaryByRun.get(runNumber) ?? new Map<string, EvaluationReportSummary>();
             runSummaries.set(modelLabel, report as EvaluationReportSummary);
             summaryByRun.set(runNumber, runSummaries);
+
+            const promptLabel = promptInfo?.promptLabel ?? "Unknown";
+            const runPromptSummaries = promptSummaryByRun.get(runNumber) ?? new Map<string, Map<string, EvaluationReportSummary>>();
+            const modelPromptSummaries = runPromptSummaries.get(modelLabel) ?? new Map<string, EvaluationReportSummary>();
+            modelPromptSummaries.set(promptLabel, report as EvaluationReportSummary);
+            runPromptSummaries.set(modelLabel, modelPromptSummaries);
+            promptSummaryByRun.set(runNumber, runPromptSummaries);
         } else if (report.type === "error") {
-            errorsByRun.set(runNumber, [...(errorsByRun.get(runNumber) ?? []), {...(report as EvaluationReportError), modelLabel}]);
+            errorsByRun.set(runNumber, [...(errorsByRun.get(runNumber) ?? []), {...(report as EvaluationReportError), modelLabel, promptInfo, runNumber}]);
         }
     }
-    return {testCasesByRun, summaryByRun, errorsByRun};
+    return {testCasesByRun, summaryByRun, promptSummaryByRun, errorsByRun};
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
@@ -234,17 +245,60 @@ export function computeAggregateStats(
     return stats;
 }
 
+/** Aggregates the same metrics separately for every model and prompt label. */
+export function computePromptAggregateStats(
+    data: Omit<EvaluationResultData, "summaryByRun"> & { summaryByRun: PromptSummaryByRun },
+    isMulticlass: boolean,
+    selectedClasses: string[],
+): AggregatedPromptEvaluationResults | null {
+    const promptLabels = new Set<string>();
+    data.summaryByRun.forEach((modelSummaries) => {
+        modelSummaries.forEach((promptSummaries) => {
+            promptSummaries.forEach((_, promptLabel) => promptLabels.add(promptLabel));
+        });
+    });
+
+    if (promptLabels.size === 0) return null;
+
+    const result: AggregatedPromptEvaluationResults = {};
+    promptLabels.forEach((promptLabel) => {
+        const summaryByRun = new Map<number, Map<string, EvaluationReportSummary>>();
+        data.summaryByRun.forEach((modelSummaries, runNumber) => {
+            const summaries = new Map<string, EvaluationReportSummary>();
+            modelSummaries.forEach((promptSummaries, modelLabel) => {
+                const summary = promptSummaries.get(promptLabel);
+                if (summary) summaries.set(modelLabel, summary);
+            });
+            summaryByRun.set(runNumber, summaries);
+        });
+
+        const aggregate = computeAggregateStats(
+            {...data, summaryByRun},
+            isMulticlass,
+            selectedClasses,
+        );
+        if (!aggregate) return;
+
+        Object.entries(aggregate).forEach(([modelLabel, metrics]) => {
+            result[modelLabel] ??= {};
+            result[modelLabel][promptLabel] = metrics;
+        });
+    });
+
+    return Object.keys(result).length > 0 ? result : null;
+}
+
 export function hasResults(data: EvaluationResultData) {
     return data.testCasesByRun.size > 0 || data.summaryByRun.size > 0;
 }
 
 export function buildMarkdownReport(
     data: EvaluationResultData,
-    aggregateStats: AggregatedEvaluationResults | null,
+    aggregateStats: AggregatedPromptEvaluationResults | null,
     isMulticlass: boolean,
     selectedClasses: string[],
 ): string {
-    const {metadata, summaryByRun, testCasesByRun} = data;
+    const {metadata, promptSummaryByRun, testCasesByRun, errorsByRun} = data;
     const sections: string[] = [];
 
     if (metadata) {
@@ -252,69 +306,96 @@ export function buildMarkdownReport(
         sections.push(metadata.markdown);
     }
 
-    if (aggregateStats && summaryByRun.size >= 1) {
+    if (aggregateStats && promptSummaryByRun.size >= 1) {
         sections.push("# Aggregate Statistics Across All Runs");
-        for (const [modelLabel, stats] of Object.entries(aggregateStats)) {
+        for (const [modelLabel, promptMetrics] of Object.entries(aggregateStats)) {
             sections.push(`## Model: ${modelLabel}`);
-            sections.push(`- Precision: ${stats.avgPrecision.toFixed(3)} ± ${stats.stdPrecision.toFixed(3)}`);
-            sections.push(`- Recall: ${stats.avgRecall.toFixed(3)} ± ${stats.stdRecall.toFixed(3)}`);
-            sections.push(`- F1-Score: ${stats.avgF1Score.toFixed(3)} ± ${stats.stdF1Score.toFixed(3)}`);
-            if (isMulticlass && isAllClassesSelected(selectedClasses)) {
-                sections.push(`- Exact Match Accuracy: ${stats.avgExactMatchAccuracy.toFixed(3)} ± ${stats.stdExactMatchAccuracy.toFixed(3)}`);
-            } else if (!isMulticlass) {
-                sections.push(`- Accuracy: ${stats.avgAccuracy.toFixed(3)} ± ${stats.stdAccuracy.toFixed(3)}`);
-            }
-            sections.push(`- True Positives: ${stats.avgTruePositives.toFixed(3)} ± ${stats.stdTruePositives.toFixed(3)}`);
-            sections.push(`- False Positives: ${stats.avgFalsePositives.toFixed(3)} ± ${stats.stdFalsePositives.toFixed(3)}`);
-            sections.push(`- False Negatives: ${stats.avgFalseNegatives.toFixed(3)} ± ${stats.stdFalseNegatives.toFixed(3)}`);
-            sections.push(`- True Negatives: ${stats.avgTrueNegatives.toFixed(3)} ± ${stats.stdTrueNegatives.toFixed(3)}`);
-            sections.push(`- Expected Classifications: ${stats.avgExpectedClassifications.toFixed(3)} ± ${stats.stdExpectedClassifications.toFixed(3)}`);
-            sections.push(`- Predicted Classifications: ${stats.avgPredictedClassifications.toFixed(3)} ± ${stats.stdPredictedClassifications.toFixed(3)}`);
-            sections.push(`- Passed: ${stats.avgPassed.toFixed(3)} ± ${stats.stdPassed.toFixed(3)} / ${metadata?.totalTestCases}`);
-            sections.push(`- Failed: ${stats.avgFailed.toFixed(3)} ± ${stats.stdFailed.toFixed(3)} / ${metadata?.totalTestCases}`);
-            sections.push(`- Errors: ${stats.avgErrors.toFixed(3)} ± ${stats.stdErrors.toFixed(3)} / ${metadata?.totalTestCases}`);
-            if (stats.avgAmountOfRetries !== undefined && stats.stdAmountOfRetries !== undefined) {
-                sections.push(`- Amount of Retries: ${stats.avgAmountOfRetries.toFixed(3)} ± ${stats.stdAmountOfRetries.toFixed(3)}`);
-            }
-            if (stats.ragRunsCounted > 0) {
-                sections.push(`\n### RAG Metrics (averaged across ${stats.ragRunsCounted} run(s))`);
-                if (stats.avgContextUtilization !== undefined && stats.stdContextUtilization !== undefined) {
-                    sections.push(`- Context Utilization: ${stats.avgContextUtilization.toFixed(3)} ± ${stats.stdContextUtilization.toFixed(3)}`);
+            for (const [promptLabel, stats] of Object.entries(promptMetrics)) {
+                sections.push(`### Prompt: ${promptLabel}`);
+                sections.push(`- Precision: ${stats.avgPrecision.toFixed(3)} ± ${stats.stdPrecision.toFixed(3)}`);
+                sections.push(`- Recall: ${stats.avgRecall.toFixed(3)} ± ${stats.stdRecall.toFixed(3)}`);
+                sections.push(`- F1-Score: ${stats.avgF1Score.toFixed(3)} ± ${stats.stdF1Score.toFixed(3)}`);
+                if (isMulticlass && isAllClassesSelected(selectedClasses)) {
+                    sections.push(`- Exact Match Accuracy: ${stats.avgExactMatchAccuracy.toFixed(3)} ± ${stats.stdExactMatchAccuracy.toFixed(3)}`);
+                } else if (!isMulticlass) {
+                    sections.push(`- Accuracy: ${stats.avgAccuracy.toFixed(3)} ± ${stats.stdAccuracy.toFixed(3)}`);
                 }
-                if (stats.avgFaithfulness !== undefined && stats.stdFaithfulness !== undefined) {
-                    sections.push(`- Faithfulness: ${stats.avgFaithfulness.toFixed(3)} ± ${stats.stdFaithfulness.toFixed(3)}`);
+                sections.push(`- True Positives: ${stats.avgTruePositives.toFixed(3)} ± ${stats.stdTruePositives.toFixed(3)}`);
+                sections.push(`- False Positives: ${stats.avgFalsePositives.toFixed(3)} ± ${stats.stdFalsePositives.toFixed(3)}`);
+                sections.push(`- False Negatives: ${stats.avgFalseNegatives.toFixed(3)} ± ${stats.stdFalseNegatives.toFixed(3)}`);
+                sections.push(`- True Negatives: ${stats.avgTrueNegatives.toFixed(3)} ± ${stats.stdTrueNegatives.toFixed(3)}`);
+                sections.push(`- Expected Classifications: ${stats.avgExpectedClassifications.toFixed(3)} ± ${stats.stdExpectedClassifications.toFixed(3)}`);
+                sections.push(`- Predicted Classifications: ${stats.avgPredictedClassifications.toFixed(3)} ± ${stats.stdPredictedClassifications.toFixed(3)}`);
+                sections.push(`- Passed: ${stats.avgPassed.toFixed(3)} ± ${stats.stdPassed.toFixed(3)} / ${metadata?.totalTestCases}`);
+                sections.push(`- Failed: ${stats.avgFailed.toFixed(3)} ± ${stats.stdFailed.toFixed(3)} / ${metadata?.totalTestCases}`);
+                sections.push(`- Errors: ${stats.avgErrors.toFixed(3)} ± ${stats.stdErrors.toFixed(3)} / ${metadata?.totalTestCases}`);
+                if (stats.avgAmountOfRetries !== undefined && stats.stdAmountOfRetries !== undefined) {
+                    sections.push(`- Amount of Retries: ${stats.avgAmountOfRetries.toFixed(3)} ± ${stats.stdAmountOfRetries.toFixed(3)}`);
                 }
-            }
-            if (stats.perElementType && Object.keys(stats.perElementType).length > 0) {
-                const rows = Object.values(stats.perElementType).map((t) =>
-                    `| ${t.displayName} | ${t.avgPrecision.toFixed(3)} ± ${t.stdPrecision.toFixed(3)} | ${t.avgRecall.toFixed(3)} ± ${t.stdRecall.toFixed(3)} | ${t.avgF1Score.toFixed(3)} ± ${t.stdF1Score.toFixed(3)} | ${t.avgTruePositives.toFixed(1)} | ${t.avgFalsePositives.toFixed(1)} | ${t.avgFalseNegatives.toFixed(1)} | ${t.avgTrueNegatives.toFixed(1)} |`
-                );
-                sections.push([
-                    `### Metrics by Element Type (averaged across runs)`,
-                    `| Type | Precision | Recall | F1-Score | TP | FP | FN | TN |`,
-                    `|------|-----------|--------|----------|----|----|----|----|`,
-                    ...rows
-                ].join("\n"));
+                if (stats.ragRunsCounted > 0) {
+                    sections.push(`\n### RAG Metrics (averaged across ${stats.ragRunsCounted} run(s))`);
+                    if (stats.avgContextUtilization !== undefined && stats.stdContextUtilization !== undefined) {
+                        sections.push(`- Context Utilization: ${stats.avgContextUtilization.toFixed(3)} ± ${stats.stdContextUtilization.toFixed(3)}`);
+                    }
+                    if (stats.avgFaithfulness !== undefined && stats.stdFaithfulness !== undefined) {
+                        sections.push(`- Faithfulness: ${stats.avgFaithfulness.toFixed(3)} ± ${stats.stdFaithfulness.toFixed(3)}`);
+                    }
+                }
+                if (stats.perElementType && Object.keys(stats.perElementType).length > 0) {
+                    const rows = Object.values(stats.perElementType).map((t) =>
+                        `| ${t.displayName} | ${t.avgPrecision.toFixed(3)} ± ${t.stdPrecision.toFixed(3)} | ${t.avgRecall.toFixed(3)} ± ${t.stdRecall.toFixed(3)} | ${t.avgF1Score.toFixed(3)} ± ${t.stdF1Score.toFixed(3)} | ${t.avgTruePositives.toFixed(1)} | ${t.avgFalsePositives.toFixed(1)} | ${t.avgFalseNegatives.toFixed(1)} | ${t.avgTrueNegatives.toFixed(1)} |`
+                    );
+                    sections.push([
+                        `### Metrics by Element Type (averaged across runs)`,
+                        `| Type | Precision | Recall | F1-Score | TP | FP | FN | TN |`,
+                        `|------|-----------|--------|----------|----|----|----|----|`,
+                        ...rows
+                    ].join("\n"));
+                }
             }
         }
     }
 
-    const runNumbers = [...new Set([...summaryByRun.keys(), ...testCasesByRun.keys()])].sort((a, b) => a - b);
+    const runNumbers = [...new Set([...promptSummaryByRun.keys(), ...testCasesByRun.keys(), ...errorsByRun.keys()])].sort((a, b) => a - b);
     for (const runNum of runNumbers) {
         sections.push(`# Run ${runNum}`);
-        for (const [modelLabel, modelSummary] of (summaryByRun.get(runNum) ?? new Map()).entries()) {
-            sections.push(`## Summary (${modelLabel})`);
-            sections.push(modelSummary.markdown);
-        }
+        const runSummaries = promptSummaryByRun.get(runNum) ?? new Map();
+        const runTestCases = testCasesByRun.get(runNum) ?? [];
+        const runErrors = errorsByRun.get(runNum) ?? [];
+        const modelLabels = new Set([
+            ...runSummaries.keys(),
+            ...runTestCases.map((report) => report.modelLabel),
+            ...runErrors.map((error) => error.modelLabel),
+        ]);
 
-        const byModel = new Map<string, string[]>();
-        for (const testCase of testCasesByRun.get(runNum) ?? []) {
-            byModel.set(testCase.modelLabel, [...(byModel.get(testCase.modelLabel) ?? []), testCase.markdown]);
+        for (const modelLabel of modelLabels) {
+            sections.push(`## Model: ${modelLabel}`);
+            const promptSummaries = runSummaries.get(modelLabel) ?? new Map();
+            const promptLabels = new Set([
+                ...promptSummaries.keys(),
+                ...runTestCases.filter((report) => report.modelLabel === modelLabel).map((report) => report.promptInfo?.promptLabel ?? "Unknown"),
+                ...runErrors.filter((error) => error.modelLabel === modelLabel).map((error) => error.promptInfo?.promptLabel ?? "Unknown"),
+            ]);
+
+            for (const promptLabel of promptLabels) {
+                sections.push(`### Prompt: ${promptLabel}`);
+                const promptSummary = promptSummaries.get(promptLabel);
+                if (promptSummary) sections.push("#### Summary", promptSummary.markdown);
+
+                const promptReports = runTestCases
+                    .filter((report) => report.modelLabel === modelLabel && (report.promptInfo?.promptLabel ?? "Unknown") === promptLabel)
+                    .sort((first, second) => first.testCaseId - second.testCaseId);
+                if (promptReports.length > 0) {
+                    sections.push("#### Test Cases", ...promptReports.map((report) => report.markdown));
+                }
+
+                const promptErrors = runErrors
+                    .filter((error) => error.modelLabel === modelLabel && (error.promptInfo?.promptLabel ?? "Unknown") === promptLabel);
+                if (promptErrors.length > 0) {
+                    sections.push("#### Errors", ...promptErrors.map((error) => error.markdown));
+                }
+            }
         }
-        byModel.forEach((cases, label) => {
-            sections.push(`## Model: ${label}`);
-            sections.push(...cases);
-        });
     }
 
     return sections.join("\n\n");
@@ -325,26 +406,51 @@ export function buildJsonReport(
     data: EvaluationResultData,
     aggregateStats: AggregatedEvaluationResults | null,
     colors: Record<string, string>,
+    promptLabel?: string,
 ): string {
     const testCasesByRun: Record<number, unknown[]> = {};
-    data.testCasesByRun.forEach((cases, runNum) => { testCasesByRun[runNum] = cases; });
+    data.testCasesByRun.forEach((cases, runNum) => {
+        testCasesByRun[runNum] = promptLabel === undefined
+            ? cases
+            : cases.filter((testCase) => (testCase.promptInfo?.promptLabel ?? "Unknown") === promptLabel);
+    });
 
     const summariesByRun: Record<number, unknown[]> = {};
-    data.summaryByRun.forEach((runSummaries, runNum) => {
-        summariesByRun[runNum] = Array.from(runSummaries.entries()).map(([label, summary]) => ({label, summary}));
+    data.promptSummaryByRun.forEach((runSummaries, runNum) => {
+        summariesByRun[runNum] = Array.from(runSummaries.entries()).map(([label, promptSummaries]) => ({
+            label,
+            prompts: Array.from(promptSummaries.entries())
+                .filter(([currentPromptLabel]) => promptLabel === undefined || currentPromptLabel === promptLabel)
+                .map(([currentPromptLabel, summary]) => ({promptLabel: currentPromptLabel, summary}))
+        })).filter((entry) => entry.prompts.length > 0);
     });
 
     const errorsByRun: Record<number, unknown[]> = {};
-    data.errorsByRun.forEach((errs, runNum) => { errorsByRun[runNum] = errs; });
+    data.errorsByRun.forEach((errs, runNum) => {
+        errorsByRun[runNum] = promptLabel === undefined
+            ? errs
+            : errs.filter((error) => (error.promptInfo?.promptLabel ?? "Unknown") === promptLabel);
+    });
 
     return JSON.stringify({
-        metadata: data.metadata,
+        metadata: promptLabel === undefined || !data.metadata
+            ? data.metadata
+            : {...data.metadata, prompts: data.metadata.prompts.filter((prompt) => (prompt.promptLabel ?? "Unknown") === promptLabel)},
         testCasesByRun,
         summariesByRun,
         errorsByRun,
         aggregateStats: aggregateStats || null,
         colors,
     }, null, 2);
+}
+
+export function getPromptLabels(data: EvaluationResultData): string[] {
+    const labels = new Set<string>();
+    data.metadata?.prompts.forEach((prompt) => labels.add(prompt.promptLabel ?? "Unknown"));
+    data.testCasesByRun.forEach((reports) => reports.forEach((report) => labels.add(report.promptInfo?.promptLabel ?? "Unknown")));
+    data.errorsByRun.forEach((reports) => reports.forEach((report) => labels.add(report.promptInfo?.promptLabel ?? "Unknown")));
+    data.promptSummaryByRun.forEach((models) => models.forEach((prompts) => prompts.forEach((_, label) => labels.add(label))));
+    return labels.size > 0 ? Array.from(labels) : ["Unknown"];
 }
 
 export function downloadTextFile(fileName: string, content: string, type: string) {

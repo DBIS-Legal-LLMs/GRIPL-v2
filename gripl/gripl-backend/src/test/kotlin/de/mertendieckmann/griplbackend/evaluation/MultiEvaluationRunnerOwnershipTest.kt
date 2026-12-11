@@ -1,5 +1,6 @@
 package de.mertendieckmann.griplbackend.evaluation
 
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.model.dto.Dataset
 import de.mertendieckmann.griplbackend.model.dto.ModelRunConfig
 import de.mertendieckmann.griplbackend.model.dto.MultiEvaluationRequest
@@ -26,7 +27,9 @@ class MultiEvaluationRunnerOwnershipTest {
     private val singleRunner = mock<EvaluationRunner>()
     private val datasetRepository = mock<DatasetRepository>()
     private val evaluationDataRepository = mock<EvaluationDataRepository>()
-    private val runner = MultiEvaluationRunner(singleRunner, datasetRepository, evaluationDataRepository)
+    private val runner = MultiEvaluationRunner(
+        singleRunner, datasetRepository, evaluationDataRepository, mock<PromptManagementService>()
+    )
 
     @Test
     fun `metadata and the underlying run are both scoped to the caller`() {

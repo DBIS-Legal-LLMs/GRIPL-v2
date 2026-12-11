@@ -1,6 +1,7 @@
 package de.mertendieckmann.griplbackend.repository
 
 import de.mertendieckmann.griplbackend.model.dto.EvaluationRunStatus
+import de.mertendieckmann.griplbackend.model.dto.PromptInfo
 import de.mertendieckmann.griplbackend.model.dto.RunModelKey
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

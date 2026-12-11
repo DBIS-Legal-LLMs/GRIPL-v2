@@ -199,7 +199,7 @@ class EvaluationDataRepository(
     fun duplicateEvaluationData(
         sourceId: Long,
         targetDatasetId: Long,
-        ownerUserId: String, 
+        ownerUserId: String,
         preserveName: Boolean = false
     ): Int? {
         val copySql = """

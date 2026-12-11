@@ -2,6 +2,7 @@ package de.mertendieckmann.griplbackend.repository
 
 import de.mertendieckmann.griplbackend.model.dto.EvaluationRunEvent
 import de.mertendieckmann.griplbackend.model.dto.EvaluationRunStatus
+import de.mertendieckmann.griplbackend.model.dto.PromptInfo
 import de.mertendieckmann.griplbackend.model.dto.ResumeState
 import de.mertendieckmann.griplbackend.model.dto.RunModelKey
 import de.mertendieckmann.griplbackend.model.evaluation.EvaluationMetrics
@@ -74,7 +75,7 @@ class EvaluationRunRepository(
     fun eventsAfter(runId: Long, ownerUserId: String, afterId: Long, limit: Int): List<EvaluationRunEvent> =
         jdbc.query(
             """
-            SELECT e.id, e.model_label, e.run_number, e.payload
+            SELECT e.id, e.model_label, e.run_number, e.prompt_info, e.payload
             FROM evaluation_run_event e
             JOIN evaluation_run r ON r.id = e.run_id
             WHERE e.run_id = ? AND r.owner_user_id = ? AND e.id > ?
@@ -86,6 +87,7 @@ class EvaluationRunRepository(
                     id = rs.getLong("id"),
                     modelLabel = rs.getString("model_label"),
                     runNumber = rs.getInt("run_number"),
+                    promptInfo = rs.getString("prompt_info")?.let { objectMapper.readValue(it, PromptInfo::class.java) },
                     report = objectMapper.readTree(rs.getString("payload"))
                 )
             },
@@ -158,12 +160,33 @@ class EvaluationRunRepository(
         payloadJson: String,
         metricsJson: String?
     ) {
+        insertEvent(runId, runNumber, modelLabel, type, testCaseId, payloadJson, metricsJson, null)
+    }
+
+    fun insertEvent(
+        runId: Long,
+        runNumber: Int,
+        modelLabel: String,
+        type: String,
+        testCaseId: Long?,
+        payloadJson: String,
+        metricsJson: String?,
+        promptInfo: PromptInfo?
+    ) {
         jdbc.update(
             """
-            INSERT INTO evaluation_run_event (run_id, run_number, model_label, type, test_case_id, payload, metrics)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO evaluation_run_event (run_id, run_number, model_label, type, test_case_id, payload, metrics, prompt_key, prompt_info)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """.trimIndent(),
-            runId, runNumber, modelLabel, type, testCaseId, jsonb(payloadJson), metricsJson?.let { jsonb(it) }
+            runId,
+            runNumber,
+            modelLabel,
+            type,
+            testCaseId,
+            jsonb(payloadJson),
+            metricsJson?.let { jsonb(it) },
+            promptInfo?.storageKey().orEmpty(),
+            promptInfo?.let { jsonb(objectMapper.writeValueAsString(it)) }
         )
     }
 
@@ -211,7 +234,8 @@ class EvaluationRunRepository(
             WHERE s.run_id = ? AND s.type = 'summary' AND EXISTS (
                 SELECT 1 FROM evaluation_run_event e
                 WHERE e.run_id = s.run_id AND e.type = 'error'
-                  AND e.run_number = s.run_number AND e.model_label = s.model_label
+                                    AND e.run_number = s.run_number AND e.model_label = s.model_label
+                                    AND e.prompt_key = s.prompt_key
             )
             """.trimIndent(),
             runId
@@ -220,21 +244,21 @@ class EvaluationRunRepository(
         jdbc.update("DELETE FROM evaluation_run_event WHERE run_id = ? AND type IN ('error', 'modelError', 'fatal')", runId)
 
         val finished = jdbc.query(
-            "SELECT run_number, model_label FROM evaluation_run_event WHERE run_id = ? AND type = 'summary'",
-            { rs, _ -> RunModelKey(rs.getInt("run_number"), rs.getString("model_label")) },
+            "SELECT run_number, model_label, prompt_key FROM evaluation_run_event WHERE run_id = ? AND type = 'summary'",
+            { rs, _ -> RunModelKey(rs.getInt("run_number"), rs.getString("model_label"), rs.getString("prompt_key")) },
             runId
         ).toSet()
 
         data class Completed(val key: RunModelKey, val testCaseId: Long, val metrics: EvaluationMetrics?)
         val completed = jdbc.query(
             """
-            SELECT run_number, model_label, test_case_id, metrics
+            SELECT run_number, model_label, prompt_key, test_case_id, metrics
             FROM evaluation_run_event
             WHERE run_id = ? AND type = 'testCase'
             """.trimIndent(),
             { rs, _ ->
                 Completed(
-                    key = RunModelKey(rs.getInt("run_number"), rs.getString("model_label")),
+                    key = RunModelKey(rs.getInt("run_number"), rs.getString("model_label"), rs.getString("prompt_key")),
                     testCaseId = rs.getLong("test_case_id"),
                     metrics = rs.getString("metrics")?.let { objectMapper.readValue(it, EvaluationMetrics::class.java) }
                 )

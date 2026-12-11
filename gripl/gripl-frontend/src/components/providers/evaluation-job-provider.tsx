@@ -1,8 +1,8 @@
 "use client"
 
 import React, {createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState} from "react";
-import {EvaluationMetadataReport, EvaluationReportStepInfo} from "@/models/dto/ReportData";
-import {ErrorsByRun, groupEvents, SummaryByRun, TestCasesByRun} from "@/lib/evaluation-report";
+import {EvaluationMetadataReport, EvaluationReportStepInfo, PromptInfo} from "@/models/dto/ReportData";
+import {ErrorsByRun, groupEvents, PromptSummaryByRun, TestCasesByRun} from "@/lib/evaluation-report";
 import {MultiEvaluationRequest} from "@/models/dto/MultiEvaluationRequest";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
 import {extractErrorDetails, toErrorMessage} from "@/lib/http-error";
@@ -14,7 +14,7 @@ import {
     isActiveRun
 } from "@/models/dto/EvaluationRun";
 
-type StepInfo = EvaluationReportStepInfo & { modelLabel: string; runNumber: number };
+type StepInfo = EvaluationReportStepInfo & { modelLabel: string; runNumber: number; promptInfo?: PromptInfo | null };
 
 const RUNS_URL = "/api/gdpr/evaluation/runs";
 const EVENT_PAGE_SIZE = 500;
@@ -27,8 +27,8 @@ interface EvaluationJobContextValue {
     setMetadata: (metadata: EvaluationMetadataReport | null) => void;
     testCasesByRun: TestCasesByRun;
     setTestCasesByRun: React.Dispatch<React.SetStateAction<TestCasesByRun>>;
-    summaryByRun: SummaryByRun;
-    setSummaryByRun: React.Dispatch<React.SetStateAction<SummaryByRun>>;
+    summaryByRun: PromptSummaryByRun;
+    setSummaryByRun: React.Dispatch<React.SetStateAction<PromptSummaryByRun>>;
     currentStepInfos: StepInfo[];
     errorsByRun: ErrorsByRun;
     setErrorsByRun: React.Dispatch<React.SetStateAction<ErrorsByRun>>;
@@ -73,7 +73,7 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
 
     const [metadata, setMetadata] = useState<EvaluationMetadataReport | null>(null);
     const [testCasesByRun, setTestCasesByRun] = useState<TestCasesByRun>(new Map());
-    const [summaryByRun, setSummaryByRun] = useState<SummaryByRun>(new Map());
+    const [summaryByRun, setSummaryByRun] = useState<PromptSummaryByRun>(new Map());
     const [currentStepInfos, setCurrentStepInfos] = useState<StepInfo[]>([]);
     const [errorsByRun, setErrorsByRun] = useState<ErrorsByRun>(new Map());
     const [isFinished, setIsFinished] = useState(false);
@@ -97,7 +97,7 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
     }, []);
 
     const applyEvents = useCallback((events: EvaluationRunEvent[]) => {
-        const {testCasesByRun: cases, summaryByRun: summaries, errorsByRun: errors} = groupEvents(events);
+        const {testCasesByRun: cases, promptSummaryByRun: summaries, errorsByRun: errors} = groupEvents(events);
         if (cases.size > 0) {
             setTestCasesByRun((prev) => {
                 const next = new Map(prev);
@@ -109,9 +109,13 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
             setSummaryByRun((prev) => {
                 const next = new Map(prev);
                 summaries.forEach((added, runNumber) => {
-                    const merged = new Map(next.get(runNumber) ?? []);
-                    added.forEach((summary, label) => merged.set(label, summary));
-                    next.set(runNumber, merged);
+                    const mergedModels = new Map(next.get(runNumber) ?? []);
+                    added.forEach((promptSummaries, modelLabel) => {
+                        const mergedPrompts = new Map(mergedModels.get(modelLabel) ?? []);
+                        promptSummaries.forEach((summary, promptLabel) => mergedPrompts.set(promptLabel, summary));
+                        mergedModels.set(modelLabel, mergedPrompts);
+                    });
+                    next.set(runNumber, mergedModels);
                 });
                 return next;
             });
@@ -141,8 +145,8 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
         }
         setRun(detail.run);
         if (detail.metadata) setMetadata(detail.metadata);
-        setCurrentStepInfos(detail.currentSteps.map(({modelLabel, runNumber, report}) => ({
-            ...(report as EvaluationReportStepInfo), modelLabel, runNumber
+        setCurrentStepInfos(detail.currentSteps.map(({modelLabel, runNumber, promptInfo, report}) => ({
+            ...(report as EvaluationReportStepInfo), modelLabel, runNumber, promptInfo
         })));
         setIsFinished(!isActiveRun(detail.run.status));
     }, [applyEvents]);

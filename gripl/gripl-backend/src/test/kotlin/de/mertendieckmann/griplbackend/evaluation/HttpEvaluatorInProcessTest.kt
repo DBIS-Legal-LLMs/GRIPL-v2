@@ -1,11 +1,15 @@
 package de.mertendieckmann.griplbackend.evaluation
 
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.application.analyzer.AnalysisService
 import de.mertendieckmann.griplbackend.evaluation.service.HttpEvaluator
+import de.mertendieckmann.griplbackend.model.dto.AnalysisPrompt
 import de.mertendieckmann.griplbackend.model.dto.AnalysisResponse
+import de.mertendieckmann.griplbackend.model.dto.ClassificationScope
 import de.mertendieckmann.griplbackend.model.dto.CustomAnalysisEndpoint
 import de.mertendieckmann.griplbackend.model.dto.CustomAnalysisResponseType
 import de.mertendieckmann.griplbackend.model.dto.EvaluationRequest
+import de.mertendieckmann.griplbackend.model.dto.PromptVersion
 import de.mertendieckmann.griplbackend.model.dto.RagMode
 import de.mertendieckmann.griplbackend.repository.CustomAnalysisEndpointRepository
 import kotlinx.coroutines.runBlocking
@@ -14,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -27,7 +32,19 @@ class HttpEvaluatorInProcessTest {
 
     private val analysisService = mock<AnalysisService>()
     private val customRepo = mock<CustomAnalysisEndpointRepository>()
-    private val evaluator = HttpEvaluator(customRepo, analysisService)
+    private val promptManagementService = mock<PromptManagementService>()
+    private val evaluator = HttpEvaluator(customRepo, analysisService, promptManagementService)
+    private val defaultPrompt = PromptVersion(
+        id = 1,
+        promptId = 1,
+        versionNumber = 1,
+        template = "Classify the BPMN elements.",
+        variables = emptyList(),
+        classificationScope = ClassificationScope.ACTIVITIES_ONLY,
+        commitMessage = "test",
+        isDefault = true,
+        createdAt = ""
+    )
 
     private val response = AnalysisResponse(
         criticalElements = listOf(AnalysisResponse.CriticalElement(id = "T", name = "task", reason = "stores data")),
@@ -40,7 +57,8 @@ class HttpEvaluatorInProcessTest {
 
     @Test
     fun `prompt-engineering runs through AnalysisService with the request's settings`() = runBlocking<Unit> {
-        whenever(analysisService.analyzePromptEngineering(any(), anyOrNullLlm(), eq(true), eq(RagMode.LOCAL), eq(true)))
+        whenever(promptManagementService.getDefaultPromptVersion()).thenReturn(defaultPrompt)
+        whenever(analysisService.analyzePromptEngineering(any(), anyOrNullLlm(), eq(true), eq(RagMode.LOCAL), any<AnalysisPrompt>(), isNull<Boolean>()))
             .thenReturn(response)
 
         val result = evaluator.evaluate("<xml/>", request("/gdpr/analysis/prompt-engineering"))

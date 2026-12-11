@@ -6,14 +6,13 @@ import de.mertendieckmann.griplbackend.model.dto.RagMode
 interface BpmnAnalyzer {
 
     /**
-     * @param activitiesOnly When true, only activities/tasks are classified (the pre-"all elements"
-     * behaviour): the LLM prompt is restricted to activities and no RAG context is retrieved for
+     * @param activitiesOnlyOverride When true, no RAG context is retrieved for
      * other element types.
      */
     fun analyzeBpmnForGdpr(
         bpmnXml: String,
         useRag: Boolean = false,
         ragMode: RagMode = RagMode.HYBRID,
-        activitiesOnly: Boolean = false
+        activitiesOnlyOverride: Boolean? = null
     ): AnalysisResponse
 }

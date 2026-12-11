@@ -226,12 +226,22 @@ class EvaluationRunController(
     private fun EvaluationRunRow.toListItem(): EvaluationRunListItem {
         val request = objectMapper.readTree(requestJson)
         val metadata = metadataJson?.let { objectMapper.readTree(it) }
+        fun textOrNull(node: tools.jackson.databind.JsonNode, field: String): String? =
+            node.path(field).asText().takeIf { it.isNotBlank() }
+
+        val metadataPromptLabels = metadata?.path("prompts")?.values()
+            ?.mapNotNull { prompt -> textOrNull(prompt, "promptLabel") ?: textOrNull(prompt, "promptName") }
+            .orEmpty()
+        val requestPromptLabels = request.path("promptConfigurations").values()
+            .mapNotNull { prompt -> textOrNull(prompt, "promptLabel") }
+        val promptLabels = (metadataPromptLabels.ifEmpty { requestPromptLabels }).distinct()
         return EvaluationRunListItem(
             id = id,
             name = name,
             status = status,
             modelLabels = request.path("models").values().map { it.path("label").asString() },
             datasetNames = metadata?.path("datasets")?.values()?.map { it.path("name").asString() }.orEmpty(),
+            promptLabels = promptLabels,
             completedTestCases = completedTestCases,
             totalTestCases = totalTestCases,
             errorMessage = errorMessage,

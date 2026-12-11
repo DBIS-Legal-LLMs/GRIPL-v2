@@ -61,7 +61,8 @@ class EvaluationJobRunnerTest {
 
     private val metadata = EvaluationMetadataReport(
         modelLabels = listOf("a", "b"), modelTemperatures = listOf(null, null), modelTopPs = listOf(null, null),
-        datasets = emptyList(), totalTestCases = 10, defaultEvaluationEndpoint = storedRequest.defaultEvaluationEndpoint
+        prompts = emptyList(), datasets = emptyList(), totalTestCases = 10,
+        defaultEvaluationEndpoint = storedRequest.defaultEvaluationEndpoint
     )
     private val metrics = EvaluationMetrics(
         truePositives = 1, falsePositives = 0, falseNegatives = 0, trueNegatives = 2, isSuccessful = true

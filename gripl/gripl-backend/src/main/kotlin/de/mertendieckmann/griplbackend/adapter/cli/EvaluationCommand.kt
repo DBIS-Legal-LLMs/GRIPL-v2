@@ -6,8 +6,10 @@ import tools.jackson.dataformat.yaml.YAMLMapper
 import tools.jackson.module.kotlin.readValue
 import tools.jackson.module.kotlin.kotlinModule
 import de.mertendieckmann.griplbackend.evaluation.MultiEvaluationRunner
+import de.mertendieckmann.griplbackend.model.dto.EvaluationMetadataReport
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportStepInfo
 import de.mertendieckmann.griplbackend.model.dto.MultiEvaluationRequest
+import de.mertendieckmann.griplbackend.model.dto.PromptInfo
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
@@ -30,7 +32,7 @@ import java.nio.file.StandardOpenOption
 class EvaluationCommand(
     private val multiEvaluationRunner: MultiEvaluationRunner,
     private val env: Environment
-): Runnable {
+) : Runnable {
 
     private val log = KotlinLogging.logger {}
 
@@ -72,26 +74,51 @@ class EvaluationCommand(
             StandardOpenOption.WRITE
         ).use { writer ->
 
-            var currentLabel: String? = null
+            var currentGroup: ReportGroup? = null
 
             multiEvaluationRunner
                 .runAll(request, ownerUserId)
                 .onEach { envelope ->
-                    val label = envelope.modelLabel
                     val report = envelope.report
 
-                    if (currentLabel != label) {
-                        if (currentLabel != null) writer.appendLine()
-                        writer.appendLine("# Model: $label")
-                        writer.appendLine()
-                        currentLabel = label
+                    if (report is EvaluationReportStepInfo) {
+                        return@onEach
                     }
 
-                    if (report is EvaluationReportStepInfo) return@onEach
+                    if (report is EvaluationMetadataReport) {
+                        writer.appendLine(report.toMarkdown())
+                        writer.appendLine()
+                        return@onEach
+                    }
 
-                    val md = report.toMarkdown()
-                    if (md.isNotBlank()) {
-                        writer.appendLine(md)
+                    val group = ReportGroup(
+                        runNumber = envelope.runNumber,
+                        modelLabel = envelope.modelLabel,
+                        promptInfo = envelope.promptInfo
+                    )
+
+                    if (currentGroup != group) {
+                        if (currentGroup != null) {
+                            writer.appendLine()
+                        }
+
+                        writer.appendLine("# Model: ${group.modelLabel}")
+
+                        group.promptInfo?.let {
+                            writer.appendLine("## Prompt: ${it.displayName()}")
+                        }
+
+                        if (group.runNumber > 1) {
+                            writer.appendLine("_Repetition: ${group.runNumber}_")
+                        }
+
+                        writer.appendLine()
+                        currentGroup = group
+                    }
+
+                    val markdown = report.toMarkdown()
+                    if (markdown.isNotBlank()) {
+                        writer.appendLine(markdown)
                         writer.appendLine()
                     }
                 }
@@ -118,4 +145,10 @@ class EvaluationCommand(
     private fun substituteEnv(text: String): String {
         return env.resolveRequiredPlaceholders(text)
     }
+
+    data class ReportGroup(
+        val runNumber: Int,
+        val modelLabel: String,
+        val promptInfo: PromptInfo?
+    )
 }

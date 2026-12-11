@@ -9,7 +9,7 @@ import {
     SidebarMenuItem
 } from "@/components/ui/sidebar";
 import Link from "next/link";
-import {ChartBarDecreasing, LogIn, LogOut, Settings, Sparkles, Tag, User, Workflow} from "lucide-react";
+import {ChartBarDecreasing, LibraryBig, LogIn, LogOut, Settings, Sparkles, Tag, User, Workflow} from "lucide-react";
 import React, {ReactNode, useEffect, useState} from "react";
 import Image from "next/image";
 import {Label} from "@/components/ui/label";
@@ -70,7 +70,14 @@ export default function AppSidebar() {
                 href: "/labeling",
                 label: "Labeling",
                 icon: <Tag />
-            },
+            }
+        ] : []),
+        {
+            href: "/prompts",
+            label: "Prompt Library",
+            icon: <LibraryBig />
+        },
+        ...(canManageDatasets ? [
             {
                 href: "/evaluation",
                 label: "Evaluation",
@@ -85,7 +92,8 @@ export default function AppSidebar() {
             href: "/custom-endpoints",
             label: "Custom Endpoints",
             icon: <Sparkles />
-        }
+        },
+        
     ] as Page[]
 
     return <Sidebar>

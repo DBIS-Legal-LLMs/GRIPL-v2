@@ -32,27 +32,27 @@ data class EvaluationMetadataReport(
     val modelLabels: List<String>,
     val modelTemperatures: List<Double?>,
     val modelTopPs: List<Double?>,
+    val prompts: List<PromptInfo>,
     val datasets: List<DatasetInfo>,
     val timestamp: Timestamp = Timestamp(System.currentTimeMillis()),
     val totalTestCases: Int,
-    val defaultEvaluationEndpoint: String,
     val seed: Int? = null,
     val totalRepetitions: Int = 1,
+    val defaultEvaluationEndpoint: String = "/gdpr/analysis/prompt-engineering",
     val activitiesOnly: Boolean = false
 ): EvaluationReport() {
     override fun toMarkdown(): String {
         return """
             |## Evaluation Metadata
             |- **Models:** ${modelLabels.joinToString(", ")}
+            |- **Prompts:** ${prompts.joinToString(", ") { prompt -> prompt.displayName() }}
             |- **Temperatures:** ${modelTemperatures.joinToString(", ") { it?.toString() ?: "default" }}
             |- **Top Ps:** ${modelTopPs.joinToString(", ") { it?.toString() ?: "default" }}
             |- **Datasets:** ${datasets.joinToString(", ")}
             |- **Total Test Cases:** $totalTestCases
-            |- **Evaluation Scope:** ${if (activitiesOnly) "Activities only" else "All BPMN elements"}
             |${if (totalRepetitions > 1) "- **Repetitions:** $totalRepetitions" else ""}
             |${if (seed != null) "- **Seed:** $seed" else ""}
             |- **Timestamp:** $timestamp
-            |- **Default Evaluation Endpoint:** $defaultEvaluationEndpoint
         """.trimMargin()
     }
 

@@ -1,5 +1,6 @@
 package de.mertendieckmann.griplbackend.evaluation
 
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.evaluation.service.Evaluator
 import de.mertendieckmann.griplbackend.evaluation.service.RagasEvaluationService
 import de.mertendieckmann.griplbackend.model.dto.EvaluationData
@@ -26,8 +27,11 @@ class EvaluationRunnerResumeTest {
 
     private val repo = mock<EvaluationDataRepository>()
     private val evaluator = mock<Evaluator>()
-    private val runner = EvaluationRunner(repo, evaluator, mock<RagasEvaluationService>())
-    private val request = EvaluationRequest(datasets = listOf(5))
+    private val runner = EvaluationRunner(repo, evaluator, mock<RagasEvaluationService>(), mock<PromptManagementService>())
+    private val request = EvaluationRequest(
+        evaluationEndpoint = "/gdpr/analysis/prompt-engineering",
+        datasets = listOf(5)
+    )
 
     private fun entry(id: Long) = EvaluationData(id, "case $id", "<bpmn id=\"$id\"/>", emptyList(), 5L)
 

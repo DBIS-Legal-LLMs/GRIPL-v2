@@ -1,14 +1,19 @@
 package de.mertendieckmann.griplbackend.adapter.web
 
 import de.mertendieckmann.griplbackend.adapter.web.utils.ControllerUtils
+import de.mertendieckmann.griplbackend.application.DefaultPromptVersionNotConfiguredException
+import de.mertendieckmann.griplbackend.application.PromptManagementService
+import de.mertendieckmann.griplbackend.application.PromptTemplateRenderer
 import de.mertendieckmann.griplbackend.ai.MulticlassBpmnAnalysisAiServiceFactory
 import de.mertendieckmann.griplbackend.ai.PromptBpmnAnalysisAiServiceFactory
 import de.mertendieckmann.griplbackend.application.analyzer.AnalysisService
 import de.mertendieckmann.griplbackend.config.LlmConfig
 import de.mertendieckmann.griplbackend.model.dto.AnalysisEndpoint
+import de.mertendieckmann.griplbackend.model.dto.AnalysisPrompt
 import de.mertendieckmann.griplbackend.model.dto.AnalysisResponse
 import de.mertendieckmann.griplbackend.model.dto.CustomAnalysisResponseType
 import de.mertendieckmann.griplbackend.model.dto.DefaultAnalysisPrompt
+import de.mertendieckmann.griplbackend.model.dto.PromptVersionOverride
 import de.mertendieckmann.griplbackend.model.dto.RagMode
 import de.mertendieckmann.griplbackend.model.dto.MulticlassAnalysisResponse
 import de.mertendieckmann.griplbackend.repository.CustomAnalysisEndpointRepository
@@ -30,6 +35,7 @@ import reactor.core.scheduler.Schedulers
 @RequestMapping("/gdpr/analysis")
 class AnalysisController(
     private val analysisService: AnalysisService,
+    private val promptManagementService: PromptManagementService,
     private val customAnalysisEndpointRepository: CustomAnalysisEndpointRepository,
     @Qualifier("analysisEndpoints") private val analysisEndpoints: List<AnalysisEndpoint>
 ) {
@@ -64,7 +70,7 @@ class AnalysisController(
             DefaultAnalysisPrompt(
                 name = "Zero-shot Baseline",
                 responseType = CustomAnalysisResponseType.BINARY,
-                promptText = PromptBpmnAnalysisAiServiceFactory.defaultBasePrompt
+                promptText = promptManagementService.getDefaultPromptVersion()?.template ?: ""
             ),
             DefaultAnalysisPrompt(
                 name = "Multiclass Analysis",
@@ -86,16 +92,16 @@ class AnalysisController(
     )
     fun analyzeBpmnForGdprPromptEngineering(
         @RequestPart("bpmnFile") file: FilePart,
+        @RequestPart("promptVersionId", required = false) promptVersionIdPart: FormFieldPart?,
+        @RequestPart("promptVersionOverride", required = false) promptVersionOverride: PromptVersionOverride?,
         @RequestPart("llmProps", required = false) llmPropsOverrides: LlmConfig.Companion.LlmPropsOverride? = null,
-        @RequestPart("useRag", required = false) useRagPart: FormFieldPart?,
-        @RequestPart("ragMode", required = false) ragModePart: FormFieldPart?,
-        @RequestPart("activitiesOnly", required = false) activitiesOnlyPart: FormFieldPart?
+        @RequestPart("useRag", required = false) useRagPart: org.springframework.http.codec.multipart.FormFieldPart?,
+        @RequestPart("ragMode", required = false) ragModePart: org.springframework.http.codec.multipart.FormFieldPart?
     ): Mono<ResponseEntity<AnalysisResponse>> {
-
         val useRag = useRagPart?.value()?.toBooleanStrictOrNull() ?: false
         val ragMode = parseRagMode(ragModePart)
-        val activitiesOnly = activitiesOnlyPart?.value()?.toBooleanStrictOrNull() ?: false
-
+        val analysisPrompt = getAnalysisPrompt(promptVersionIdPart, promptVersionOverride)
+        
         val bpmnXmlMono: Mono<String> = ControllerUtils.getBpmnXmlMono(file)
 
         return bpmnXmlMono.flatMap { bpmnXml ->
@@ -105,7 +111,7 @@ class AnalysisController(
                     llmPropsOverride = llmPropsOverrides,
                     useRag = useRag,
                     ragMode = ragMode,
-                    activitiesOnly = activitiesOnly
+                    systemPrompt = analysisPrompt
                 )
             }.subscribeOn(Schedulers.boundedElastic())
         }.map { ResponseEntity.ok(it) }
@@ -200,6 +206,7 @@ class AnalysisController(
         }.map { ResponseEntity.ok(it) }
     }
 
+
     private fun parseRagMode(ragModePart: FormFieldPart?): RagMode {
         val raw = ragModePart?.value() ?: return RagMode.HYBRID
         return try {
@@ -207,5 +214,54 @@ class AnalysisController(
         } catch (e: IllegalArgumentException) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, e.message)
         }
+    }
+
+    /**
+     * Resolves the effective prompt for one analysis request.
+     *
+     * An override takes precedence over a persisted prompt version. If no override
+     * or version ID is provided, the configured default version is used. Baseline
+     * behavior can only be selected through a persisted baseline prompt version and
+     * cannot be overridden.
+     */
+    private fun getAnalysisPrompt(
+        promptVersionIdPart: FormFieldPart?,
+        promptVersionOverride: PromptVersionOverride?
+    ): AnalysisPrompt {
+        val promptVersionId = promptVersionIdPart
+            ?.value()
+            ?.takeIf { it.isNotBlank() }
+            ?.toLongOrNull()
+            ?: if (promptVersionIdPart != null) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "promptVersionId must be a valid number")
+            } else {
+                null
+            }
+
+        val storedPromptVersion = promptVersionId?.let { promptManagementService.getPromptVersionById(it) }
+
+        val isBaseline = storedPromptVersion?.promptId == 0L
+
+        if (isBaseline && promptVersionOverride != null) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "The baseline prompt cannot be overridden.")
+        }
+
+        if (promptVersionOverride != null) {
+            if (promptVersionOverride.template.isBlank()) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "The prompt template must not be blank.")
+            }
+            PromptTemplateRenderer.validate(promptVersionOverride.template)
+
+            return promptVersionOverride.toAnalysisPrompt()
+        }
+
+        if (storedPromptVersion != null) {
+            return storedPromptVersion.toAnalysisPrompt()
+        }
+
+        val defaultPromptVersion = promptManagementService.getDefaultPromptVersion()
+            ?: throw DefaultPromptVersionNotConfiguredException()
+
+        return defaultPromptVersion.toAnalysisPrompt()
     }
 }

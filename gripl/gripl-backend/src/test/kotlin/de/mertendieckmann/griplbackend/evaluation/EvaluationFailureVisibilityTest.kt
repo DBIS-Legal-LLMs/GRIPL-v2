@@ -1,5 +1,6 @@
 package de.mertendieckmann.griplbackend.evaluation
 
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.evaluation.service.Evaluator
 import de.mertendieckmann.griplbackend.evaluation.service.RagasEvaluationService
 import de.mertendieckmann.griplbackend.model.dto.Dataset
@@ -44,7 +45,8 @@ class EvaluationFailureVisibilityTest {
 
     private val repo = mock<EvaluationDataRepository>()
     private val evaluator = mock<Evaluator>()
-    private val singleRunner = EvaluationRunner(repo, evaluator, mock<RagasEvaluationService>())
+    private val promptManagementService = mock<PromptManagementService>()
+    private val singleRunner = EvaluationRunner(repo, evaluator, mock<RagasEvaluationService>(), promptManagementService)
 
     private fun entry(id: Long) = EvaluationData(id = id, name = "case $id", bpmnXml = "<bpmn/>", expectedValues = emptyList(), datasetId = 5)
 
@@ -53,7 +55,9 @@ class EvaluationFailureVisibilityTest {
         whenever(repo.getEvaluationDataByDatasetIdsOrAllForOwner(any(), any())).thenReturn(listOf(entry(1)))
         whenever(evaluator.evaluate(any(), any())).thenThrow(RuntimeException("Failed to evaluate BPMN XML at endpoint", rejected))
 
-        val events = singleRunner.run(EvaluationRequest(datasets = listOf(5)), "user-1").toList()
+        val events = singleRunner.run(
+            EvaluationRequest(evaluationEndpoint = "/gdpr/analysis/prompt-engineering", datasets = listOf(5)), "user-1"
+        ).toList()
 
         val error = events.filterIsInstance<EvaluationReportError>().single()
         assertEquals(readable, error.errorMessage)
@@ -67,7 +71,9 @@ class EvaluationFailureVisibilityTest {
         whenever(repo.getEvaluationDataByDatasetIdsOrAllForOwner(any(), any())).thenReturn(listOf(entry(1)))
         whenever(evaluator.evaluate(any(), any())).thenThrow(CancellationException("stopped"))
 
-        val events = singleRunner.run(EvaluationRequest(datasets = listOf(5)), "user-1").toList()
+        val events = singleRunner.run(
+            EvaluationRequest(evaluationEndpoint = "/gdpr/analysis/prompt-engineering", datasets = listOf(5)), "user-1"
+        ).toList()
 
         assertFalse(events.any { it is EvaluationReportError })
     }
@@ -77,7 +83,7 @@ class EvaluationFailureVisibilityTest {
         whenever(datasets.getDatasetsByIdsAndOwner(any(), any())).thenReturn(listOf(Dataset(5, "d", null, "now", "now")))
         val data = mock<EvaluationDataRepository>()
         whenever(data.countEvaluationDataForDatasetsAndOwner(any(), any())).thenReturn(2)
-        return MultiEvaluationRunner(single, datasets, data)
+        return MultiEvaluationRunner(single, datasets, data, promptManagementService)
     }
 
     private val request = MultiEvaluationRequest(

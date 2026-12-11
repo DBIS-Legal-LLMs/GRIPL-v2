@@ -21,10 +21,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {useColors} from "@/components/evaluation/charts/common/color-context";
 import {ALL_CLASSES_FILTER} from "@/lib/evaluation-class-metrics";
+import {AggregatedEvaluationResults} from "@/models/evaluation/AggregatedEvaluationResult";
 import {
     buildJsonReport,
     buildMarkdownReport,
     computeAggregateStats,
+    computePromptAggregateStats,
+    getPromptLabels,
     downloadTextFile,
     fetchRunResults,
     hasResults,
@@ -170,7 +173,7 @@ export default function EvaluationRunList() {
     }
 
     /** Builds the report from the results stored on the server, so it works for any run, not only the shown one. */
-    async function downloadReport(item: EvaluationRun, format: "markdown" | "json") {
+    async function downloadReport(item: EvaluationRun, format: "markdown" | "json" | "separate-json") {
         setDownloadingId(item.id);
         try {
             const data = await fetchRunResults(item.id);
@@ -180,12 +183,41 @@ export default function EvaluationRunList() {
             }
             const allClasses = [ALL_CLASSES_FILTER];
             const isMulticlass = isMulticlassMetadata(data.metadata);
-            const aggregateStats = computeAggregateStats(data, isMulticlass, allClasses);
             const baseName = reportFileBaseName(item.id, item.createdAt, item.name);
             if (format === "markdown") {
+                const aggregateStats = computePromptAggregateStats(
+                    {...data, summaryByRun: data.promptSummaryByRun},
+                    isMulticlass,
+                    allClasses
+                );
                 downloadTextFile(`${baseName}.md`, buildMarkdownReport(data, aggregateStats, isMulticlass, allClasses), "text/markdown");
-            } else {
+            } else if (format === "json") {
+                const aggregateStats = computeAggregateStats(data, isMulticlass, allClasses);
                 downloadTextFile(`${baseName}.json`, buildJsonReport(data, aggregateStats, colors), "application/json");
+            } else {
+                const promptLabels = getPromptLabels(data);
+                const promptAggregateStats = computePromptAggregateStats(
+                    {...data, summaryByRun: data.promptSummaryByRun},
+                    isMulticlass,
+                    allClasses
+                );
+                promptLabels.forEach((promptLabel, index) => {
+                    const aggregateStats: AggregatedEvaluationResults | null = promptAggregateStats
+                        ? Object.fromEntries(
+                            Object.entries(promptAggregateStats).flatMap(([modelLabel, promptStats]) => {
+                                const metrics = promptStats[promptLabel];
+                                return metrics ? [[modelLabel, metrics]] : [];
+                            })
+                        ) as AggregatedEvaluationResults
+                        : null;
+                    const suffix = promptLabels.length > 1 ? `prompt-${String.fromCharCode(97 + index)}-` : "";
+                    const safePromptLabel = promptLabel.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").replace(/\s+/g, "_");
+                    downloadTextFile(
+                        `${baseName}_${suffix}${safePromptLabel || "prompt"}.json`,
+                        buildJsonReport(data, aggregateStats, colors, promptLabel),
+                        "application/json"
+                    );
+                });
             }
         } catch (error) {
             showError("Could not download the report", toErrorMessage(error));
@@ -333,8 +365,9 @@ export default function EvaluationRunList() {
                                 {isShown && <span className="text-xs text-muted-foreground">(shown below)</span>}
                             </div>
                             <span className="truncate text-xs text-muted-foreground"
-                                  title={`${item.modelLabels.join(", ")} · ${item.datasetNames.join(", ")}`}>
+                                                                    title={`${item.modelLabels.join(", ")} · ${item.promptLabels.join(", ")} · ${item.datasetNames.join(", ")}`}>
                                 Models: {item.modelLabels.join(", ")}
+                                                                {item.promptLabels.length > 0 && <> · Prompts: {item.promptLabels.join(", ")}</>}
                                 {item.datasetNames.length > 0 && <> · Datasets: {item.datasetNames.join(", ")}</>}
                             </span>
                             {item.errorMessage && (
@@ -358,7 +391,10 @@ export default function EvaluationRunList() {
                                         Markdown (.md)
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onSelect={() => void downloadReport(item, "json")}>
-                                        JSON (.json)
+                                        Combined JSON (.json)
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => void downloadReport(item, "separate-json")}>
+                                        Separate JSON Reports
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>

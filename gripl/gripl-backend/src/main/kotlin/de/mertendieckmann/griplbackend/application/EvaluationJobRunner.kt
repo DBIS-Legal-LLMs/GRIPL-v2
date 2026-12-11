@@ -179,7 +179,8 @@ class EvaluationJobRunner(
     private fun handle(id: Long, request: MultiEvaluationRequest, envelope: ModelReportEnvelope) {
         when (val report = envelope.report) {
             is EvaluationMetadataReport -> {
-                val total = report.totalTestCases * request.models.size * request.repetitions.coerceAtLeast(1)
+                val total = report.totalTestCases * request.models.size *
+                    request.repetitions.coerceAtLeast(1) * report.prompts.size.coerceAtLeast(1)
                 repository.saveMetadata(id, toJson(report), total)
             }
             is EvaluationReportStepInfo -> {
@@ -205,15 +206,28 @@ class EvaluationJobRunner(
     }
 
     private fun storeEvent(id: Long, envelope: ModelReportEnvelope, type: String, testCaseId: Long?, metricsJson: String?) {
-        repository.insertEvent(
-            runId = id,
-            runNumber = envelope.runNumber,
-            modelLabel = envelope.modelLabel,
-            type = type,
-            testCaseId = testCaseId,
-            payloadJson = toJson(envelope.report),
-            metricsJson = metricsJson
-        )
+        if (envelope.promptInfo == null) {
+            repository.insertEvent(
+                runId = id,
+                runNumber = envelope.runNumber,
+                modelLabel = envelope.modelLabel,
+                type = type,
+                testCaseId = testCaseId,
+                payloadJson = toJson(envelope.report),
+                metricsJson = metricsJson
+            )
+        } else {
+            repository.insertEvent(
+                runId = id,
+                runNumber = envelope.runNumber,
+                modelLabel = envelope.modelLabel,
+                type = type,
+                testCaseId = testCaseId,
+                payloadJson = toJson(envelope.report),
+                metricsJson = metricsJson,
+                promptInfo = envelope.promptInfo
+            )
+        }
     }
 
     /** Same JSON (incl. the "type" property) as the report has in the NDJSON stream. */

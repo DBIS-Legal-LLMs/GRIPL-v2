@@ -12,11 +12,12 @@ Dieses Handbuch erklärt die Funktionen der Anwendung aus Sicht der Nutzerinnen 
 2. [Grundbegriffe](#2-grundbegriffe)
 3. [Process Analysis – Prozessmodelle analysieren](#3-process-analysis--prozessmodelle-analysieren)
 4. [Labeling – eigene Testdatensätze erstellen](#4-labeling--eigene-testdatensätze-erstellen)
-5. [Evaluation – LLMs systematisch vergleichen](#5-evaluation--llms-systematisch-vergleichen)
-6. [Custom Endpoints – eigene Prompts verwenden](#6-custom-endpoints--eigene-prompts-verwenden)
-7. [Der BPMN-Editor](#7-der-bpmn-editor)
-8. [Typische Arbeitsabläufe](#8-typische-arbeitsabläufe)
-9. [Häufige Fragen und Probleme](#9-häufige-fragen-und-probleme)
+5. [Prompt Library – Prompts verwalten](#5-prompt-library--prompts-verwalten)
+6. [Evaluation – LLMs systematisch vergleichen](#6-evaluation--llms-systematisch-vergleichen)
+7. [Custom Endpoints – eigene Prompts verwenden](#7-custom-endpoints--eigene-prompts-verwenden)
+8. [Der BPMN-Editor](#8-der-bpmn-editor)
+9. [Typische Arbeitsabläufe](#9-typische-arbeitsabläufe)
+10. [Häufige Fragen und Probleme](#10-häufige-fragen-und-probleme)
 
 ---
 
@@ -28,6 +29,7 @@ Nach dem Öffnen von GRIPL im Browser landen Sie direkt auf der Seite **Process 
 |---|---|
 | **Process Analysis** | BPMN-Modelle hochladen und vom LLM auf DSGVO-relevante Aktivitäten prüfen lassen |
 | **Labeling** | Eigene Datensätze anlegen und Prozessmodelle manuell mit der „richtigen Lösung“ versehen |
+| **Prompt Library** | Systemprompts erstellen, versionieren und für reguläre Analysen auswählen |
 | **Evaluation** | Ein oder mehrere LLMs gegen die gelabelten Datensätze testen und Kennzahlen vergleichen |
 | **Custom Endpoints** | Eigene Prompts als zusätzliche Analysevariante hinterlegen |
 
@@ -260,15 +262,45 @@ Labelnamen oder einer Labelfarbe gilt weiterhin für alle Verwendungen.
 
 ---
 
-## 5. Evaluation – LLMs systematisch vergleichen
+## 5. Prompt Library – Prompts verwalten
 
-In der Evaluation lassen Sie ein oder mehrere LLMs alle Testfälle der ausgewählten Datensätze analysieren. GRIPL vergleicht die Ergebnisse automatisch mit Ihren Labels und berechnet Qualitätskennzahlen.
+In der **Prompt Library** verwalten Sie die Systemprompts für die binäre Analyse. Ein Prompt besitzt eine stabile Identität und kann mehrere aufeinanderfolgende Versionen enthalten. Frühere Versionen bleiben dadurch nachvollziehbar und können weiterhin für Evaluationen verwendet werden.
+
+### 5.1 Prompt erstellen und versionieren
+
+1. Öffnen Sie in der Seitenleiste die **Prompt Library**.
+2. Klicken Sie auf **Create Prompt** und vergeben Sie einen Namen.
+3. Öffnen Sie den Prompt und wählen Sie **Create Version**.
+4. Geben Sie den Prompttext im Feld **Template** ein. Variablen können über Platzhalter wie `{{variableName}}` verwendet und im Bereich **Variables** mit Werten hinterlegt werden. RAG-spezifische Anweisungen können in einem bedingten Block stehen:
+
+  ```text
+  {{#if USE_RAG}}
+  RAG-spezifischer Inhalt.
+  {{/if}}
+  ```
+
+  Der Inhalt zwischen `{{#if USE_RAG}}` und `{{/if}}` wird nur in den Prompt aufgenommen, wenn RAG für die jeweilige Analyse aktiviert ist. Bei deaktivierter RAG-Option wird der gesamte Block entfernt. So kann ein Prompt RAG-spezifischen Text enthalten, ohne separate Versionen für Analysen mit und ohne RAG zu benötigen.
+  
+5. Wählen Sie unter **Classification Scope**, ob nur Aktivitäten oder alle BPMN-Elemente berücksichtigt werden.
+6. Speichern Sie die Version mit einer aussagekräftigen **Commit Message**.
+
+Die Versionsnummer wird automatisch vergeben. Beim Erstellen einer weiteren Version können Sie die vorherige Version als Ausgangspunkt verwenden. Der Prompttext, die Variablen, der Klassifikationsumfang und die Commit-Nachricht werden für jede Version gespeichert. Eine Version kann nur gelöscht werden, wenn sie die aktuellste Version ihres Prompts ist.
+
+### 5.2 Standardprompt auswählen
+
+Über **Default Prompt** wählen Sie einen Prompt und anschließend eine seiner Versionen aus. Diese Version wird für reguläre Analysen im Process-Analysis-Bereich verwendet. Eine Evaluation kann stattdessen eine beliebige gespeicherte Version oder einen nicht gespeicherten Prompt-Entwurf verwenden.
+
+---
+
+## 6. Evaluation – LLMs systematisch vergleichen
+
+In der Evaluation lassen Sie ein oder mehrere LLMs alle Testfälle der ausgewählten Datensätze analysieren. GRIPL vergleicht die Ergebnisse automatisch mit Ihren Labels und berechnet Qualitätskennzahlen. Zusätzlich können Sie zwei Prompt-Konfigurationen parallel ausführen und anschließend statistisch vergleichen.
 
 ![image-20261012085915344](C:\Users\MagdalenavonSchwerin\AppData\Roaming\Typora\typora-user-images\image-20261012085915344.png)
 
-### 5.1 Evaluation konfigurieren
+### 6.1 Evaluation konfigurieren
 
-Die Konfiguration gliedert sich in drei Bereiche.
+Die Konfiguration gliedert sich in vier Bereiche.
 
 **a) Default Settings – Standardeinstellungen**
 
@@ -280,9 +312,22 @@ Die Konfiguration gliedert sich in drei Bereiche.
 | **Seed** | Optionale Zahl für reproduzierbarere Ergebnisse. |
 | **Evaluate Activities Only** | Bewertet nur Aktivitäten; Ereignisse, Gateways sowie Datenobjekte und -speicher werden ignoriert. |
 | **RAG Configuration → Use RAG / RAG Mode** | Rechtstexte einbeziehen und Suchmodus wählen (*Hybrid* wird empfohlen). |
-| **Evaluate RAG Quality (Ragas)** | Bewertet zusätzlich, wie gut das LLM die abgerufenen Rechtstexte nutzt (siehe [5.5](#55-ergebnisse-verstehen)). |
+| **Evaluate RAG Quality (Ragas)** | Bewertet zusätzlich, wie gut das LLM die abgerufenen Rechtstexte nutzt (siehe [6.5](#65-ergebnisse-verstehen)). |
 
-**b) Models Configuration – zu testende Modelle**
+**b) Prompt Settings – Prompts konfigurieren**
+
+Unter **Prompt Settings** legen Sie fest, welcher Prompt für die Evaluation verwendet wird. Die Prompt Settings werden nur angezeigt, wenn in den **Default Settings** als **Default Evaluation Endpoint** der Endpunkt **prompt-engineering** ausgewählt ist. Nur in diesem Modus können Sie Prompt A und Prompt B konfigurieren und A/B-Prompt-Experimente durchführen. Für eine einzelne Konfiguration wird **Prompt Settings** angezeigt. Über **Add Prompt** können Sie eine zweite Konfiguration hinzufügen; sie wird als **Prompt A Settings** und **Prompt B Settings** dargestellt.
+
+Für jede Prompt-Konfiguration können Sie:
+
+- einen Prompt und eine vorhandene Version aus der **Prompt Library** auswählen,
+- über **Create new prompt ...** einen neuen Prompt für die Evaluation anlegen,
+- eine eigene **Prompt Label** vergeben,
+- den **Classification Scope**, das **Template** und die **Variables** prüfen oder ändern.
+
+Wenn Sie den Inhalt einer gespeicherten Version für das Experiment ändern, wird der geänderte Inhalt als Prompt-Override evaluiert. Die gespeicherte Version selbst wird dadurch nicht verändert. Prompt A und Prompt B werden mit denselben Modellen, Datensätzen, Wiederholungen, Seeds und übrigen Evaluationseinstellungen ausgeführt. Dadurch lassen sich Unterschiede auf die Prompt-Konfiguration zurückführen.
+
+**c) Models Configuration – zu testende Modelle**
 
 Über **Add Model** fügen Sie beliebig viele Modelle hinzu. Für jedes Modell geben Sie an:
 
@@ -294,16 +339,18 @@ Die Konfiguration gliedert sich in drei Bereiche.
 
 So lässt sich z. B. dasselbe Modell mit und ohne RAG oder mit unterschiedlichen Prompts vergleichen.
 
-**c) Datasets – Testdaten auswählen**
+**d) Datasets – Testdaten auswählen**
 
 Wählen Sie unter **Select Datasets** einen oder mehrere Datensätze aus dem Labeling-Bereich aus.
 
 **Konfiguration speichern und laden**
 Mit **Download YAML Config** speichern Sie die aktuelle Konfiguration als Datei, mit **Import YAML Config** laden Sie sie wieder. So können Sie Experimente im Team teilen und später exakt wiederholen.
 
+Die YAML-Konfiguration enthält neben den allgemeinen Evaluationseinstellungen auch die Prompt-Labels, Prompt- und Versions-IDs, Templates, Variablen und den Classification Scope. Ist eine gespeicherte Version beim Import nicht mehr verfügbar oder stimmt ihr Inhalt nicht mit der importierten Konfiguration überein, verwendet GRIPL den importierten Prompttext als Override.
+
 > ⚠️ In der heruntergeladenen YAML-Datei können API-Schlüssel enthalten sein. Teilen Sie die Datei nicht öffentlich.
 
-### 5.2 Evaluation starten
+### 6.2 Evaluation starten
 
 Klicken Sie auf **Start Evaluation**. Während der Ausführung zeigt der Button an, welches Modell gerade welchen Testfall bearbeitet und wie viele Testfälle bereits erledigt sind. Je nach Anzahl der Modelle, Testfälle und Wiederholungen kann das einige Zeit dauern.
 
@@ -311,7 +358,7 @@ Die Evaluation läuft auf dem Server. Sie können den Tab schließen, die Seite 
 
 Pro Person kann immer nur eine Evaluation gleichzeitig laufen. Mit **Cancel evaluation** brechen Sie eine laufende Evaluation ab. Die bis dahin fertigen Testfälle bleiben gespeichert.
 
-### 5.3 Frühere Evaluationen (Evaluation runs)
+### 6.3 Frühere Evaluationen (Evaluation runs)
 
 Unter **Evaluation runs** sehen Sie alle Ihre Evaluationen, die neueste zuerst. Für jede Evaluation werden der Status, das Startdatum, der Fortschritt (fertige Testfälle von allen) sowie die Modelle und Datensätze angezeigt.
 
@@ -327,7 +374,7 @@ Unter **Evaluation runs** sehen Sie alle Ihre Evaluationen, die neueste zuerst. 
 - **Resume** setzt eine abgebrochene, unterbrochene oder fehlgeschlagene Evaluation fort. Dabei werden nur die fehlenden Testfälle und die Testfälle mit Fehler ausgewertet. Die Zusammenfassung (Summary) umfasst danach wieder alle Testfälle. Die Evaluation läuft mit denselben Einstellungen und demselben Seed wie beim ersten Start.
 - **Delete** löscht die Evaluation mit allen Ergebnissen. Laufende Evaluationen müssen Sie zuerst abbrechen.
 
-### 5.4 Berichte speichern und laden
+### 6.4 Berichte speichern und laden
 
 Nach Abschluss (oder nach einem Abbruch) stehen folgende Buttons zur Verfügung:
 
@@ -335,9 +382,11 @@ Nach Abschluss (oder nach einem Abbruch) stehen folgende Buttons zur Verfügung:
 - **Download JSON Report** – vollständige Ergebnisdaten.
 - **Upload JSON Report** – lädt einen früher gespeicherten JSON-Bericht wieder in die Ansicht, ohne die Evaluation erneut auszuführen.
 
+Ein A/B-Experiment kann als gemeinsamer Bericht mit beiden Prompts exportiert werden oder als separate Berichte für je einen Prompt. Separat exportierte Berichte können nur zusammengeführt werden, wenn sie jeweils genau einen unterschiedlichen Prompt enthalten und die experimentellen Bedingungen kompatibel sind.
+
 > 💡 Die Ergebnisse bleiben unter **Evaluation runs** gespeichert, bis Sie die Evaluation löschen. Für Ihre Unterlagen oder zum Teilen laden Sie trotzdem den JSON- oder Markdown-Bericht herunter.
 
-### 5.5 Ergebnisse verstehen
+### 6.5 Ergebnisse verstehen
 
 Unter **Complete Result Overview** werden die Ergebnisse dargestellt.
 
@@ -358,6 +407,10 @@ Unter **Complete Result Overview** werden die Ergebnisse dargestellt.
 
 **Aggregated Results** – Bei mehreren Durchläufen zeigen Diagramme Mittelwert und Standardabweichung je Modell. Über das Menü (⋮) an jedem Diagramm können Sie es als **PNG herunterladen** oder die **Farben anpassen** (Configure Colors).
 
+**Statistical Test Results** – Für einen Vergleich von Prompt A und Prompt B erstellt GRIPL gepaarte Beobachtungen pro Modell und Testfall. Unvollständige oder fehlerhafte Prompt-Paare werden ausgeschlossen. Angezeigt werden die Mittelwerte und Standardabweichungen von Precision, Recall und F1-Score, die Differenz von Prompt B zu Prompt A, der Shapiro-Wilk-Test, der gepaarte t-Test mit p-Wert und Konfidenzintervall sowie die Effektstärke.
+
+Die statistische Auswertung benötigt mindestens drei vollständige Testfälle. Bei konstanten Differenzen oder zu wenigen gültigen Paaren werden keine entsprechenden Tests berechnet. Über das Menü können die Ergebnisse als LaTeX-Tabelle und die gepaarten Differenzen oder die zugrunde liegenden Konfusionsmatrixdaten als CSV exportiert werden.
+
 **Classification Filter** (nur Multiclass) – Damit lassen sich die Kennzahlen auf einzelne Kategorien beschränken, z. B. „Wie gut erkennt das Modell *Transferal*?“. Zusätzlich gibt es eine Auswertung **Per-class Metrics**.
 
 **Results by Run** – Über Reiter navigieren Sie zu einem bestimmten **Durchlauf**, dann zu einem **Modell** und schließlich zu einem **Datensatz**. Dort sehen Sie:
@@ -375,17 +428,17 @@ Testfälle, bei denen ein technischer Fehler auftrat (z. B. Zeitüberschreitung)
 
 ---
 
-## 6. Custom Endpoints – eigene Prompts verwenden
+## 7. Custom Endpoints – eigene Prompts verwenden
 
 Hier können Sie eigene Analysevarianten anlegen, z. B. um verschiedene Prompt-Formulierungen miteinander zu vergleichen.
 
 ![image-20261012090021430](C:\Users\MagdalenavonSchwerin\AppData\Roaming\Typora\typora-user-images\image-20261012090021430.png)
 
-### 6.1 Vorhandene Prompts ansehen
+### 7.1 Vorhandene Prompts ansehen
 
 Unter **Built-in Endpoints** sind die mitgelieferten Varianten aufgeführt. Ein Klick klappt den vollständigen Prompt auf. Diese Prompts sind ein guter Ausgangspunkt für eigene Varianten, können aber nicht bearbeitet oder gelöscht werden.
 
-### 6.2 Eigenen Endpoint anlegen
+### 7.2 Eigenen Endpoint anlegen
 
 1. Klicken Sie auf **Upload Endpoint**.
 2. Füllen Sie die Felder aus:
@@ -401,7 +454,7 @@ Der neue Endpoint erscheint sofort in der Liste (mit Abzeichen für Binary/Multi
 
 ---
 
-## 7. Der BPMN-Editor
+## 8. Der BPMN-Editor
 
 In der Detailansicht (Process Analysis) und im Labeling-Editor wird derselbe grafische Editor verwendet.
 
@@ -426,7 +479,7 @@ In der Detailansicht (Process Analysis) und im Labeling-Editor wird derselbe gra
 
 ---
 
-## 8. Typische Arbeitsabläufe
+## 9. Typische Arbeitsabläufe
 
 ### A) „Ich möchte wissen, wo in meinem Prozess personenbezogene Daten verarbeitet werden.“
 
@@ -456,9 +509,18 @@ In der Detailansicht (Process Analysis) und im Labeling-Editor wird derselbe gra
 3. In der **Evaluation** dasselbe LLM zweimal hinzufügen – einmal mit dem Standard-Endpoint, einmal mit dem eigenen Endpoint (*Preset*). Vergeben Sie unterscheidbare Labels.
 4. Evaluation starten und Kennzahlen vergleichen.
 
+### D) „Wir möchten zwei Versionen eines Prompts in einem Experiment vergleichen.“
+
+1. Öffnen Sie die **Prompt Library** und stellen Sie sicher, dass die zu vergleichenden Prompt-Versionen vorhanden sind. Erstellen Sie bei Bedarf eine neue Version.
+2. Öffnen Sie die **Evaluation** und konfigurieren Sie Modelle, Datensätze, Wiederholungen, Seed und RAG-Einstellungen.
+3. Wählen Sie unter **Prompt Settings** die erste Version als **Prompt A** aus und vergeben Sie ein eindeutiges Label.
+4. Klicken Sie auf **Add Prompt** und wählen Sie die zweite Version als **Prompt B** aus. Prüfen Sie, dass für beide Prompts derselbe Classification Scope verwendet wird.
+5. Starten Sie die Evaluation und öffnen Sie nach Abschluss die **Complete Result Overview**.
+6. Vergleichen Sie die Prompt-spezifischen Kennzahlen und betrachten Sie **Statistical Test Results**, um gepaarte Tests und Effektstärken zu prüfen. Exportieren Sie bei Bedarf die Ergebnisdaten als JSON, LaTeX oder CSV.
+
 ---
 
-## 9. Häufige Fragen und Probleme
+## 10. Häufige Fragen und Probleme
 
 **„Analyze Selected“ ist ausgegraut.**
 Es ist kein Modell ausgewählt. Modelle, die sich gerade in der Warteschlange befinden oder analysiert werden, können nicht ausgewählt werden.
@@ -483,6 +545,9 @@ Die Detailansicht speichert keine Änderungen. Exportieren Sie das Diagramm und 
 
 **Die Evaluation bricht ab oder viele Testfälle zeigen Fehler.**
 Verringern Sie **Max Concurrent LLM Requests** (Rate Limits des Anbieters) oder erhöhen Sie das **LLM Response Timeout**.
+
+**Es werden keine statistischen Testergebnisse angezeigt.**
+Statistische Tests werden nur berechnet, wenn genau zwei Prompts evaluiert wurden, mindestens drei vollständige und fehlerfreie Testfälle für beide Prompts vorliegen und die gepaarten Differenzen nicht alle konstant sind. Wenn weniger als 30 gültige Testfälle vorhanden sind und der Shapiro-Wilk-Test eine nicht normale Verteilung der Differenzen feststellt, berechnet GRIPL weder t-Tests noch Effektstärken. Prüfen Sie daher, ob beide Prompts dieselben Testfälle verarbeitet haben und genügend gültige Paare vorhanden sind.
 
 **Die Evaluationsergebnisse sind nach dem Neuladen der Seite nicht mehr zu sehen.**
 Öffnen Sie die Evaluation unter **Evaluation runs** mit **Open**. Eine laufende Evaluation wird beim Öffnen der Seite automatisch angezeigt.

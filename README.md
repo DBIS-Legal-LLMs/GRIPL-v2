@@ -2,10 +2,10 @@
 
 Identifying GDPR-critical tasks in business processes using large language
 models: model or import a BPMN process, have an LLM classify GDPR-relevant
-activities, label your own evaluation datasets, and run evaluations against
-them. Backed by a Kotlin/Spring backend, a Next.js frontend, and RAGulate's
-sibling RAG service (`gripl-rag`) for retrieval-augmented, GDPR-grounded
-reasoning.
+activities, manage versioned prompts, label your own evaluation datasets, and
+run evaluations against them. Backed by a Kotlin/Spring backend, a Next.js
+frontend, and RAGulate's sibling RAG service (`gripl-rag`) for
+retrieval-augmented, GDPR-grounded reasoning.
 
 **[Installation Guide](#installation-guide) · [Quick Start (Already Installed)](#quick-start-already-installed) · [Features](#features) · [Project Structure](#project-structure) · [Authentication & Roles](#authentication--roles) · [Running the Tests](#running-the-tests) · [Endpoints](#endpoints) · [Useful Docker Commands](#useful-docker-commands) · [TODOs](#todos) · [Tech Stack](#tech-stack)**
 
@@ -106,7 +106,7 @@ Health checks: backend Swagger at `http://localhost:8001/swagger-ui`, frontend a
 
 ## Features
 
-The GRIPL tool has three main areas — which ones you can reach depends on your role, see [Authentication & Roles](#authentication--roles).
+The GRIPL tool has four main areas — which ones you can reach depends on your role, see [Authentication & Roles](#authentication--roles).
 
 **1. The Sandbox** — model or import a process, let the LLM analyze and classify GDPR-relevant activities, with reasoning per classification. Open to every role.
 
@@ -118,7 +118,11 @@ The GRIPL tool has three main areas — which ones you can reach depends on your
 <img width="2227" height="1258" alt="labeling-datasets" src="https://github.com/user-attachments/assets/7651e26e-b3a5-48bb-beca-67daee7d6c7e" />
 <img width="2232" height="1260" alt="labeling-editor-annotated" src="https://github.com/user-attachments/assets/e7f03bc1-2a74-44c6-adf7-e05f906594a2" />
 
-**3. The Evaluation Platform** — configure evaluations via the GUI or a YAML file; results broken down by model, by run, and by test case. `admin`/`researcher` only.
+**3. The Prompt Library** — create, inspect, and version system prompts independently of the application code. One version can be selected as the default for regular analyses, while evaluations can reference stored versions.
+
+<img width="1650" height="936" alt="prompt_library" src="https://github.com/user-attachments/assets/3ea40849-d655-46c7-b2e5-d16ac62efa47" />
+
+**4. The Evaluation Platform** — configure evaluations via the GUI or a YAML file. Results are broken down by model, run, test case, and prompt; A/B experiments can additionally be compared with paired statistical tests. `admin`/`researcher` only.
 
 <img width="1137" height="1183" alt="evaluation-config_new" src="https://github.com/user-attachments/assets/7ccd4c36-a674-4a69-88c5-6ae181fae186" />
 <img width="1327" height="1211" alt="evaluation-result-by-model" src="https://github.com/user-attachments/assets/52a3e330-22d4-42ad-9e70-14e3a4baef7a" />
@@ -132,7 +136,7 @@ Datasets are **private per user** — you only see and manage your own (see [Aut
 ```
 GRIPL-v2/
 ├── gripl/
-│   ├── gripl-frontend/       # Next.js application (Sandbox, Labeling, Evaluation UIs)
+│   ├── gripl-frontend/       # Next.js application (Sandbox, Labeling, Prompt Library, Evaluation UIs)
 │   ├── gripl-backend/        # Spring Boot (Kotlin) API + CLI — analysis, datasets, evaluation
 │   └── gripl-rag/            # RAG service (FastAPI + LightRAG + Neo4j), GDPR knowledge graph
 ├── dataset/                  # Labeled BPMN corpus (CSV exports) for reproducing the evaluation
@@ -238,8 +242,7 @@ All paths below except `/actuator/health`, `/swagger-ui`, `/v3/api-docs` and `/t
 | Surface | Method | Path | Role | Description |
 |---|---|---|---|---|
 | Sandbox | `GET` | `/gdpr/analysis/endpoints` | any | List available analysis endpoints |
-| Sandbox | `POST` | `/gdpr/analysis/prompt-engineering` | any | Analyze a BPMN file (prompt-engineering approach) |
-| Sandbox | `POST` | `/gdpr/analysis/baseline` | any | Analyze a BPMN file (baseline approach) |
+| Sandbox | `POST` | `/gdpr/analysis/prompt-engineering` | any | Analyze a BPMN file with a selected Prompt Library version or an ad-hoc prompt override |
 | Sandbox | `POST` | `/gdpr/analysis/multiclass` | any | Analyze a BPMN file (multiclass classification) |
 | Sandbox | `POST` | `/bpmn/extract` | any | Extract BPMN elements from an uploaded file |
 | Sandbox | `GET` | `/gdpr/rag/status` | any | Whether the RAG knowledge graph currently holds ingested data |
@@ -249,10 +252,13 @@ All paths below except `/actuator/health`, `/swagger-ui`, `/v3/api-docs` and `/t
 | Labeling | `GET` `POST` `DELETE` | `/dataset/testcase`, `/dataset/testcase/{id}` | admin, researcher | List, create, get, update, or delete test cases; expected values return `labels` and accept `labelIds` |
 | Labeling | `GET` | `/dataset/testcase/{id}/preview` | admin, researcher | SVG preview of a test case's process model |
 | Labeling | `GET` `POST` | `/dataset/export`, `/dataset/{id}/export`, `/dataset/import` | admin, researcher | Export or import datasets as ZIP files; ZIP transfers preserve custom labels and their assignments |
-| Labeling | `POST` | `/dataset/{datasetId}/duplicate` | admin, researcher | Duplicate an owned dataset with all test cases and label assignments |
-| Labeling | `POST` | `/dataset/testcase/{id}/duplicate` | admin, researcher | Duplicate an owned test case into an owned dataset selected via `targetDatasetId` |
-| Evaluation | `POST` | `/gdpr/evaluation/markdown` | admin, researcher | Run an evaluation, markdown report |
-| Evaluation | `POST` | `/gdpr/evaluation/stream` | admin, researcher | Run an evaluation, NDJSON stream |
+| Prompt Library | `GET` `POST` `PATCH` `DELETE` | `/gdpr/prompts`, `/gdpr/prompts/{promptId}` | any | List, create, rename, or delete prompts |
+| Prompt Library | `GET` `POST` | `/gdpr/prompts/{promptId}/versions` | any | List or create versions of a prompt |
+| Prompt Library | `DELETE` | `/gdpr/prompts/versions/{promptVersionId}` | any | Delete the latest version of a prompt |
+| Prompt Library | `PUT` | `/gdpr/prompts/versions/{promptVersionId}/default` | any | Select the default prompt version for regular analyses |
+| Prompt Library | `GET` | `/gdpr/prompts/default-selection` | any | Get available versions and the current default selection |
+| Evaluation | `POST` | `/gdpr/evaluation/markdown` | admin, researcher | Run an evaluation and return a Markdown report; supports one or two prompt configurations |
+| Evaluation | `POST` | `/gdpr/evaluation/stream` | admin, researcher | Run an evaluation and return an NDJSON stream; supports one or two prompt configurations |
 | Evaluation | `POST` `GET` | `/gdpr/evaluation/runs` | admin, researcher | Start an evaluation as a background job (202, 409 if the caller already has one running) or list the caller's runs. The job keeps running when the browser disconnects and stores every result |
 | Evaluation | `GET` `DELETE` | `/gdpr/evaluation/runs/{id}` | admin, researcher | Status, metadata and current progress of a run, or delete a stopped run with its results (owner-scoped) |
 | Evaluation | `GET` | `/gdpr/evaluation/runs/{id}/events?after=&limit=` | admin, researcher | Stored `testCase`, `error` and `summary` events after an event id, in the same JSON form as the NDJSON stream |

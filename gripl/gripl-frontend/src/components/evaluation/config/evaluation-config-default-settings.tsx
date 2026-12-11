@@ -153,13 +153,11 @@ export default function EvaluationConfigDefaultSettings(props: EvaluationConfigD
 
                 <Separator />
 
-                {/* ── Evaluation Scope ──────────────────────────────── */}
                 <div className="flex items-center justify-between">
                     <div>
                         <Label htmlFor="activities-only-toggle">Evaluate Activities Only</Label>
                         <p className="text-xs text-muted-foreground">
-                            Score only activities; events, gateways and data
-                            objects/stores are not evaluated.
+                            Used for multiclass and custom endpoints. Prompt-engineering uses the selected prompt scope.
                         </p>
                     </div>
                     <Switch
@@ -168,8 +166,6 @@ export default function EvaluationConfigDefaultSettings(props: EvaluationConfigD
                         onCheckedChange={setActivitiesOnly}
                     />
                 </div>
-
-                <Separator />
 
                 {/* ── RAG Configuration ─────────────────────────────── */}
                 <div className="space-y-4">
