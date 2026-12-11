@@ -120,6 +120,8 @@ The GRIPL tool has four main areas — which ones you can reach depends on your 
 
 **3. The Prompt Library** — create, inspect, and version system prompts independently of the application code. One version can be selected as the default for regular analyses, while evaluations can reference stored versions.
 
+<img width="1650" height="936" alt="prompt_library" src="https://github.com/user-attachments/assets/3ea40849-d655-46c7-b2e5-d16ac62efa47" />
+
 **4. The Evaluation Platform** — configure evaluations via the GUI or a YAML file. Results are broken down by model, run, test case, and prompt; A/B experiments can additionally be compared with paired statistical tests. `admin`/`researcher` only.
 
 <img width="1137" height="1183" alt="evaluation-config_new" src="https://github.com/user-attachments/assets/7ccd4c36-a674-4a69-88c5-6ae181fae186" />
