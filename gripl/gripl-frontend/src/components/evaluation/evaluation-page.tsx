@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import React, { useEffect, useMemo, useState } from "react";
 import {
+    EvaluationMetadataReport,
     EvaluationReportError,
     EvaluationReportSummary,
     PromptInfo,
@@ -52,7 +53,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { EvaluationMetadataReport, EvaluationReportStepInfo } from "@/models/dto/ReportData";
+import { EvaluationReportStepInfo } from "@/models/dto/ReportData";
 
 type ReportContext = {
     modelLabel: string;
@@ -161,8 +162,29 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
 
     const summaryByRun = rawSummaryByRun;
 
-    const summary = summaryByRun.get(selectedRun) ?? new Map<string, PromptSummaryMap>();
-    const errors = errorsByRun.get(selectedRun) || [];
+    const summary = useMemo(() => {
+        const rawSummary = summaryByRun.get(selectedRun) ?? new Map<string, PromptSummaryMap>();
+
+        if (!isMulticlassEvaluation) {
+            return rawSummary;
+        }
+
+        return new Map(
+            Array.from(rawSummary.entries()).map(([label, promptSummaries]) => [
+                label,
+                new Map(
+                    Array.from(promptSummaries.entries()).map(([promptLabel, modelSummary]) => [
+                        promptLabel,
+                        applyClassSelectionToSummary(modelSummary, selectedClasses)
+                    ])
+                )
+            ])
+        );
+    }, [summaryByRun, selectedRun, isMulticlassEvaluation, selectedClasses]);
+    const errors = useMemo(
+        () => errorsByRun.get(selectedRun) || [],
+        [errorsByRun, selectedRun]
+    );
 
 
     const involvedDatasets = useMemo(() => {
@@ -208,7 +230,6 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
             return next.length > 0 ? next : [ALL_CLASSES_FILTER];
         });
     };
-
 
     const readJsonReport = async (file: File): Promise<any> => JSON.parse(await file.text());
 
@@ -670,7 +691,9 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
 
     return (
         <div className="w-full">
-            <EvaluationConfig onMultiConfigChanged={setEvaluationRequest} datasets={datasets} prompts={prompts} onPromptCreated={onPromptCreated} className="mb-6">
+            <section className="px-6 pt-6 container mx-auto">
+                <h2 className="font-bold text-3xl mb-6">Evaluation</h2>
+                <EvaluationConfig onMultiConfigChanged={setEvaluationRequest} datasets={datasets} prompts={prompts} onPromptCreated={onPromptCreated} className="mb-6">
                 <>
                 <div className="flex flex-row justify-between items-start flex-wrap mb-4 gap-4">
                     <div className="flex flex-row gap-4 flex-wrap">
@@ -734,6 +757,7 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                 )}
                 </>
             </EvaluationConfig>
+            </section>
 
             <section className="px-6 container mx-auto">
                 <EvaluationRunList/>

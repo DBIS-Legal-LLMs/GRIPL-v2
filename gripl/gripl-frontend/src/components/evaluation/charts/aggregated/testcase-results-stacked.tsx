@@ -19,7 +19,7 @@ export default function TestcaseResultsStacked({ items, repetisions }: TestcaseR
     const grouped = createGroupedCategories(items);
 
     const [isClient, setIsClient] = useState(false)
-    const [customColors, setCustomColors] = useState({
+    const [customColors] = useState({
         passed: "#22c55e",
         failed: "#ef4444",
         error: "#fb923c",

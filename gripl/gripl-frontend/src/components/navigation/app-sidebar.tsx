@@ -97,12 +97,12 @@ export default function AppSidebar() {
     ] as Page[]
 
     return <Sidebar>
-        <SidebarHeader className="flex flex-row justify-start items-center space-x-2 pl-3 pt-3">
+        <SidebarHeader className="flex flex-row justify-start items-center gap-2 px-3 pt-4 pb-2">
             <Link href="/" className="cursor-pointer">
-                <Image src="/logo.png" alt="GRIPL App Icon" width={100} height={100} className="w-32 h-auto" />
+                <Image src="/logo.png" alt="GRIPL App Icon" width={120} height={40} className="w-28 h-auto" />
             </Link>
         </SidebarHeader>
-        <SidebarContent className="p-2">
+        <SidebarContent className="px-3 py-2">
             <SidebarMenu>
                 { pages.map((page) => {
                     return <SidebarMenuItem key={page.href}>
@@ -123,26 +123,26 @@ export default function AppSidebar() {
                 })}
             </SidebarMenu>
         </SidebarContent>
-        <SidebarFooter className="px-3 pt-1 pb-6 border-t space-y-3">
+        <SidebarFooter className="px-3 pt-3 pb-4 border-t space-y-3">
             <div className="space-y-2">
-                <div className="space-y-1">
-                    <Label className="text-xs font-medium">Global Analysis Endpoint</Label>
-                    <div className="w-[250px] max-w-full overflow-hidden">
+                <div className="space-y-1.5">
+                    <Label className="text-xs font-medium text-sidebar-foreground/80">Analysis Endpoint</Label>
+                    <div className="w-full max-w-full overflow-hidden">
                         <Select value={selectedEndpoint} onValueChange={setSelectedEndpoint}>
-                            <SelectTrigger className="h-8 w-full overflow-hidden text-xs">
+                            <SelectTrigger className="h-8 w-full overflow-hidden text-xs text-left">
                                 <SelectValue placeholder="Select endpoint" />
                             </SelectTrigger>
                             <SelectContent className="w-[250px] max-w-[250px]">
                                 {availableEndpoints.map((endpoint) => (
-                                    <SelectItem key={endpoint.endpoint} value={endpoint.endpoint} className="max-w-[242px]">
-                                        <span className="block w-full truncate">{endpoint.name}</span>
+                                    <SelectItem key={endpoint.endpoint} value={endpoint.endpoint} className="max-w-[242px] text-left">
+                                        <span className="block w-full truncate text-left">{endpoint.name}</span>
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
                     </div>
                 </div>
-                <p className="text-[11px] text-muted-foreground break-all">{backendEndpoint}</p>
+                <p className="text-[10px] text-muted-foreground break-all leading-tight">{backendEndpoint}</p>
             </div>
 
             {/* Auth row — independent of the analysis-endpoint controls above.
@@ -183,7 +183,7 @@ export default function AppSidebar() {
                     )}
                 </SidebarMenuItem>
             </SidebarMenu>
-            <p className="px-2 text-[11px] text-muted-foreground">
+            <p className="px-2 text-[10px] text-muted-foreground/70 pt-2 border-t">
                 GRIPL {environment ? `${environment}-` : ""}{process.env.NEXT_PUBLIC_APP_VERSION ?? "dev"}
             </p>
         </SidebarFooter>

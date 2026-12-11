@@ -86,12 +86,58 @@ export function useYamlImportExport(props: {
         fileInputRef.current?.click();
     }
 
+    interface YamlLlmProps {
+        baseUrl?: unknown;
+        model?: unknown;
+        modelName?: unknown;
+        apiKey?: unknown;
+        timeoutSeconds?: unknown;
+        temperature?: unknown;
+        topP?: unknown;
+    }
+
+    interface YamlModelItem {
+        label?: unknown;
+        evaluationEndpoint?: unknown;
+        llmProps?: YamlLlmProps;
+    }
+
+    interface YamlPromptInput {
+        promptId?: number | null;
+        promptVersionId?: number | null;
+        promptLabel?: string;
+        template?: string | null;
+        variables?: Variable[] | null;
+        classificationScope?: ClassificationScope | null;
+        promptVersionOverride?: {
+            template?: string | null;
+            variables?: Variable[] | null;
+            classificationScope?: ClassificationScope | null;
+        };
+    }
+
+    interface YamlConfig {
+        name?: unknown;
+        defaultEvaluationEndpoint?: unknown;
+        seed?: unknown;
+        maxConcurrent?: unknown;
+        maxConcurrency?: unknown;
+        repetitions?: unknown;
+        models?: YamlModelItem[];
+        datasets?: unknown[];
+        useRag?: unknown;
+        ragMode?: unknown;
+        evaluateRag?: unknown;
+        activitiesOnly?: unknown;
+        promptConfigurations?: YamlPromptInput[];
+    }
+
     async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
         if (!file) return;
         try {
             const text = await file.text();
-            const parsed = yamlLoad(text) as any;
+            const parsed = yamlLoad(text) as YamlConfig;
             await applyYamlConfig(parsed);
         } catch (err) {
             console.error("YAML parse error:", err);
@@ -118,19 +164,19 @@ export function useYamlImportExport(props: {
         return endpoint;
     }
 
-    function promptVersionMatches(imported: any, stored: PromptVersion): boolean {
+    function promptVersionMatches(imported: YamlPromptInput, stored: PromptVersion): boolean {
         const variables = imported.variables ?? imported.promptVersionOverride?.variables;
         return imported.template === stored.template &&
             imported.classificationScope === stored.classificationScope &&
             variablesMatch(Array.isArray(variables) ? variables : [], stored.variables);
     }
 
-    function createYamlConfiguration(imported: any, promptLabel: string, promptId: number | null = null, promptVersionId: number | null = null): YamlPromptConfiguration | null {
+    function createYamlConfiguration(imported: YamlPromptInput, promptLabel: string, promptId: number | null = null, promptVersionId: number | null = null): YamlPromptConfiguration | null {
         const template = imported?.template ?? imported?.promptVersionOverride?.template;
         const variables = imported?.variables ?? imported?.promptVersionOverride?.variables;
         const classificationScope = imported?.classificationScope ?? imported?.promptVersionOverride?.classificationScope;
         if (typeof template !== "string" || !template.trim()) return null;
-        if (!Object.values(ClassificationScope).includes(classificationScope)) return null;
+        if (!classificationScope || !Object.values(ClassificationScope).includes(classificationScope)) return null;
 
         return {
             promptId,
@@ -154,12 +200,16 @@ export function useYamlImportExport(props: {
         };
     }
 
-    async function resolvePromptConfiguration(imported: any, fallbackLabel: string): Promise<{
+    async function resolvePromptConfiguration(imported: YamlPromptInput, fallbackLabel: string): Promise<{
         backend: EvaluationPromptConfiguration | null;
         yaml: YamlPromptConfiguration | null;
     }> {
-        const promptId = Number.isInteger(imported?.promptId) ? imported.promptId : null;
-        const promptVersionId = Number.isInteger(imported?.promptVersionId) ? imported.promptVersionId : null;
+        const promptId = typeof imported?.promptId === "number" && Number.isInteger(imported.promptId)
+            ? imported.promptId
+            : null;
+        const promptVersionId = typeof imported?.promptVersionId === "number" && Number.isInteger(imported.promptVersionId)
+            ? imported.promptVersionId
+            : null;
 
         if (promptId === null || promptVersionId === null) {
             const yaml = createYamlConfiguration(imported, fallbackLabel);
@@ -228,16 +278,20 @@ export function useYamlImportExport(props: {
         }
     }
 
-    async function applyYamlConfig(cfg: any) {
-        const importedDefaultEvaluationEndpoint: string | undefined = cfg?.defaultEvaluationEndpoint;
+    async function applyYamlConfig(cfg: YamlConfig) {
+        const importedDefaultEvaluationEndpoint = typeof cfg.defaultEvaluationEndpoint === "string"
+            ? cfg.defaultEvaluationEndpoint
+            : undefined;
         const defaultEvaluationEndpoint = importedDefaultEvaluationEndpoint
             ? normalizeAnalysisEndpoint(importedDefaultEvaluationEndpoint)
             : undefined;
         const seedString = cfg?.seed;
-        const maxConc: number | undefined = cfg?.maxConcurrent ?? cfg?.maxConcurrency;
-        const reps: number | undefined = cfg?.repetitions;
-        const modelItems: any[] = Array.isArray(cfg?.models) ? cfg.models : [];
-        const datasets: number[] = Array.isArray(cfg?.datasets) ? cfg.datasets.map((d: any) => parseInt(d)) : [];
+        const maxConc = cfg?.maxConcurrent ?? cfg?.maxConcurrency;
+        const reps = cfg?.repetitions;
+        const modelItems: YamlModelItem[] = Array.isArray(cfg?.models) ? cfg.models : [];
+        const datasets: number[] = Array.isArray(cfg?.datasets)
+            ? cfg.datasets.map((d: unknown) => parseInt(String(d))).filter((n: number) => Number.isFinite(n))
+            : [];
 
         setDefaultEndpointChoice("preset");
         setDefaultPresetEndpoint(availableEvaluationEndpoints[0]?.endpoint ?? "");
@@ -288,12 +342,12 @@ export function useYamlImportExport(props: {
         if (typeof cfg?.evaluateRag === "boolean") setEvaluateRag(cfg.evaluateRag);
 
         {
-            const next: ModelRowState[] = modelItems.map((model: any, idx: number) => {
+            const next: ModelRowState[] = modelItems.map((model, idx) => {
                 const label = String(model?.label ?? `Model ${idx + 1}`);
 
-                const endpoint = typeof model?.evaluationEndpoint === "string"
+                const endpoint = typeof model.evaluationEndpoint === "string"
                     ? normalizeAnalysisEndpoint(model.evaluationEndpoint)
-                    : model?.evaluationEndpoint;
+                    : undefined;
                 let endpointChoice: "default" | "preset" | "custom" = "default";
                 let selectedPresetEndpoint = "";
                 let customEndpoint = "";
@@ -310,8 +364,9 @@ export function useYamlImportExport(props: {
                 }
 
                 const llmProps = model?.llmProps ?? {};
-                const baseUrl = llmProps?.baseUrl ?? null;
-                const modelName = (llmProps?.modelName ?? llmProps?.model) ?? null;
+                const baseUrl = typeof llmProps?.baseUrl === "string" ? llmProps.baseUrl : null;
+                const modelNameCandidate = llmProps?.modelName ?? llmProps?.model;
+                const modelName = typeof modelNameCandidate === "string" ? modelNameCandidate : null;
                 const timeoutSeconds = typeof llmProps?.timeoutSeconds === "number" ? llmProps.timeoutSeconds : null;
                 const temperature = typeof llmProps?.temperature === "number" ? llmProps.temperature : null;
                 const topP = typeof llmProps?.topP === "number" ? llmProps.topP : null;
@@ -336,7 +391,7 @@ export function useYamlImportExport(props: {
 
         if (Array.isArray(cfg?.promptConfigurations)) {
             const resolved = await Promise.all(
-                cfg.promptConfigurations.slice(0, 2).map((configuration: any, index: number) =>
+                cfg.promptConfigurations.slice(0, 2).map((configuration, index) =>
                     resolvePromptConfiguration(configuration, `Prompt ${index === 0 ? "A" : "B"}`)
                 )
             );

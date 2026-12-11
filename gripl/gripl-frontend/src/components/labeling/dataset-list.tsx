@@ -13,6 +13,7 @@ export default function DatasetList({ datasets, evaluationMetadata, className }:
         { datasets.map(dataset =>
             <DatasetListItem
                 dataset={dataset}
+                datasets={datasets}
                 evaluationMetadata={evaluationMetadata.filter(meta => meta.datasetId == dataset.id)}
                 key={`${dataset.id}-dataset-list-item`}
             />

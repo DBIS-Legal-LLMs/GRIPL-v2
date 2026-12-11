@@ -9,8 +9,7 @@ import {
     DialogTitle
 } from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
-import {Pencil} from "lucide-react";
-import React, {useState} from "react";
+import {useState} from "react";
 import {useRouter} from "next/navigation";
 import {Label} from "@/components/ui/label";
 import {Input} from "@/components/ui/input";
@@ -19,14 +18,20 @@ import updateDataset from "@/actions/update-dataset";
 import {useToast} from "@/components/ui/toast";
 import {toErrorMessage} from "@/lib/http-error";
 
-interface EditDatasetButtonProps {
+interface EditDatasetDialogProps {
     dataset: Dataset;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
 }
 
-export default function EditDatasetButton({dataset}: EditDatasetButtonProps) {
+/**
+ * Controlled dialog (open state lives in the parent, e.g. DatasetActionsMenu)
+ * so it can be opened from a dropdown menu item — the dialog must not be a
+ * child of the dropdown content, which unmounts when the menu closes.
+ */
+export default function EditDatasetDialog({dataset, open, onOpenChange}: EditDatasetDialogProps) {
 
     const router = useRouter()
-    const [showEditDatasetDialog, setShowEditDatasetDialog] = useState(false)
     const [name, setName] = useState(dataset.name)
     const [description, setDescription] = useState(dataset.description ?? "")
     const {showError, showToast} = useToast()
@@ -38,17 +43,14 @@ export default function EditDatasetButton({dataset}: EditDatasetButtonProps) {
         }
         updateDataset(dataset.id, name, description).then(() => {
             router.refresh()
-            setShowEditDatasetDialog(false)
+            onOpenChange(false)
         }).catch(error => {
             console.error("There was an error updating the dataset:", error)
             showError("Failed to update the dataset", toErrorMessage(error))
         })
     }
 
-    return <Dialog open={showEditDatasetDialog} onOpenChange={setShowEditDatasetDialog}>
-        <Button variant="outline" className="h-full w-20 aspect-square p-0" onClick={() => setShowEditDatasetDialog(true)}>
-            <Pencil/>
-        </Button>
+    return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
             <DialogHeader>
                 <DialogTitle>Edit Dataset {dataset.name}</DialogTitle>
@@ -59,19 +61,19 @@ export default function EditDatasetButton({dataset}: EditDatasetButtonProps) {
                     <div className="space-y-2">
                         <Label htmlFor="dataset-name">Name</Label>
                         <Input id="dataset-name" value={name} onChange={event => setName(event.target.value)}
-                               placeholder="name"/>
+                               placeholder={"name"}/>
                     </div>
                 </div>
                 <div className="space-y-4 py-2 pb-4">
                     <div className="space-y-2">
                         <Label htmlFor="dataset-description">Description</Label>
                         <Input id="dataset-description" value={description}
-                               onChange={event => setDescription(event.target.value)} placeholder="description"/>
+                               onChange={event => setDescription(event.target.value)} placeholder={"description"}/>
                     </div>
                 </div>
             </div>
             <DialogFooter>
-                <Button variant="outline" onClick={() => setShowEditDatasetDialog(false)}>
+                <Button variant="outline" onClick={() => onOpenChange(false)}>
                     Cancel
                 </Button>
                 <Button type="submit" onClick={handleDatasetUpdate}>Save</Button>

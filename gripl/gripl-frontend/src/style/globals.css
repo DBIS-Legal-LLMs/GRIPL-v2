@@ -106,8 +106,23 @@ html.dark {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground overflow-hidden;
   }
+
+  /* Ensure proper scrolling behavior within the app shell */
+  main {
+    @apply h-full overflow-hidden;
+  }
+}
+
+/* Smooth scrolling for the entire application */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Better focus styles for accessibility */
+*:focus-visible {
+  @apply outline-2 outline-offset-2 outline-ring;
 }
 
 details>summary {

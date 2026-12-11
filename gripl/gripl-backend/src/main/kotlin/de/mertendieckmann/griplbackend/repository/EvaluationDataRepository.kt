@@ -169,6 +169,87 @@ class EvaluationDataRepository(
         return attachLabelAssignments(jdbc.query("SELECT * FROM evaluation_data WHERE id = ?", mapper, id)).firstOrNull()
     }
 
+
+    /** Returns test case IDs from a dataset owned by the caller. */
+    fun getEvaluationDataIdsForDatasetAndOwner(
+        datasetId: Long,
+        ownerUserId: String
+    ): List<Long> {
+        val sql = """
+            SELECT ed.id
+            FROM evaluation_data ed
+            JOIN dataset d ON d.id = ed.dataset_id
+            WHERE d.id = ? AND d.owner_user_id = ?
+            ORDER BY ed.id
+        """.trimIndent()
+
+        return jdbc.query(
+            sql,
+            RowMapper { rs, _ -> rs.getLong("id") },
+            datasetId,
+            ownerUserId
+        )
+    }
+
+    /**
+     * Copies a test case and its existing label assignments into an owned dataset.
+     * Archived labels are preserved. Both inserts run in one transaction.
+     */
+    @Transactional
+    fun duplicateEvaluationData(
+        sourceId: Long,
+        targetDatasetId: Long,
+        ownerUserId: String,
+        preserveName: Boolean = false
+    ): Int? {
+        val copySql = """
+            INSERT INTO evaluation_data (
+                name, bpmn_xml, expected_values, dataset_id
+            )
+            SELECT
+                CASE WHEN ? THEN source.name
+                    ELSE COALESCE(source.name || ' (copy)', 'Copy of test case')
+                END,
+                source.bpmn_xml,
+                source.expected_values,
+                target.id
+            FROM evaluation_data source
+            JOIN dataset source_dataset
+                ON source_dataset.id = source.dataset_id
+            JOIN dataset target
+                ON target.id = ?
+            WHERE source.id = ?
+              AND source_dataset.owner_user_id = ?
+              AND target.owner_user_id = ?
+            RETURNING id
+        """.trimIndent()
+
+        val copiedId = jdbc.query(
+            copySql,
+            RowMapper { rs, _ -> rs.getInt("id") },
+            preserveName,
+            targetDatasetId,
+            sourceId,
+            ownerUserId,
+            ownerUserId
+        ).firstOrNull() ?: return null
+
+        jdbc.update(
+            """
+            INSERT INTO evaluation_data_label (
+                evaluation_data_id, element_id, label_id
+            )
+            SELECT ?, element_id, label_id
+            FROM evaluation_data_label
+            WHERE evaluation_data_id = ?
+            """.trimIndent(),
+            copiedId,
+            sourceId
+        )
+
+        return copiedId
+    }
+
     @Transactional
     fun insertEvaluationData(data: EvaluationDataWithOptionalId): Int? {
         val sql = """

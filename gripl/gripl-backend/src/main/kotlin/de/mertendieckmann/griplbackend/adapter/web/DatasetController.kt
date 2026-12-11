@@ -8,6 +8,7 @@ import de.mertendieckmann.griplbackend.model.dto.Dataset
 import de.mertendieckmann.griplbackend.repository.DatasetRepository
 import de.mertendieckmann.griplbackend.security.authenticatedUserId
 import de.mertendieckmann.griplbackend.security.requirePrivilegedGriplRole
+import de.mertendieckmann.griplbackend.application.dataset.DatasetDuplicationService
 import io.swagger.v3.oas.annotations.Operation
 import org.springframework.core.io.buffer.DataBufferUtils
 import org.springframework.http.HttpStatus
@@ -24,7 +25,8 @@ import java.time.LocalDate
 @RequestMapping("/dataset")
 class DatasetController(
     private val datasetRepository: DatasetRepository,
-    private val datasetTransferService: DatasetTransferService
+    private val datasetTransferService: DatasetTransferService,
+    private val datasetDuplicationService: DatasetDuplicationService
 ) {
     @Operation(
         summary = "Create a new Dataset",
@@ -44,6 +46,33 @@ class DatasetController(
         } else {
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(-1)
         }
+    }
+
+    @Operation(
+        summary = "Duplicate a Dataset",
+        description = "Duplicates an owned dataset with all its test cases and label assignments. " +
+            "The dataset receives a new id and a copy suffix; test case names are preserved."
+    )
+    @PostMapping("/{datasetId}/duplicate", produces = [MediaType.APPLICATION_JSON_VALUE])
+    fun duplicateDataset(
+        @PathVariable("datasetId") datasetId: Long,
+        exchange: ServerWebExchange
+    ): Mono<ResponseEntity<Long>> {
+        val userId = exchange.authenticatedUserId()
+        exchange.requirePrivilegedGriplRole()
+
+        return Mono.fromCallable {
+            val copiedId = datasetDuplicationService.duplicateDataset(
+                sourceId = datasetId,
+                ownerUserId = userId
+            )
+
+            if (copiedId == null) {
+                ResponseEntity.status(HttpStatus.NOT_FOUND).build<Long>()
+            } else {
+                ResponseEntity.status(HttpStatus.CREATED).body(copiedId)
+            }
+        }.subscribeOn(Schedulers.boundedElastic())
     }
 
     @Operation(
