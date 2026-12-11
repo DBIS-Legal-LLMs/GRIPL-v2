@@ -16,8 +16,7 @@ interface MetricsTableProps {
 export default function MetricsTable({
     aggregatedEvaluationResults,
     showAccuracy = false,
-    showExactMatchAccuracy = false,
-    classSpecificView = false
+    showExactMatchAccuracy = false
 }: MetricsTableProps) {
     const chartId = `metrics-table-chart`
 

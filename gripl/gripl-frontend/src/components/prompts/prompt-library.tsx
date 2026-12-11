@@ -27,7 +27,6 @@ interface PromptLibraryProps {
 export default function PromptLibrary({ initialPrompts }: PromptLibraryProps) {
     const [prompts, setPrompts] = useState<Prompt[] | null>(initialPrompts);
     const [selectionOverview, setSelectionOverview] = useState<DefaultPromptSelectionOverview | null>(null);
-    const [isLoadingSelectionOverview, setIsLoadingSelectionOverview] = useState<boolean>(false);
 
     /**
      * Identifies the prompt for which a version is currently being created. A null value means no draft is active.
@@ -44,15 +43,12 @@ export default function PromptLibrary({ initialPrompts }: PromptLibraryProps) {
             return;
         }
 
-        setIsLoadingSelectionOverview(true);
         try {
             const overview = await getDefaultPromptSelectionOverview();
             setSelectionOverview(overview);
         } catch (error) {
             console.error("Failed to load default prompt selection overview:", error);
             setSelectionOverview(null);
-        } finally {
-            setIsLoadingSelectionOverview(false);
         }
     }
 

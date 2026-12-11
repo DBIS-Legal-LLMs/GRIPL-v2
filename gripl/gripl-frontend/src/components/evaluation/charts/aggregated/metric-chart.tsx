@@ -5,10 +5,7 @@ import dynamic from "next/dynamic"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type ApexCharts from "apexcharts"
 import { AggregatedChartItem } from "@/models/evaluation/AggregatedEvaluationResult";
-import { getModelColor, useColors } from "@/components/evaluation/charts/common/color-context";
 import ChartMenu from "@/components/evaluation/charts/common/chart-menu";
-import ColorConfigDialog from "@/components/evaluation/charts/common/color-config-dialog";
-import { createGroupedCategories } from "../common/chart-grouping"
 
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false })
 
@@ -19,13 +16,6 @@ interface MetricChartProps {
     stdKey: "stdPrecision" | "stdRecall" | "stdF1Score" | "stdAccuracy" | "stdExactMatchAccuracy" | "stdAmountOfRetries" | "stdContextUtilization" | "stdFaithfulness"
     items: AggregatedChartItem[]
     xAxisMaxOffset?: number
-}
-
-interface ModelData {
-    name: string
-    mean: number
-    sd: number
-    color: string
 }
 
 export default function MetricChart({ title, description, metricKey, stdKey, items, xAxisMaxOffset }: MetricChartProps) {

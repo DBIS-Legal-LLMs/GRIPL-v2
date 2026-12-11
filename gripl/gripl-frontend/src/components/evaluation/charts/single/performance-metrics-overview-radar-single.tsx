@@ -38,7 +38,11 @@ export default function PerformanceMetricsOverviewRadarSingle({ item, showAccura
                     if (!label) return;
                     setHiddenPrompts((previous) => {
                         const next = new Set(previous);
-                        next.has(label) ? next.delete(label) : next.add(label);
+                        if (next.has(label)) {
+                            next.delete(label);
+                        } else {
+                            next.add(label);
+                        }
                         return next;
                     });
                 }} />}

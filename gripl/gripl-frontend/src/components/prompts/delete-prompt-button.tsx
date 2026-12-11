@@ -50,7 +50,7 @@ export default function DeletePromptButton({ prompt, disabled, onPromptDeleted, 
 
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Delete prompt "{prompt.name}"?</DialogTitle>
+                    <DialogTitle>Delete prompt &quot;{prompt.name}&quot;?</DialogTitle>
                     <DialogDescription>This will permanently delete the prompt and all of its versions.<br />
                         This action cannot be undone.
                     </DialogDescription>

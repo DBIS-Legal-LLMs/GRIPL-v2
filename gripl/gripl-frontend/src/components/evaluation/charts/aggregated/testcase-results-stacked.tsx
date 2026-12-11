@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type ApexCharts from "apexcharts"
-import {AggregatedChartItem, AggregatedEvaluationResults} from "@/models/evaluation/AggregatedEvaluationResult";
+import { AggregatedChartItem } from "@/models/evaluation/AggregatedEvaluationResult";
 import ChartMenu from "@/components/evaluation/charts/common/chart-menu";
 import { createGroupedCategories } from "../common/chart-grouping"
 

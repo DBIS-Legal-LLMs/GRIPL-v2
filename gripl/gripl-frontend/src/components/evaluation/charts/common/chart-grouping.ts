@@ -1,4 +1,3 @@
-import type ApexCharts from "apexcharts";
 import { ChartItem } from "@/models/evaluation/PromptChartData";
 
 interface ChartGroup {

@@ -1,9 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EvaluationReportSummary, RagSummaryMetrics } from "@/models/dto/ReportData";
+import { EvaluationReportSummary } from "@/models/dto/ReportData";
 import RagMetricsCard from "@/components/evaluation/rag-metrics-card";
-import { Fragment } from "react";
 
 type SummaryItem = {
     promptLabel: string;
@@ -74,13 +73,6 @@ function toProgressValue(value: number | null | undefined): number {
     return value === null || value === undefined
         ? 0
         : Math.max(0, Math.min(1, value)) * 100;
-}
-
-function hasRagMetrics(summary: RagSummaryMetrics | null | undefined) {
-    return (
-        summary?.faithfulnessMean != null ||
-        summary?.contextUtilizationMean != null
-    );
 }
 
 export default function EvaluationReportSummaryCardMulti({

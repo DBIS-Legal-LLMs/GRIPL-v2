@@ -2,7 +2,7 @@
 
 import React, {createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState} from "react";
 import {EvaluationMetadataReport, EvaluationReportStepInfo, PromptInfo} from "@/models/dto/ReportData";
-import {ErrorsByRun, groupEvents, PromptSummaryByRun, SummaryByRun, TestCasesByRun} from "@/lib/evaluation-report";
+import {ErrorsByRun, groupEvents, PromptSummaryByRun, TestCasesByRun} from "@/lib/evaluation-report";
 import {MultiEvaluationRequest} from "@/models/dto/MultiEvaluationRequest";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
 import {extractErrorDetails, toErrorMessage} from "@/lib/http-error";

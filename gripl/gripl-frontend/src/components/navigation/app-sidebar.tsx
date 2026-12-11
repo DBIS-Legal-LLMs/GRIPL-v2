@@ -9,7 +9,7 @@ import {
     SidebarMenuItem
 } from "@/components/ui/sidebar";
 import Link from "next/link";
-import {BookA, ChartBarDecreasing, LibraryBig, LogIn, LogOut, Newspaper, Settings, Sparkles, Tag, User, Workflow} from "lucide-react";
+import {ChartBarDecreasing, LibraryBig, LogIn, LogOut, Settings, Sparkles, Tag, User, Workflow} from "lucide-react";
 import React, {ReactNode, useEffect, useState} from "react";
 import Image from "next/image";
 import {Label} from "@/components/ui/label";

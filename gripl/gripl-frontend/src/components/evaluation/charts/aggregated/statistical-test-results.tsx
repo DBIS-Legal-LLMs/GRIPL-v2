@@ -34,10 +34,10 @@ function escapeCsv(value: string | number): string {
 
 function renderEffectSizeLabel(label: string) {
     if (label === "Cohen's d_z") {
-        return <>Cohen's d<sub>z</sub></>;
+        return <>Cohen&apos;s d<sub>z</sub></>;
     }
     if (label === "Hedges g_z") {
-        return <>Hedges' g<sub>z</sub></>;
+        return <>Hedges&apos; g<sub>z</sub></>;
     }
     return <>Effect Size (d<sub>z</sub> / g<sub>z</sub>)</>;
 }

@@ -53,7 +53,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { EvaluationReportStepInfo } from "@/models/dto/ReportData";
 
 type ReportContext = {
     modelLabel: string;
@@ -63,11 +62,30 @@ type ReportContext = {
 
 type TestCaseResult = TestCaseReport & ReportContext;
 type ErrorResult = EvaluationReportError & ReportContext;
-type StepInfoResult = EvaluationReportStepInfo & ReportContext;
 
 type PromptSummaryMap = Map<string, EvaluationReportSummary>;
 type ModelSummaryMap = Map<string, PromptSummaryMap>;
 type RunSummaryMap = Map<number, ModelSummaryMap>;
+
+type JsonSummaryPrompt = {
+    promptLabel?: string;
+    summary: EvaluationReportSummary;
+};
+
+type JsonSummaryEntry = {
+    modelLabel?: string;
+    label?: string;
+    prompts?: JsonSummaryPrompt[];
+    summary?: EvaluationReportSummary;
+};
+
+type JsonReport = {
+    metadata?: EvaluationMetadataReport | null;
+    testCasesByRun?: Record<string, TestCaseResult[]>;
+    errorsByRun?: Record<string, ErrorResult[]>;
+    summariesByRun?: Record<string, JsonSummaryEntry[]>;
+    colors?: Record<string, string>;
+};
 
 interface EvaluationPageProps {
     datasets: Dataset[];
@@ -100,7 +118,6 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         void attachToActiveRun();
     }, [attachToActiveRun]);
 
-    const [isMetricsSummaryOpen, setIsMetricsSummaryOpen] = useState<boolean>(false);
     const [currentSingleReport, setCurrentSingleReport] = useState<File | null>(null);
 
     const { colors, setColors } = useColors();
@@ -231,25 +248,31 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         });
     };
 
-    const readJsonReport = async (file: File): Promise<any> => JSON.parse(await file.text());
+    const readJsonReport = async (file: File): Promise<JsonReport> => {
+        const parsed: unknown = JSON.parse(await file.text());
+        if (parsed === null || typeof parsed !== "object") {
+            throw new Error("The uploaded report must contain a JSON object.");
+        }
+        return parsed as JsonReport;
+    };
 
-    const getPromptLabelsFromReport = (report: any): string[] => {
+    const getPromptLabelsFromReport = (report: JsonReport): string[] => {
         const labels = new Set<string>();
         const hasExplicitPromptLabel = report.metadata?.prompts?.some(
             (prompt: PromptInfo) => getPromptKey(prompt) !== "Unknown"
         ) ?? false;
         report.metadata?.prompts?.forEach((prompt: PromptInfo) => labels.add(getPromptKey(prompt)));
-        Object.values(report.testCasesByRun ?? {}).flat().forEach((testCase: any) => {
+        Object.values(report.testCasesByRun ?? {}).flat().forEach((testCase) => {
             const label = getPromptKey(testCase.promptInfo ?? null);
             if (label !== "Unknown" || !hasExplicitPromptLabel) labels.add(label);
         });
-        Object.values(report.errorsByRun ?? {}).flat().forEach((error: any) => {
+        Object.values(report.errorsByRun ?? {}).flat().forEach((error) => {
             const label = getPromptKey(error.promptInfo ?? null);
             if (label !== "Unknown" || !hasExplicitPromptLabel) labels.add(label);
         });
-        Object.values(report.summariesByRun ?? {}).flat().forEach((entry: any) => {
+        Object.values(report.summariesByRun ?? {}).flat().forEach((entry) => {
             if (Array.isArray(entry.prompts)) {
-                entry.prompts.forEach((prompt: any) => {
+            entry.prompts.forEach((prompt) => {
                     const label = prompt.promptLabel ?? "Unknown";
                     if (label !== "Unknown" || !hasExplicitPromptLabel) labels.add(label);
                 });
@@ -258,7 +281,7 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         return labels.size > 0 ? Array.from(labels) : ["Unknown"];
     };
 
-    const parseReportState = (report: any) => {
+    const parseReportState = (report: JsonReport) => {
         const promptLabels = getPromptLabelsFromReport(report);
         const promptLabel = promptLabels.length === 1 ? promptLabels[0] : undefined;
         const promptInfo = report.metadata?.prompts?.find(
@@ -280,7 +303,7 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         const summaryByRun: RunSummaryMap = new Map();
         for (const [runNum, rawSummaries] of Object.entries(report.summariesByRun ?? {})) {
             const runSummaryMap: ModelSummaryMap = new Map();
-            for (const entry of rawSummaries as any[]) {
+            for (const entry of rawSummaries) {
                 const modelLabel = entry.modelLabel ?? entry.label;
                 if (!modelLabel) continue;
 
@@ -947,8 +970,7 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                             <MetricsTable
                                 aggregatedEvaluationResults={aggregateStats}
                                 showAccuracy={!isMulticlassEvaluation && !showClassSpecificMetrics}
-                                showExactMatchAccuracy={isMulticlassEvaluation && showExactMatchMetric}
-                                classSpecificView={showClassSpecificMetrics} />
+                                showExactMatchAccuracy={isMulticlassEvaluation && showExactMatchMetric} />
                             {isFinished && (
                                 <StatisticalTestResults
                                     results={statisticalTestResults}
