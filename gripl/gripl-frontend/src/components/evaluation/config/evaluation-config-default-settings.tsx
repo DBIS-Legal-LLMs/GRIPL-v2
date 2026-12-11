@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import {EndpointChoice} from "@/models/evaluation/Config";
+import {AnalysisEndpoint, EndpointChoice} from "@/models/evaluation/Config";
 import {GenerateRandomInput} from "@/components/ui/input-generate-random";
 
 interface EvaluationConfigDefaultSettingsProps {
@@ -14,12 +14,15 @@ interface EvaluationConfigDefaultSettingsProps {
     defaultEndpointChoice: EndpointChoice;
     defaultPresetEndpoint: string;
     defaultCustomEndpoint: string;
+    experimentName: string;
+    setExperimentName: (name: string) => void;
     seed: number | null;
     maxConcurrent: number;
     repetitions: number;
     useRag: boolean;
     ragMode: string;
     evaluateRag: boolean;
+    activitiesOnly: boolean;
     setDefaultEndpointChoice: (endpoint: EndpointChoice) => void;
     setDefaultPresetEndpoint: (endpoint: string) => void;
     setDefaultCustomEndpoint: (endpoint: string) => void;
@@ -29,6 +32,7 @@ interface EvaluationConfigDefaultSettingsProps {
     setUseRag: (v: boolean) => void;
     setRagMode: (v: string) => void;
     setEvaluateRag: (v: boolean) => void;
+    setActivitiesOnly: (v: boolean) => void;
 }
 
 const RAG_MODES = [
@@ -44,12 +48,15 @@ export default function EvaluationConfigDefaultSettings(props: EvaluationConfigD
         defaultEndpointChoice,
         defaultPresetEndpoint,
         defaultCustomEndpoint,
+        experimentName,
+        setExperimentName,
         seed,
         maxConcurrent,
         repetitions,
         useRag,
         ragMode,
         evaluateRag,
+        activitiesOnly,
         setDefaultEndpointChoice,
         setDefaultPresetEndpoint,
         setDefaultCustomEndpoint,
@@ -59,6 +66,7 @@ export default function EvaluationConfigDefaultSettings(props: EvaluationConfigD
         setUseRag,
         setRagMode,
         setEvaluateRag,
+        setActivitiesOnly,
     } = props;
 
     return (
@@ -67,6 +75,15 @@ export default function EvaluationConfigDefaultSettings(props: EvaluationConfigD
                 <CardTitle className="text-lg">Default Settings</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="experiment-name">Experiment Name</Label>
+                    <Input id="experiment-name" type="text" maxLength={200}
+                           placeholder="Optional, e.g. GPT-4o vs. Llama with RAG"
+                           value={experimentName}
+                           onChange={(e) => setExperimentName(e.target.value)}
+                           className="w-full"/>
+                    <p className="text-sm text-muted-foreground">Shown in the list of runs and used as the file name of the reports. You can change it later.</p>
+                </div>
                 <div className="space-y-2">
                     <Label>Default Evaluation Endpoint</Label>
                     <Select value={defaultEndpointChoice}
@@ -135,6 +152,20 @@ export default function EvaluationConfigDefaultSettings(props: EvaluationConfigD
                 </div>
 
                 <Separator />
+
+                <div className="flex items-center justify-between">
+                    <div>
+                        <Label htmlFor="activities-only-toggle">Evaluate Activities Only</Label>
+                        <p className="text-xs text-muted-foreground">
+                            Used for multiclass and custom endpoints. Prompt-engineering uses the selected prompt scope.
+                        </p>
+                    </div>
+                    <Switch
+                        id="activities-only-toggle"
+                        checked={activitiesOnly}
+                        onCheckedChange={setActivitiesOnly}
+                    />
+                </div>
 
                 {/* ── RAG Configuration ─────────────────────────────── */}
                 <div className="space-y-4">

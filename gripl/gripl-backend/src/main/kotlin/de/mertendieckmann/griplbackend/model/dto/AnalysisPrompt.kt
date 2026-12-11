@@ -14,6 +14,6 @@ import de.mertendieckmann.griplbackend.model.dto.Variable
 data class AnalysisPrompt(
     val template: String,
     val variables: List<Variable>,
-    val classificationScope: ClassificationScope,
+    val classificationScope: ClassificationScope?,
     val isBaseline: Boolean
 )

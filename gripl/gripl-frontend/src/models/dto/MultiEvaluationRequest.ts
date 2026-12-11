@@ -10,7 +10,11 @@ export interface MultiEvaluationRequest {
     useRag: boolean;
     ragMode: string;
     evaluateRag: boolean;
+    defaultEvaluationEndpoint: string;
     promptConfigurations: EvaluationPromptConfiguration[];
+    activitiesOnly: boolean;
+    /** Optional name of the run (experiment); used for the file names of the reports. */
+    name?: string;
 }
 
 export interface ModelRunConfig {

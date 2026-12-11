@@ -1,7 +1,9 @@
 "use client"
 
 import React, {useEffect, useRef, useState} from "react"
-import {Download, PlusCircle, RotateCcw, RotateCw, ZoomIn, ZoomOut} from "lucide-react"
+import {Download, LockKeyhole, PlusCircle, RotateCcw, RotateCw, ZoomIn, ZoomOut} from "lucide-react"
+import {downloadBpmnXml} from "@/lib/download-bpmn"
+import ExportFileNameDialog from "@/components/export-file-name-dialog"
 import {Button} from "@/components/ui/button";
 import BpmnUploadButton from "@/components/bpmn-upload-button";
 import {BpmnToolCard} from "@/models/BpmnToolCard";
@@ -11,11 +13,33 @@ import DisableModelingModule from 'bpmn-js-token-simulation/lib/features/disable
 // @ts-ignore
 import { TOGGLE_MODE_EVENT } from 'bpmn-js-token-simulation/lib/util/EventHelper';
 import {BpmnEditorEvent} from "@/models/BpmnEditorEvent";
+import {GdprCategory} from "@/models/GdprCategory";
+
+const GDPR_MARKER_BY_CATEGORY: Record<GdprCategory, string> = {
+  Collection: "highlight-gdpr-collection",
+  Storage: "highlight-gdpr-storage",
+  Usage: "highlight-gdpr-usage",
+  Transferal: "highlight-gdpr-transferal",
+  Modification: "highlight-gdpr-modification",
+  Deletion: "highlight-gdpr-deletion",
+  Access: "highlight-gdpr-access",
+}
+
+const GDPR_MARKER_CLASSES = [
+  "highlight-privacy",
+  "highlight-gdpr-multi",
+  ...Object.values(GDPR_MARKER_BY_CATEGORY),
+]
 
 interface BpmnEditorProps {
   title?: string
+  /** Rendered right next to the title, e.g. an edit button */
+  titleAddon?: React.ReactNode
   bpmnXml: string
   highlightedActivityIds?: string[]
+  highlightedActivityCategories?: Record<string, GdprCategory[]>
+  /** Map of activity id -> hex colors for custom label highlighting */
+  highlightedActivityLabelColors?: Record<string, string[]>
   onNew?: () => void
   onDiagramChanged: (xml: string) => void
   cards?: BpmnToolCard[]
@@ -23,15 +47,21 @@ interface BpmnEditorProps {
   disableEditing?: boolean
   onEvent?: (type: BpmnEditorEvent, event: any) => void
   onModelerChanged?: (modeler: any) => void
+  /** File name used for export, defaults to the title */
+  exportFileName?: string
+  /** If true, a dialog asks for the file name (prefilled with exportFileName) before exporting */
+  askForExportFileName?: boolean
 }
 
-export default function BpmnEditor({ title, bpmnXml, highlightedActivityIds = [], onNew, onDiagramChanged, cards = [],
-                                     editorClassName, disableEditing, onEvent, onModelerChanged }: BpmnEditorProps) {
+export default function BpmnEditor({ title, titleAddon, bpmnXml, highlightedActivityIds = [], onNew, onDiagramChanged, cards = [],
+                                     highlightedActivityCategories = {}, highlightedActivityLabelColors = {}, editorClassName, disableEditing, onEvent, onModelerChanged,
+                                     exportFileName, askForExportFileName }: BpmnEditorProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const modelerRef = useRef<any>(null)
   const [isLoaded, setIsLoaded] = useState(false)
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false)
   const styleElementRef = useRef<HTMLStyleElement | null>(null)
   const disableEditingRef = useRef(disableEditing)
 
@@ -80,8 +110,8 @@ export default function BpmnEditor({ title, bpmnXml, highlightedActivityIds = []
 
   useEffect(() => {
     if (!modelerRef.current || !isLoaded || !highlightedActivityIds) return
-    highlightActivities(modelerRef.current, highlightedActivityIds)
-  }, [highlightedActivityIds, isLoaded])
+    highlightActivities(modelerRef.current, highlightedActivityIds, highlightedActivityCategories, highlightedActivityLabelColors)
+  }, [highlightedActivityIds, highlightedActivityCategories, highlightedActivityLabelColors, isLoaded])
 
   async function handleFileLoaded(content: string) {
     onDiagramChanged(content)
@@ -159,7 +189,7 @@ export default function BpmnEditor({ title, bpmnXml, highlightedActivityIds = []
         }
 
         if (highlightedActivityIds) {
-          highlightActivities(modeler, highlightedActivityIds)
+          highlightActivities(modeler, highlightedActivityIds, highlightedActivityCategories, highlightedActivityLabelColors)
         }
       } catch (err) {
         console.error("Error while importing BPMN XML", err)
@@ -170,14 +200,37 @@ export default function BpmnEditor({ title, bpmnXml, highlightedActivityIds = []
     }
   }
 
-  function highlightActivities(modeler: any, activityIds: string[]) {
+  function hexToRgba(hex: string, alpha: number): string {
+    const clean = hex.replace("#", "");
+    const bigint = parseInt(clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean, 16);
+    const r = (bigint >> 16) & 255;
+    const g = (bigint >> 8) & 255;
+    const b = bigint & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function mixColors(colors: string[], alpha: number): string {
+    if (colors.length === 0) return "rgba(239, 68, 68, 0.45)";
+    if (colors.length === 1) return hexToRgba(colors[0], alpha);
+    // Average multiple label colors for a visually distinct blend.
+    const rgb = colors.map((hex) => {
+      const clean = hex.replace("#", "");
+      const bigint = parseInt(clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean, 16);
+      return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
+    });
+    const sums = rgb.reduce(([r, g, b], [rr, gg, bb]) => [r + rr, g + gg, b + bb], [0, 0, 0]);
+    const avg = sums.map((v) => Math.round(v / colors.length));
+    return `rgba(${avg[0]}, ${avg[1]}, ${avg[2]}, ${alpha})`;
+  }
+
+  function highlightActivities(modeler: any, activityIds: string[], categoryMap: Record<string, GdprCategory[]>, labelColorMap: Record<string, string[]>) {
     try {
       const canvas = modeler.get("canvas")
       const elementRegistry = modeler.get("elementRegistry")
 
       elementRegistry.getAll().forEach((element: any) => {
         if (element.id) {
-          canvas.removeMarker(element.id, "highlight-privacy")
+          GDPR_MARKER_CLASSES.forEach((marker) => canvas.removeMarker(element.id, marker))
         }
       })
 
@@ -185,24 +238,87 @@ export default function BpmnEditor({ title, bpmnXml, highlightedActivityIds = []
         return
       }
 
+      // Remove previously injected custom label styles so colors update cleanly.
+      const existingCustomStyle = document.getElementById("bpmn-custom-label-highlight-styles");
+      if (existingCustomStyle) {
+        existingCustomStyle.remove();
+      }
+      const customStyles: string[] = [];
+
       activityIds.forEach((id) => {
         const element = elementRegistry.get(id)
         if (element) {
-          canvas.addMarker(id, "highlight-privacy")
+          const categories = categoryMap[id] || []
+          const labelColors = labelColorMap[id] || []
+
+          if (categories.length === 0) {
+            if (labelColors.length > 0) {
+              const className = `highlight-custom-label-${id}`;
+              canvas.addMarker(id, className);
+              const fill = mixColors(labelColors, labelColors.length === 1 ? 0.45 : 0.55);
+              customStyles.push(`.${className} .djs-visual > :nth-child(1) { fill: ${fill} !important; }`);
+            } else {
+              canvas.addMarker(id, "highlight-privacy")
+            }
+            return
+          }
+
+          if (categories.length === 1) {
+            canvas.addMarker(id, GDPR_MARKER_BY_CATEGORY[categories[0]])
+            return
+          }
+
+          canvas.addMarker(id, "highlight-gdpr-multi")
         }
       })
+
+      if (customStyles.length > 0) {
+        const styleElement = document.createElement("style");
+        styleElement.id = "bpmn-custom-label-highlight-styles";
+        styleElement.textContent = customStyles.join("\n");
+        document.head.appendChild(styleElement);
+      }
 
       if (!styleElementRef.current) {
         const styleElement = document.createElement("style")
         styleElement.textContent = `
-          /* Fill every shape primitive (rect, circle, polygon, path) with the SAME
+        /* Fill every shape primitive (rect, circle, polygon, path) with the SAME
              OPAQUE tint. Using an opaque colour (a 50/50 mix of destructive and the
              canvas background, so it still looks like a light red) means overlapping
              fills — e.g. a message event's circle and envelope — don't compound into
              a darker patch. We only set fill, never stroke or opacity, so the
-             element outline and the label text keep their normal colour. */
-          .highlight-privacy .djs-visual > :not(text):not(tspan) {
-            fill: color-mix(in srgb, hsl(var(--destructive)) 50%, hsl(var(--background))) !important;
+             element outline and the label text keep their normal colour. */  
+          .highlight-privacy .djs-visual > :nth-child(1) {
+              fill: rgba(239, 68, 68, 0.45) !important;
+            }
+          .bpmn-multiclass-highlights .highlight-privacy .djs-visual > :nth-child(1) {
+            fill: rgba(148, 163, 184, 0.45) !important;
+          }
+          .highlight-gdpr-collection .djs-visual > :nth-child(1) {
+            fill: rgba(16, 185, 129, 0.45) !important;
+          }
+          .highlight-gdpr-storage .djs-visual > :nth-child(1) {
+            fill: rgba(59, 130, 246, 0.45) !important;
+          }
+          .highlight-gdpr-usage .djs-visual > :nth-child(1) {
+            fill: rgba(245, 158, 11, 0.45) !important;
+          }
+          .highlight-gdpr-transferal .djs-visual > :nth-child(1) {
+            fill: rgba(139, 92, 246, 0.45) !important;
+          }
+          .highlight-gdpr-modification .djs-visual > :nth-child(1) {
+            fill: rgba(14, 165, 233, 0.45) !important;
+          }
+          .highlight-gdpr-deletion .djs-visual > :nth-child(1) {
+            fill: rgba(239, 68, 68, 0.55) !important;
+          }
+          .highlight-gdpr-access .djs-visual > :nth-child(1) {
+            fill: rgba(20, 184, 166, 0.45) !important;
+          }
+          .highlight-gdpr-multi .djs-visual > :nth-child(1) {
+            fill: rgba(236, 72, 153, 0.35) !important;
+            stroke: rgba(88, 28, 135, 0.9) !important;
+            stroke-width: 3px !important;
           }
         `
         document.head.appendChild(styleElement)
@@ -263,20 +379,20 @@ export default function BpmnEditor({ title, bpmnXml, highlightedActivityIds = []
     }
   }
 
-  async function handleExport() {
+  function handleExportClick() {
+    if (askForExportFileName) {
+      setIsExportDialogOpen(true)
+    } else {
+      handleExport(exportFileName ?? title).then()
+    }
+  }
+
+  async function handleExport(fileName?: string) {
     if (!modelerRef.current || !isLoaded) return
 
     try {
       const { xml } = await modelerRef.current.saveXML({ format: true })
-      const blob = new Blob([xml], { type: "application/xml" })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = "diagram.bpmn"
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
+      downloadBpmnXml(xml, fileName)
     } catch (err) {
       console.error("Error while exporting BPMN diagram", err)
     }
@@ -286,7 +402,10 @@ export default function BpmnEditor({ title, bpmnXml, highlightedActivityIds = []
       <div className="flex flex-col h-full w-full">
         <div className="flex flex-wrap items-center justify-between p-2 bg-card border-b gap-2">
           <div className="flex items-center space-x-1">
-            {title && <h2 className="text-lg font-semibold mr-4 ml-2">{title}</h2>}
+            {title && <div className="flex items-center gap-1 mr-4 ml-2">
+              <h2 className="text-lg font-semibold">{title}</h2>
+              {titleAddon}
+            </div>}
             <Button
                 variant="outline"
                 size="sm"
@@ -349,7 +468,7 @@ export default function BpmnEditor({ title, bpmnXml, highlightedActivityIds = []
             <Button
                 variant="outline"
                 size="sm"
-                onClick={handleExport}
+                onClick={handleExportClick}
                 title="Exportieren"
             >
               <Download className="h-4 w-4 mr-1" />
@@ -368,25 +487,36 @@ export default function BpmnEditor({ title, bpmnXml, highlightedActivityIds = []
             }, {} as Record<string, BpmnToolCard[]>)
           ).map(([position, positionCards]) => (
             <div
-                key={`bpmn-editor-position-${position}`}
-                className={`absolute z-50 gap-4
-                  ${position === "bottom-left" ? "left-4 bottom-4 flex-flex-col items-start" : ""}
-                  ${position === "bottom-right" ? "right-4 bottom-14 flex flex-col items-end" : ""}
-                  ${position === "top-right" ? "right-4 top-4 flex flex-col items-end" : ""}
-                  ${position === "right-center" ? "right-4 top-1/2 transform -translate-y-1/2 flex flex-col" : ""}
-                  ${position === "bottom-center" ? "left-1/2 transform -translate-x-1/2 bottom-4 flex flex-row items-end" : ""}
-                  ${position === "top-center" ? "left-1/2 transform -translate-x-1/2 top-4 flex flex-row items-start" : ""}
-                `}
+              key={`bpmn-editor-position-${position}`}
+              className={`absolute z-50
+                ${position === "top-right" ? "right-4 top-4 flex max-h-[calc(100%_-_2rem)] flex-col items-end gap-0 overflow-y-auto overscroll-contain bg-background/30 backdrop-blur-md" : ""}
+                ${position === "bottom-left" ? "left-4 bottom-4 flex-flex-col items-start gap-4" : ""}
+                ${position === "bottom-right" ? "right-4 bottom-14 flex flex-col items-end gap-4" : ""}
+                ${position === "right-center" ? "right-4 top-1/2 transform -translate-y-1/2 flex flex-col gap-4" : ""}
+                ${position === "bottom-center" ? "left-1/2 transform -translate-x-1/2 bottom-4 flex flex-row items-end gap-4" : ""}
+                ${position === "top-center" ? "left-1/2 transform -translate-x-1/2 top-4 flex flex-row items-start gap-4" : ""}
+              `}
             >
               {positionCards.map((card, index) => (
-                  <div key={`card-${position}-${index}`}>
-                    {card.content}
-                  </div>
+                <div
+                  key={`card-${position}-${index}`}
+                  className={position === "top-right" ? "mb-4 last:mb-0" : undefined}
+                >
+                  {card.content}
+                </div>
               ))}
             </div>
           ))}
         </div>
+        {askForExportFileName && <ExportFileNameDialog
+            isOpen={isExportDialogOpen}
+            defaultName={exportFileName ?? title}
+            onClose={() => setIsExportDialogOpen(false)}
+            onConfirm={(fileName) => {
+              setIsExportDialogOpen(false)
+              handleExport(fileName).then()
+            }}
+        />}
       </div>
   )
 }
-

@@ -78,13 +78,26 @@ function toProgressValue(value: number | null | undefined): number {
 
 function hasRagMetrics(summary: RagSummaryMetrics | null | undefined) {
     return (
-        summary?.faithfulnessMean !== null ||
-        summary?.contextUtilizationMean !== null
+        summary?.faithfulnessMean != null ||
+        summary?.contextUtilizationMean != null
     );
 }
 
-export default function EvaluationReportSummaryCardMulti({ items }: { items: SummaryItem[] }) {
+export default function EvaluationReportSummaryCardMulti({
+    items,
+    isMulticlass = false,
+    showExactMatchMetric = true,
+    showAccuracy = true,
+}: {
+    items: SummaryItem[];
+    isMulticlass?: boolean;
+    showExactMatchMetric?: boolean;
+    showAccuracy?: boolean;
+}) {
     const isSinglePrompt = items.length === 1;
+    const visiblePerformanceMetrics = showAccuracy
+        ? performanceMetrics
+        : performanceMetrics.filter((metric) => metric.label !== "Accuracy");
 
     return (
         <div className="space-y-6">
@@ -151,7 +164,16 @@ export default function EvaluationReportSummaryCardMulti({ items }: { items: Sum
                                 </h3>
 
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                    {performanceMetrics.map((metric) => {
+                                    {isMulticlass && showExactMatchMetric && (
+                                        <div className="text-center">
+                                            <div className="text-3xl font-bold text-chart-metric-2">
+                                                {formatDecimal(summary.exactMatchAccuracy)}
+                                            </div>
+                                            <div className="text-sm text-muted-foreground">Exact Match Accuracy</div>
+                                            <Progress value={summary.exactMatchAccuracy * 100} className="mt-4 h-2" />
+                                        </div>
+                                    )}
+                                    {visiblePerformanceMetrics.map((metric) => {
                                         const value = metric.value(summary);
 
                                         return (

@@ -12,11 +12,16 @@ data class MultiEvaluationRequest(
     val useRag: Boolean = false,
     val ragMode: RagMode = RagMode.HYBRID,
     val evaluateRag: Boolean = true,
-    val promptConfigurations: List<EvaluationPromptConfiguration>
+    val defaultEvaluationEndpoint: String = "/gdpr/analysis/prompt-engineering",
+    val promptConfigurations: List<EvaluationPromptConfiguration> = emptyList(),
+    val activitiesOnly: Boolean = false,
+    /** Optional name of the run; stored in its own column, not in the stored request. */
+    val name: String? = null,
 )
 
 data class ModelRunConfig(
     val label: String,
+    val evaluationEndpoint: String? = null,
     val llmProps: LlmConfig.Companion.LlmPropsOverride? = null,
 ) {
     override fun toString(): String =

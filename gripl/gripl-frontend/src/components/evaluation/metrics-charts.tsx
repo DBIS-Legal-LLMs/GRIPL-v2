@@ -12,13 +12,15 @@ import { ResultsPerModelStacked } from "@/components/evaluation/charts/multi/res
 type MetricsChartsProps = {
     reportSummaries: ChartItem[];
     scope: "all-models" | "single-model";
+    showAccuracy?: boolean;
+    showExactMatchAccuracy?: boolean;
 };
 
-export default function MetricsCharts({ reportSummaries, scope }: MetricsChartsProps) {
+export default function MetricsCharts({ reportSummaries, scope, showAccuracy = true, showExactMatchAccuracy = true }: MetricsChartsProps) {
     if (scope === "all-models") {
         return (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <PerformanceMetricsBarsMulti reportSummaries={reportSummaries} />
+                <PerformanceMetricsBarsMulti reportSummaries={reportSummaries} showAccuracy={showAccuracy} showExactMatchAccuracy={showExactMatchAccuracy} />
                 <ResultsPerModelStacked reportSummaries={reportSummaries} />
                 <ConfusionMatrixBarsMulti reportSummaries={reportSummaries} />
                 <AmountOfRetriesPerModel reportSummaries={reportSummaries} />
@@ -29,8 +31,8 @@ export default function MetricsCharts({ reportSummaries, scope }: MetricsChartsP
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <TestResultDistributionPieSingle item={reportSummaries} />
-            <PerformanceMetricsOverviewRadarSingle item={reportSummaries} />
-            <PerformanceMetricsBarsSingle item={reportSummaries} />
+            <PerformanceMetricsOverviewRadarSingle item={reportSummaries} showAccuracy={showAccuracy} showExactMatchAccuracy={showExactMatchAccuracy} />
+            <PerformanceMetricsBarsSingle item={reportSummaries} showAccuracy={showAccuracy} showExactMatchAccuracy={showExactMatchAccuracy} />
             <ConfusionMatrixBarsSingle item={reportSummaries} />
         </div>
     );

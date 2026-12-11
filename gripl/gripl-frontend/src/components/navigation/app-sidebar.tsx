@@ -1,3 +1,5 @@
+"use client"
+
 import {
     Sidebar,
     SidebarContent,
@@ -7,9 +9,23 @@ import {
     SidebarMenuItem
 } from "@/components/ui/sidebar";
 import Link from "next/link";
-import {BookA, ChartBarDecreasing, LibraryBig, Newspaper, Tag, Workflow} from "lucide-react";
-import React, {ReactNode} from "react";
+import {BookA, ChartBarDecreasing, LibraryBig, LogIn, LogOut, Newspaper, Settings, Sparkles, Tag, User, Workflow} from "lucide-react";
+import React, {ReactNode, useEffect, useState} from "react";
 import Image from "next/image";
+import {Label} from "@/components/ui/label";
+import {useAnalysisEndpoint} from "@/components/providers/analysis-endpoint-provider";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {useAuth} from "@/context/auth-context";
+import {isPrivilegedGriplRole} from "@/lib/gripl-role";
+import {confirmLeave} from "@/lib/unsaved-changes";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface Page {
     href: string;
@@ -18,45 +34,87 @@ interface Page {
 }
 
 export default function AppSidebar() {
+    const {
+        selectedEndpoint,
+        setSelectedEndpoint,
+        availableEndpoints,
+        backendEndpoint,
+    } = useAnalysisEndpoint();
+
+    const { logout, token, username, griplRole } = useAuth();
+
+    // The same image runs on dev and prod, so the environment comes from the host name
+    // (gripl-dev.* is dev, localhost is local, anything else is prod). Set after mount to
+    // keep the server-rendered and the first client render identical.
+    const [environment, setEnvironment] = useState("");
+    useEffect(() => {
+        const host = window.location.hostname;
+        setEnvironment(
+            host === "localhost" || host === "127.0.0.1" ? "local" : host.includes("-dev") ? "dev" : "prod"
+        );
+    }, []);
+
+    // GRIPL-v2#40: Labeling/Evaluation are admin/researcher only — dpo and
+    // end-user only see Sandbox. Real enforcement is server-side
+    // (gripl-backend's requireGriplRole); this just keeps the nav honest.
+    const canManageDatasets = isPrivilegedGriplRole(griplRole);
 
     const pages = [
         {
-            href: "/",
-            label: "Sandbox",
+            href: "/process-analysis",
+            label: "Process Analysis",
             icon: <Workflow />
         },
-        {
-            href: "/labeling",
-            label: "Labeling",
-            icon: <Tag />
-        },
+        ...(canManageDatasets ? [
+            {
+                href: "/labeling",
+                label: "Labeling",
+                icon: <Tag />
+            }
+        ] : []),
         {
             href: "/prompts",
             label: "Prompt Library",
             icon: <LibraryBig />
         },
+        ...(canManageDatasets ? [
+            {
+                href: "/evaluation",
+                label: "Evaluation",
+                icon: <ChartBarDecreasing />
+            }
+        ] : []),
+        // Not role-gated: CustomAnalysisEndpointController has no
+        // requireGriplRole check yet (GRIPL-v2#40 follow-up) — the nav here
+        // matches that, rather than inventing a restriction the backend
+        // doesn't actually enforce.
         {
-            href: "/evaluation",
-            label: "Evaluation",
-            icon: <ChartBarDecreasing />
+            href: "/custom-endpoints",
+            label: "Custom Endpoints",
+            icon: <Sparkles />
         },
-        {
-            href: "/thesis",
-            label: "Thesis",
-            icon: <Newspaper />
-        }
+        
     ] as Page[]
 
     return <Sidebar>
         <SidebarHeader className="flex flex-row justify-start items-center space-x-2 pl-3 pt-3">
-            <Image src="/logo.png" alt="GRIPL App Icon" width={100} height={100} className="w-32 h-auto" />
+            <Link href="/" className="cursor-pointer">
+                <Image src="/logo.png" alt="GRIPL App Icon" width={100} height={100} className="w-32 h-auto" />
+            </Link>
         </SidebarHeader>
         <SidebarContent className="p-2">
             <SidebarMenu>
                 { pages.map((page) => {
                     return <SidebarMenuItem key={page.href}>
                         <SidebarMenuButton asChild>
-                            <Link href={page.href}>
+                            {/* prefetch=false: the sidebar renders before auth state
+                                resolves (AuthProvider's token starts null), so an
+                                auto-prefetched Link fetched pre-login gets the
+                                middleware's "no token -> /login" redirect cached by
+                                the client router — and keeps serving that stale
+                                redirect after the user actually logs in, since
+                                nothing invalidates it. Fetch on click instead. */}
+                            <Link href={page.href} prefetch={false}>
                                 { page.icon }
                                 <p>{page.label}</p>
                             </Link>
@@ -65,6 +123,69 @@ export default function AppSidebar() {
                 })}
             </SidebarMenu>
         </SidebarContent>
-        <SidebarFooter />
+        <SidebarFooter className="px-3 pt-1 pb-6 border-t space-y-3">
+            <div className="space-y-2">
+                <div className="space-y-1">
+                    <Label className="text-xs font-medium">Global Analysis Endpoint</Label>
+                    <div className="w-[250px] max-w-full overflow-hidden">
+                        <Select value={selectedEndpoint} onValueChange={setSelectedEndpoint}>
+                            <SelectTrigger className="h-8 w-full overflow-hidden text-xs">
+                                <SelectValue placeholder="Select endpoint" />
+                            </SelectTrigger>
+                            <SelectContent className="w-[250px] max-w-[250px]">
+                                {availableEndpoints.map((endpoint) => (
+                                    <SelectItem key={endpoint.endpoint} value={endpoint.endpoint} className="max-w-[242px]">
+                                        <span className="block w-full truncate">{endpoint.name}</span>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground break-all">{backendEndpoint}</p>
+            </div>
+
+            {/* Auth row — independent of the analysis-endpoint controls above.
+                Logged out: a link to log in / register. Logged in: the username,
+                opening a menu with Log out. */}
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    {token ? (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <SidebarMenuButton>
+                                    <User />
+                                    <p className="truncate">{username ?? "Account"}</p>
+                                </SidebarMenuButton>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent side="top" align="start" className="w-[--radix-popper-anchor-width]">
+                                <DropdownMenuLabel className="truncate">{username ?? "Signed in"}</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem asChild>
+                                    <Link href="/settings">
+                                        <Settings />
+                                        Account Settings
+                                    </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => confirmLeave(logout)}>
+                                    <LogOut />
+                                    Log out
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    ) : (
+                        <SidebarMenuButton asChild>
+                            <Link href="/login">
+                                <LogIn />
+                                <p>Log in / Register</p>
+                            </Link>
+                        </SidebarMenuButton>
+                    )}
+                </SidebarMenuItem>
+            </SidebarMenu>
+            <p className="px-2 text-[11px] text-muted-foreground">
+                GRIPL {environment ? `${environment}-` : ""}{process.env.NEXT_PUBLIC_APP_VERSION ?? "dev"}
+            </p>
+        </SidebarFooter>
     </Sidebar>
 }

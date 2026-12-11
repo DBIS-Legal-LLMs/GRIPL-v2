@@ -1,5 +1,7 @@
 "use server";
 
+import { authenticatedServerFetch } from "@/lib/authenticated-server-fetch";
+
 /**
  * Sets a prompt version as the default version used for regular analyses.
  *
@@ -7,7 +9,7 @@
  * @throws {Error} If the backend request fails or the response is not OK.
  */
 export default async function setDefaultPromptVersion(promptVersionId: number): Promise<void> {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/versions/${promptVersionId}/default`,
+    const response = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/versions/${promptVersionId}/default`,
         {
             method: "PUT"
         }

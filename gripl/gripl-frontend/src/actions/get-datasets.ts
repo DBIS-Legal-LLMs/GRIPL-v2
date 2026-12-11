@@ -1,9 +1,10 @@
 "use server"
 
 import {Dataset} from "@/models/dto/Dataset";
+import {authenticatedServerFetch} from "@/lib/authenticated-server-fetch";
 
 export default async function getDatasets(): Promise<Dataset[]> {
-    const result = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/dataset`, {
+    const result = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/dataset`, {
         method: "GET",
         headers: {
             "Content-Type": "application/json",

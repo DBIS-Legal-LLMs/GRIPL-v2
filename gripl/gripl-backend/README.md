@@ -10,6 +10,135 @@ Please ensure that you have the following installed and configured on your syste
 
 If needed change the database connection settings in `src/main/resources/application.properties` to match your local Postgres configuration.
 
+### Authentication
+
+The backend does not issue tokens. It verifies incoming RS256 JWTs against
+[`auth-service`](https://github.com/DBIS-Legal-LLMs/auth-service)'s JWKS
+(`JwtAuthenticationWebFilter` → `JwksProvider`). Point it at a running
+`auth-service` with:
+
+```
+app.jwt.jwks-uri = ${AUTH_SERVICE_JWKS_URI:http://localhost:8100/.well-known/jwks.json}
+```
+
+The default suits `auth-service` running locally on `:8100`. In Docker, set
+`AUTH_SERVICE_JWKS_URI=http://host.docker.internal:8100/.well-known/jwks.json`.
+See the repo root README's *Authentication* section for the full picture.
+
+### Role-based access control (GRIPL-v2#40)
+
+The filter also puts the caller's resolved GRIPL role (`app_roles.gripl`) on
+the exchange. `security/AuthenticatedUser.kt`'s `requireGriplRole(allowedRoles)`
+/ `requirePrivilegedGriplRole()` gate individual endpoints, throwing `403` —
+call it after `authenticatedUserId()` (401 for "not logged in" should win over
+403 for "logged in but not allowed"). See the repo root README for the full
+role→endpoint table.
+
+Note: `ResponseStatusException` (used by both this and the dataset-ownership
+guards, GRIPL-v2#33) needs `GlobalExceptionHandler`'s dedicated handler to keep
+its real status code — without it, the catch-all `RuntimeException` handler
+turns every 403/404 from a guard into a `500`.
+
+### Dataset ownership
+
+Datasets are private to the `auth-service` user (JWT `sub`) that created them
+(GRIPL-v2#33). `POST /dataset` stamps the caller as `owner_user_id`; `GET
+/dataset` and `DELETE /dataset/{id}` only see the caller's own rows. Test cases
+(`/dataset/testcase/**`) inherit this through their parent `dataset_id` — a test
+case must live in a dataset you own, and accessing anyone else's returns `404`.
+
+Rows created before this feature (migration `V5`) have `owner_user_id = NULL`
+and are owned by nobody, so they disappear from these endpoints until an owner
+is assigned by hand:
+
+```sql
+UPDATE dataset SET owner_user_id = '<your auth-service user id>' WHERE owner_user_id IS NULL;
+```
+
+The evaluation-run code paths still read all datasets regardless of owner;
+role-based gating for those is GRIPL-v2#40.
+
+### Global labels
+
+Labels are global within one GRIPL installation. The predefined GDPR labels
+remain available for the existing multiclass analysis and evaluation. Researchers
+and admins can create custom labels, only admins can edit or delete(archive) labels.
+
+Flyway migration `V15` creates the `labels` table and inserts the predefined GDPR labels. Migration `V16` creates the `evaluation_data_label` assignment table and migrates existing predefined label assignments.
+
+| Endpoint | Purpose | Allowed roles |
+|---|---|---|
+| `GET /labels` | Returns all active labels available for new assignments. | `researcher`, `admin` |
+| `POST /labels` | Creates a custom label. Request body: `name`, `description`. | `researcher`, `admin` |
+| `PATCH /labels/{id}` | Updates a label's name and description. Predefined label names must remain unchanged. | `admin` |
+| `DELETE /labels/{id}` | Archives a custom label. Labels are never hard-deleted. | `admin` |
+
+A duplicate active label name returns `409 Conflict`. Archived labels are no
+longer returned by `GET /labels` and cannot be assigned to new BPMN elements,
+but they remain visible on existing test cases.
+
+#### Test case label assignments
+
+`GET /dataset/testcase/{id}` now returns relational label assignments for every
+expected value:
+
+```json
+{
+  "value": "Activity_A",
+  "explanation": "Collects personal data.",
+  "classification": ["COLLECTION"],
+  "labels": [
+    {
+      "id": 1,
+      "name": "COLLECTION",
+      "description": "…",
+      "predefined": true,
+      "deletedAt": null
+    },
+    {
+      "id": 12,
+      "name": "Contract review",
+      "description": "…",
+      "predefined": false,
+      "deletedAt": null
+    }
+  ]
+}
+```
+
+When creating or updating a test case, send `labelIds` in each entry of
+`expectedValues`. `labels` is response-only.
+
+```json
+{
+  "value": "Activity_A",
+  "explanation": "Collects personal data.",
+  "classification": ["COLLECTION"],
+  "labelIds": [1, 12]
+}
+```
+
+During the transition, predefined labels are stored both as `labelIds` and as
+their existing enum values in `classification`, so analysis and evaluation
+continue to work. Custom labels are stored only through `labelIds` and are not
+yet used by analysis or evaluation.
+
+#### Dataset transfer
+
+Dataset ZIP exports now contain:
+
+```text
+dataset.csv
+evaluation_data.csv
+labels.csv
+evaluation_data_label.csv
+```
+
+The two additional files preserve custom label definitions and their BPMN
+element assignments. During import, exported label IDs are resolved to the
+target database's local label IDs; unknown custom labels are created. Older ZIP
+files containing only `dataset.csv` and `evaluation_data.csv` remain supported.
+
 ## Running Locally with Maven
 
 You can run the backend locally using **Maven**. Make sure Maven is installed on your system.

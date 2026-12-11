@@ -3,10 +3,7 @@
 import { Button } from "@/components/ui/button";
 import React, { useEffect, useMemo, useState } from "react";
 import {
-    EvaluationMetadataReport,
-    EvaluationReport,
     EvaluationReportError,
-    EvaluationReportStepInfo,
     EvaluationReportSummary,
     PromptInfo,
     TestCaseReport
@@ -22,6 +19,9 @@ import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/
 import EvaluationConfig from "@/components/evaluation/config/evaluation-config";
 import { Dataset } from "@/models/dto/Dataset";
 import { FileText, Play } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import EvaluationRunList from "@/components/evaluation/evaluation-run-list";
+import { isResumableRun } from "@/models/dto/EvaluationRun";
 import TestcaseResultsStacked from "@/components/evaluation/charts/aggregated/testcase-results-stacked";
 import { AggregatedChartItem, AggregatedPromptEvaluationResults } from "@/models/evaluation/AggregatedEvaluationResult";
 import MetricChart from "@/components/evaluation/charts/aggregated/metric-chart";
@@ -36,18 +36,28 @@ import { ChartItem } from "@/models/evaluation/PromptChartData";
 import { classificationScopeLabels } from "@/models/dto/PromptVersion";
 import ChartMenu from "@/components/evaluation/charts/common/chart-menu";
 import { createLatexTable, downloadLatexTable, escapeLatex } from "@/lib/latex-export";
-
-type ModelReportEnvelope = {
-    modelLabel: string;
-    report: EvaluationReport;
-    runNumber: number;
-    promptInfo: PromptInfo | null;
-};
+import { useEvaluationJob } from "@/components/providers/evaluation-job-provider";
+import { computePromptAggregateStats, isMulticlassMetadata } from "@/lib/evaluation-report";
+import {
+    applyClassSelectionToSummary,
+    ALL_CLASSES_FILTER,
+    classOptions,
+    isAllClassesSelected
+} from "@/lib/evaluation-class-metrics";
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
+import { EvaluationMetadataReport, EvaluationReportStepInfo } from "@/models/dto/ReportData";
 
 type ReportContext = {
     modelLabel: string;
-    promptInfo: PromptInfo | null;
-    runNumber: number;
+    promptInfo?: PromptInfo | null;
+    runNumber?: number;
 }
 
 type TestCaseResult = TestCaseReport & ReportContext;
@@ -65,115 +75,47 @@ interface EvaluationPageProps {
 }
 
 export default function EvaluationPage({ datasets, prompts, onPromptCreated }: EvaluationPageProps) {
-    const [evaluationRequest, setEvaluationRequest] = useState<MultiEvaluationRequest | null>(null);
-
-    const [metadata, setMetadata] = useState<EvaluationMetadataReport | null>(null);
-    const [testCasesByRun, setTestCasesByRun] = useState<Map<number, TestCaseResult[]>>(new Map());
-    const [summaryByRun, setSummaryByRun] = useState<RunSummaryMap>(new Map());
-    const [currentStepInfos, setCurrentStepInfos] = useState<StepInfoResult[]>([]);
-    const [errorsByRun, setErrorsByRun] = useState<Map<number, ErrorResult[]>>(new Map());
-    const [isLoading, setIsLoading] = useState(false);
-    const [isFinished, setIsFinished] = useState(false);
+    const {
+        evaluationRequest, setEvaluationRequest,
+        metadata, setMetadata,
+        testCasesByRun, setTestCasesByRun,
+        summaryByRun: rawSummaryByRun, setSummaryByRun,
+        currentStepInfos,
+        errorsByRun, setErrorsByRun,
+        isLoading,
+        isFinished,
+        setIsFinished,
+        startEvaluation,
+        run, resumeEvaluation, detachRun, attachToActiveRun,
+    } = useEvaluationJob();
 
     const [selectedRun, setSelectedRun] = useState<number>(1);
     const [selectedModel, setSelectedModel] = useState<string | undefined>(undefined);
     const [selectedDataset, setSelectedDataset] = useState<string | undefined>(undefined);
+    const [selectedClasses, setSelectedClasses] = useState<string[]>([ALL_CLASSES_FILTER]);
+
+    // The provider attaches on its own mount, which can be before the user logged in.
+    useEffect(() => {
+        void attachToActiveRun();
+    }, [attachToActiveRun]);
 
     const [isMetricsSummaryOpen, setIsMetricsSummaryOpen] = useState<boolean>(false);
     const [currentSingleReport, setCurrentSingleReport] = useState<File | null>(null);
 
-    const { colors, setColors } = useColors()
-    const { showToast, showError } = useToast()
+    const { colors, setColors } = useColors();
+    const { showToast, showError } = useToast();
 
-    function getPromptKey(promptInfo: PromptInfo | null): string {
+    function getPromptKey(promptInfo: PromptInfo | null | undefined): string {
         return promptInfo?.promptLabel ?? "Unknown";
     }
-
-    const processNdjsonStream = async (res: Response) => {
-        if (!res.ok || !res.body) {
-            console.error("Request failed:", res.status, res.statusText);
-            setIsLoading(false);
-            return;
-        }
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-
-            for (let i = 0; i < lines.length - 1; i++) {
-                const line = lines[i].trim();
-                if (!line) continue;
-
-                try {
-                    const env = JSON.parse(line) as ModelReportEnvelope;
-                    const { modelLabel, report, runNumber, promptInfo } = env;
-                    const promptKey = getPromptKey(promptInfo);
-
-                    if (report.type === "metadata") {
-                        setMetadata(report);
-                    } else if (report.type === "testCase") {
-                        setTestCasesByRun((prev) => {
-                            const next = new Map(prev);
-                            const runCases = next.get(runNumber) || [];
-                            next.set(runNumber, [...runCases, { ...(report as TestCaseReport), modelLabel, promptInfo, runNumber }]);
-                            return next;
-                        });
-                    } else if (report.type === "summary") {
-                        setSummaryByRun((prev) => {
-                            const next = new Map(prev);
-                            const runSummaries = new Map(next.get(runNumber) || new Map());
-                            const modelSummaries = new Map(runSummaries.get(modelLabel) || new Map());
-                            modelSummaries.set(promptKey, report as EvaluationReportSummary);
-                            runSummaries.set(modelLabel, modelSummaries);
-                            next.set(runNumber, runSummaries);
-                            return next;
-                        });
-                    } else if (report.type === "stepInfo") {
-                        setCurrentStepInfos((prev) => [...prev, { ...(report as EvaluationReportStepInfo), modelLabel, promptInfo, runNumber }]);
-                    } else if (report.type === "error") {
-                        setErrorsByRun((prev) => {
-                            const next = new Map(prev);
-                            const runErrors = next.get(runNumber) || [];
-                            next.set(runNumber, [...runErrors, { ...(report as EvaluationReportError), modelLabel, promptInfo, runNumber }]);
-                            return next;
-                        });
-                    } else {
-                        console.warn("Unknown report type:", report);
-                    }
-                } catch (e) {
-                    console.error("Failed to parse NDJSON line:", e);
-                }
-            }
-
-            buffer = lines[lines.length - 1];
-        }
-
-        setIsLoading(false);
-        setIsFinished(true);
-    };
-
-    const resetState = () => {
-        setMetadata(null);
-        setTestCasesByRun(new Map());
-        setSummaryByRun(new Map());
-        setCurrentStepInfos([]);
-        setErrorsByRun(new Map());
-        setIsLoading(true);
-        setIsFinished(false);
-        setSelectedRun(1);
-        setCurrentSingleReport(null);
-    };
 
     function hasCompleteEvaluationConfiguration(request: MultiEvaluationRequest): boolean {
         if (request.models.length === 0 || request.datasets.length === 0 || (request.evaluationDataIds?.length ?? 0) === 0) {
             return false;
+        }
+
+        if (request.defaultEvaluationEndpoint !== "/gdpr/analysis/prompt-engineering") {
+            return true;
         }
 
         return request.promptConfigurations.length > 0 && request.promptConfigurations.every((promptConfiguration) => {
@@ -189,6 +131,8 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         });
     }
 
+    // Resetting the run/job state itself lives in the provider (so it survives
+    // navigation); resetting which run tab is selected is page-local view state.
     const handleEvaluationStart = async () => {
         if (!evaluationRequest) return;
 
@@ -201,37 +145,22 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
             return;
         }
 
-        resetState();
-        console.log("Sending request", evaluationRequest);
-        const res = await fetch(`/api/gdpr/evaluation/stream`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(evaluationRequest)
-        });
-        await processNdjsonStream(res);
+        setSelectedRun(1);
+        await startEvaluation();
     };
 
-    useEffect(() => {
-        setCurrentStepInfos((infos) =>
-            infos.filter((info) => {
-                const runTestCases = testCasesByRun.get(info.runNumber) || [];
-                const runErrors = errorsByRun.get(info.runNumber) || [];
-                return !runTestCases.some(
-                    (testCase) =>
-                        testCase.modelLabel === info.modelLabel &&
-                        testCase.testCaseId === info.currentTestCaseId &&
-                        getPromptKey(testCase.promptInfo) === getPromptKey(info.promptInfo)
-                ) && !runErrors.some(
-                    (error) =>
-                        error.modelLabel === info.modelLabel &&
-                        error.testCaseId === info.currentTestCaseId &&
-                        getPromptKey(error.promptInfo) === getPromptKey(info.promptInfo)
-                );
-            })
-        );
-    }, [testCasesByRun, errorsByRun]);
-
     const testCases = testCasesByRun.get(selectedRun) || [];
+
+    const isMulticlassEvaluation = useMemo(
+        () => isMulticlassMetadata(metadata, evaluationRequest?.defaultEvaluationEndpoint),
+        [evaluationRequest, metadata]
+    );
+
+    const showExactMatchMetric = isMulticlassEvaluation && isAllClassesSelected(selectedClasses);
+    const showClassSpecificMetrics = isMulticlassEvaluation && !isAllClassesSelected(selectedClasses);
+
+    const summaryByRun = rawSummaryByRun;
+
     const summary = summaryByRun.get(selectedRun) ?? new Map<string, PromptSummaryMap>();
     const errors = errorsByRun.get(selectedRun) || [];
 
@@ -258,421 +187,28 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
             .map((id) => ({ id, name: nameById.get(id) ?? `Dataset ${id}` }));
     }, [testCases, errors, metadata, datasets]);
 
-    const aggregateStats = useMemo<AggregatedPromptEvaluationResults | null>(() => {
-        if (summaryByRun.size === 0 || !metadata?.modelLabels) return null;
+    const aggregateStats = useMemo(
+        () => computePromptAggregateStats(
+            { metadata, testCasesByRun, summaryByRun, promptSummaryByRun: summaryByRun, errorsByRun },
+            isMulticlassEvaluation,
+            selectedClasses,
+        ),
+        [metadata, testCasesByRun, summaryByRun, errorsByRun, isMulticlassEvaluation, selectedClasses]
+    );
 
-        const stats: AggregatedPromptEvaluationResults = {};
+    const toggleClassSelection = (className: string, checked: boolean) => {
+        setSelectedClasses((previous) => {
+            const withoutAll = previous.filter((value) => value !== ALL_CLASSES_FILTER);
 
-        for (const modelLabel of metadata.modelLabels) {
-            const promptLabels = new Set<string>();
-
-            for (const runSummaries of summaryByRun.values()) {
-                for (const promptLabel of runSummaries.get(modelLabel)?.keys() ?? []) {
-                    promptLabels.add(promptLabel);
-                }
+            if (checked) {
+                return Array.from(new Set([...withoutAll, className]));
             }
 
-            for (const promptLabel of promptLabels) {
-                const precisions: number[] = [];
-                const recalls: number[] = [];
-                const f1Scores: number[] = [];
-                const accuracies: number[] = [];
-                const passedCounts: number[] = [];
-                const failedCounts: number[] = [];
-                const errorCounts: number[] = [];
-                const amountOfRetries: number[] = [];
-                const truePositives: number[] = [];
-                const falsePositives: number[] = [];
-                const falseNegatives: number[] = [];
-                const trueNegatives: number[] = [];
-                const contextUtilizations: number[] = [];
-                const faithfulnesses: number[] = [];
-                const perTypeValues = new Map<string, {
-                    displayName: string;
-                    precisions: number[];
-                    recalls: number[];
-                    f1Scores: number[];
-                    tps: number[];
-                    fps: number[];
-                    fns: number[];
-                    tns: number[];
-                }>();
-
-                for (const runSummaries of summaryByRun.values()) {
-                    const modelSummary = runSummaries.get(modelLabel)?.get(promptLabel);
-
-                    if (!modelSummary) {
-                        continue;
-                    }
-
-                    precisions.push(modelSummary.precision);
-                    recalls.push(modelSummary.recall);
-                    f1Scores.push(modelSummary.f1Score);
-                    accuracies.push(modelSummary.accuracy);
-                    passedCounts.push(modelSummary.passed);
-                    failedCounts.push(modelSummary.failed);
-                    errorCounts.push(modelSummary.error);
-                    if (modelSummary.amountOfRetries !== null && modelSummary.amountOfRetries !== undefined) {
-                        amountOfRetries.push(modelSummary.amountOfRetries);
-                    }
-                    truePositives.push(modelSummary.totalTruePositives);
-                    falsePositives.push(modelSummary.totalFalsePositives);
-                    falseNegatives.push(modelSummary.totalFalseNegatives);
-                    trueNegatives.push(modelSummary.totalTrueNegatives);
-                    if (modelSummary.ragMetrics?.contextUtilizationMean !== null && modelSummary.ragMetrics?.contextUtilizationMean !== undefined) {
-                        contextUtilizations.push(modelSummary.ragMetrics.contextUtilizationMean);
-                    }
-                    if (modelSummary.ragMetrics?.faithfulnessMean !== null && modelSummary.ragMetrics?.faithfulnessMean !== undefined) {
-                        faithfulnesses.push(modelSummary.ragMetrics.faithfulnessMean);
-                    }
-                    if (modelSummary.perElementType) {
-                        for (const [key, typeSummary] of Object.entries(modelSummary.perElementType)) {
-                            let bucket = perTypeValues.get(key);
-                            if (!bucket) {
-                                bucket = { displayName: typeSummary.displayName, precisions: [], recalls: [], f1Scores: [], tps: [], fps: [], fns: [], tns: [] };
-                                perTypeValues.set(key, bucket);
-                            }
-                            bucket.precisions.push(typeSummary.precision);
-                            bucket.recalls.push(typeSummary.recall);
-                            bucket.f1Scores.push(typeSummary.f1Score);
-                            bucket.tps.push(typeSummary.truePositives);
-                            bucket.fps.push(typeSummary.falsePositives);
-                            bucket.fns.push(typeSummary.falseNegatives);
-                            bucket.tns.push(typeSummary.trueNegatives);
-                        }
-                    }
-                }
-
-                if (precisions.length > 0) {
-                    const avgPrecision = precisions.reduce((a, b) => a + b, 0) / precisions.length;
-                    const avgRecall = recalls.reduce((a, b) => a + b, 0) / recalls.length;
-                    const avgF1Score = f1Scores.reduce((a, b) => a + b, 0) / f1Scores.length;
-                    const avgAccuracy = accuracies.reduce((a, b) => a + b, 0) / accuracies.length;
-
-                    const stdPrecision = Math.sqrt(precisions.reduce((sum, val) => sum + Math.pow(val - avgPrecision, 2), 0) / precisions.length);
-                    const stdRecall = Math.sqrt(recalls.reduce((sum, val) => sum + Math.pow(val - avgRecall, 2), 0) / recalls.length);
-                    const stdF1Score = Math.sqrt(f1Scores.reduce((sum, val) => sum + Math.pow(val - avgF1Score, 2), 0) / f1Scores.length);
-                    const stdAccuracy = Math.sqrt(accuracies.reduce((sum, val) => sum + Math.pow(val - avgAccuracy, 2), 0) / accuracies.length);
-
-                    const avgPassed = passedCounts.reduce((a, b) => a + b, 0) / passedCounts.length;
-                    const stdPassed = Math.sqrt(passedCounts.reduce((sum, val) => sum + Math.pow(val - avgPassed, 2), 0) / passedCounts.length);
-                    const avgFailed = failedCounts.reduce((a, b) => a + b, 0) / failedCounts.length;
-                    const stdFailed = Math.sqrt(failedCounts.reduce((sum, val) => sum + Math.pow(val - avgFailed, 2), 0) / failedCounts.length);
-                    const avgErrors = errorCounts.reduce((a, b) => a + b, 0) / errorCounts.length;
-                    const stdErrors = Math.sqrt(errorCounts.reduce((sum, val) => sum + Math.pow(val - avgErrors, 2), 0) / errorCounts.length);
-
-                    const avgAmountOfRetries = amountOfRetries.length > 0 ? amountOfRetries.reduce((a, b) => a + b, 0) / amountOfRetries.length : undefined;
-                    const stdAmountOfRetries = amountOfRetries.length > 0 ? Math.sqrt(amountOfRetries.reduce((sum, val) => sum + Math.pow(val - (avgAmountOfRetries || 0), 2), 0) / amountOfRetries.length) : undefined;
-
-                    const avgContextUtilization = contextUtilizations.length > 0 ? contextUtilizations.reduce((a, b) => a + b, 0) / contextUtilizations.length : undefined;
-                    const stdContextUtilization = contextUtilizations.length > 0 ? Math.sqrt(contextUtilizations.reduce((sum, val) => sum + Math.pow(val - (avgContextUtilization || 0), 2), 0) / contextUtilizations.length) : undefined;
-                    const avgFaithfulness = faithfulnesses.length > 0 ? faithfulnesses.reduce((a, b) => a + b, 0) / faithfulnesses.length : undefined;
-                    const stdFaithfulness = faithfulnesses.length > 0 ? Math.sqrt(faithfulnesses.reduce((sum, val) => sum + Math.pow(val - (avgFaithfulness || 0), 2), 0) / faithfulnesses.length) : undefined;
-                    const ragRunsCounted = Math.max(contextUtilizations.length, faithfulnesses.length);
-
-                    const avgTruePositives = truePositives.reduce((a, b) => a + b, 0) / truePositives.length;
-                    const avgFalsePositives = falsePositives.reduce((a, b) => a + b, 0) / falsePositives.length;
-                    const avgFalseNegatives = falseNegatives.reduce((a, b) => a + b, 0) / falseNegatives.length;
-                    const avgTrueNegatives = trueNegatives.reduce((a, b) => a + b, 0) / trueNegatives.length;
-                    const stdTruePositives = Math.sqrt(truePositives.reduce((sum, val) => sum + Math.pow(val - avgTruePositives, 2), 0) / truePositives.length);
-                    const stdFalsePositives = Math.sqrt(falsePositives.reduce((sum, val) => sum + Math.pow(val - avgFalsePositives, 2), 0) / falsePositives.length);
-                    const stdFalseNegatives = Math.sqrt(falseNegatives.reduce((sum, val) => sum + Math.pow(val - avgFalseNegatives, 2), 0) / falseNegatives.length);
-                    const stdTrueNegatives = Math.sqrt(trueNegatives.reduce((sum, val) => sum + Math.pow(val - avgTrueNegatives, 2), 0) / trueNegatives.length);
-
-                    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-                    const std = (xs: number[]) => {
-                        const m = mean(xs);
-                        return Math.sqrt(xs.reduce((sum, val) => sum + Math.pow(val - m, 2), 0) / xs.length);
-                    };
-                    const perElementType = perTypeValues.size > 0
-                        ? Object.fromEntries([...perTypeValues.entries()].map(([key, v]) => [key, {
-                            displayName: v.displayName,
-                            avgPrecision: mean(v.precisions),
-                            stdPrecision: std(v.precisions),
-                            avgRecall: mean(v.recalls),
-                            stdRecall: std(v.recalls),
-                            avgF1Score: mean(v.f1Scores),
-                            stdF1Score: std(v.f1Scores),
-                            avgTruePositives: mean(v.tps),
-                            avgFalsePositives: mean(v.fps),
-                            avgFalseNegatives: mean(v.fns),
-                            avgTrueNegatives: mean(v.tns),
-                            runsCounted: v.precisions.length
-                        }]))
-                        : undefined;
-
-                    stats[modelLabel] ??= {};
-                    stats[modelLabel][promptLabel] = {
-                        avgPrecision,
-                        stdPrecision,
-                        avgRecall,
-                        stdRecall,
-                        avgF1Score,
-                        stdF1Score,
-                        avgAccuracy,
-                        stdAccuracy,
-                        avgPassed,
-                        stdPassed,
-                        avgFailed,
-                        stdFailed,
-                        avgErrors,
-                        stdErrors,
-                        avgAmountOfRetries,
-                        stdAmountOfRetries,
-                        avgContextUtilization,
-                        stdContextUtilization,
-                        avgTruePositives,
-                        stdTruePositives,
-                        avgFalsePositives,
-                        stdFalsePositives,
-                        avgFalseNegatives,
-                        stdFalseNegatives,
-                        avgTrueNegatives,
-                        stdTrueNegatives,
-                        avgFaithfulness,
-                        stdFaithfulness,
-                        ragRunsCounted,
-                        perElementType
-                    };
-                }
-            }
-        }
-
-        return stats;
-    }, [summaryByRun, metadata]);
-
-    const handleDownloadMarkdownReport = () => {
-        const hasSummaries = summaryByRun.size > 0;
-        if (testCasesByRun.size === 0 && !hasSummaries) {
-            showToast({ title: "No results yet", description: "Run an evaluation before downloading a report.", variant: "info" });
-            return;
-        }
-        const sections: string[] = [];
-
-        if (metadata) {
-            sections.push("# Evaluation Report");
-            sections.push(metadata.markdown);
-        }
-
-        if (aggregateStats && summaryByRun.size >= 1) {
-            sections.push("# Aggregate Statistics Across All Runs");
-            for (const [modelLabel, promptMetrics] of Object.entries(aggregateStats)) {
-                sections.push(`## Model: ${modelLabel}`);
-                for (const [promptLabel, metrics] of Object.entries(promptMetrics)) {
-                    sections.push(`### Prompt: ${promptLabel}`);
-                    sections.push(`- Precision: ${metrics.avgPrecision.toFixed(3)} ± ${metrics.stdPrecision.toFixed(3)}`);
-                    sections.push(`- Recall: ${metrics.avgRecall.toFixed(3)} ± ${metrics.stdRecall.toFixed(3)}`);
-                    sections.push(`- F1-Score: ${metrics.avgF1Score.toFixed(3)} ± ${metrics.stdF1Score.toFixed(3)}`);
-                    sections.push(`- Accuracy: ${metrics.avgAccuracy.toFixed(3)} ± ${metrics.stdAccuracy.toFixed(3)}`);
-                    sections.push(`- True Positives: ${metrics.avgTruePositives.toFixed(3)} ± ${metrics.stdTruePositives.toFixed(3)}`);
-                    sections.push(`- False Positives: ${metrics.avgFalsePositives.toFixed(3)} ± ${metrics.stdFalsePositives.toFixed(3)}`);
-                    sections.push(`- False Negatives: ${metrics.avgFalseNegatives.toFixed(3)} ± ${metrics.stdFalseNegatives.toFixed(3)}`);
-                    sections.push(`- True Negatives: ${metrics.avgTrueNegatives.toFixed(3)} ± ${metrics.stdTrueNegatives.toFixed(3)}`);
-                    sections.push(`- Passed: ${metrics.avgPassed.toFixed(3)} ± ${metrics.stdPassed.toFixed(3)} / ${metadata?.totalTestCases}`);
-                    sections.push(`- Failed: ${metrics.avgFailed.toFixed(3)} ± ${metrics.stdFailed.toFixed(3)} / ${metadata?.totalTestCases}`);
-                    sections.push(`- Errors: ${metrics.avgErrors.toFixed(3)} ± ${metrics.stdErrors.toFixed(3)} / ${metadata?.totalTestCases}`);
-                    if (metrics.avgAmountOfRetries !== undefined && metrics.stdAmountOfRetries !== undefined) {
-                        sections.push(`- Amount of Retries: ${metrics.avgAmountOfRetries.toFixed(3)} ± ${metrics.stdAmountOfRetries.toFixed(3)}`);
-                    }
-                    if (metrics.ragRunsCounted > 0) {
-                        sections.push(`\n### RAG Metrics (averaged across ${metrics.ragRunsCounted} run(s))`);
-                        if (metrics.avgContextUtilization !== undefined && metrics.stdContextUtilization !== undefined) {
-                            sections.push(`- Context Utilization: ${metrics.avgContextUtilization.toFixed(3)} ± ${metrics.stdContextUtilization.toFixed(3)}`);
-                        }
-                        if (metrics.avgFaithfulness !== undefined && metrics.stdFaithfulness !== undefined) {
-                            sections.push(`- Faithfulness: ${metrics.avgFaithfulness.toFixed(3)} ± ${metrics.stdFaithfulness.toFixed(3)}`);
-                        }
-                    }
-                    if (metrics.perElementType && Object.keys(metrics.perElementType).length > 0) {
-                        const rows = Object.values(metrics.perElementType).map((t) =>
-                            `| ${t.displayName} | ${t.avgPrecision.toFixed(3)} ± ${t.stdPrecision.toFixed(3)} | ${t.avgRecall.toFixed(3)} ± ${t.stdRecall.toFixed(3)} | ${t.avgF1Score.toFixed(3)} ± ${t.stdF1Score.toFixed(3)} | ${t.avgTruePositives.toFixed(1)} | ${t.avgFalsePositives.toFixed(1)} | ${t.avgFalseNegatives.toFixed(1)} | ${t.avgTrueNegatives.toFixed(1)} |`
-                        );
-                        sections.push([
-                            `### Metrics by Element Type (averaged across runs)`,
-                            `| Type | Precision | Recall | F1-Score | TP | FP | FN | TN |`,
-                            `|------|-----------|--------|----------|----|----|----|----|`,
-                            ...rows
-                        ].join("\n"));
-                    }
-                }
-            }
-        }
-
-        for (const [runNumber, runSummaries] of summaryByRun.entries()) {
-            sections.push(`# Run ${runNumber}`);
-
-            const runTestCases = testCasesByRun.get(runNumber) ?? [];
-            const runErrors = errorsByRun.get(runNumber) ?? [];
-
-            const modelLabels = new Set([
-                ...runSummaries.keys(),
-                ...runTestCases.map((report) => report.modelLabel),
-                ...runErrors.map((error) => error.modelLabel),
-            ]);
-
-            for (const modelLabel of modelLabels) {
-                sections.push(`## Model: ${modelLabel}`);
-
-                const promptSummaries = runSummaries.get(modelLabel) ?? new Map();
-
-                for (const [promptLabel, promptSummary] of promptSummaries) {
-                    sections.push(`### Prompt: ${promptLabel}`, "#### Summary", promptSummary.markdown);
-                }
-
-                const reportsByPrompt = groupBy(
-                    runTestCases.filter(
-                        (report) => report.modelLabel === modelLabel
-                    ),
-                    (report) => getPromptKey(report.promptInfo)
-                );
-
-                for (const [promptLabel, reports] of Object.entries(reportsByPrompt)) {
-                    sections.push(`### Prompt: ${promptLabel}`, "#### Test Cases");
-
-                    for (const report of reports.sort((first, second) =>
-                        first.testCaseId - second.testCaseId
-                    )) {
-                        sections.push(report.markdown);
-                    }
-                }
-
-                const errorsByPrompt = groupBy(
-                    runErrors.filter(
-                        (error) => error.modelLabel === modelLabel
-                    ),
-                    (error) => getPromptKey(error.promptInfo)
-                );
-
-                for (const [promptLabel, promptErrors] of Object.entries(errorsByPrompt)) {
-                    sections.push(`### Prompt: ${promptLabel}`, "#### Errors");
-
-                    for (const error of promptErrors) {
-                        sections.push(error.markdown);
-                    }
-                }
-            }
-        }
-
-        const blob = new Blob([sections.join("\n\n")], { type: "text/markdown" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "evaluation_report_multi.md";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-    };
-
-    const buildJsonReport = (promptLabel?: string) => {
-        const includesPrompt = (report: ReportContext) =>
-            promptLabel === undefined || getPromptKey(report.promptInfo) === promptLabel;
-
-        const testCasesByRunObj: Record<number, TestCaseResult[]> = {};
-        for (const [runNum, cases] of testCasesByRun.entries()) {
-            testCasesByRunObj[runNum] = promptLabel === undefined ? cases : cases.filter(includesPrompt);
-        }
-
-        const summariesByRunObj: Record<number, any[]> = {};
-        for (const [runNum, runSummaries] of summaryByRun.entries()) {
-            summariesByRunObj[runNum] = Array.from(runSummaries.entries()).map(
-                ([modelLabel, promptSummaries]) => ({
-                    modelLabel,
-                    prompts: Array.from(promptSummaries.entries())
-                        .filter(([currentPromptLabel]) => promptLabel === undefined || currentPromptLabel === promptLabel)
-                        .map(([currentPromptLabel, summary]) => ({ promptLabel: currentPromptLabel, summary }))
-                })
-            ).filter((entry) => entry.prompts.length > 0);
-        }
-
-        const errorsByRunObj: Record<number, ErrorResult[]> = {};
-        for (const [runNum, errs] of errorsByRun.entries()) {
-            errorsByRunObj[runNum] = promptLabel === undefined ? errs : errs.filter(includesPrompt);
-        }
-
-        let reportAggregateStats = aggregateStats;
-        if (promptLabel !== undefined && aggregateStats) {
-            reportAggregateStats = {};
-            for (const [modelLabel, promptMetrics] of Object.entries(aggregateStats)) {
-                const metrics = promptMetrics[promptLabel];
-                if (metrics) reportAggregateStats[modelLabel] = { [promptLabel]: metrics };
-            }
-        }
-
-        return {
-            metadata: metadata
-                ? {
-                    ...metadata,
-                    prompts: promptLabel === undefined
-                        ? metadata.prompts ?? []
-                        : (metadata.prompts ?? []).filter((prompt) => getPromptKey(prompt) === promptLabel),
-                }
-                : null,
-            testCasesByRun: testCasesByRunObj,
-            summariesByRun: summariesByRunObj,
-            errorsByRun: errorsByRunObj,
-            aggregateStats: reportAggregateStats || null,
-            colors,
-        };
-    };
-
-    const triggerJsonDownload = (report: unknown, filename: string) => {
-        const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = filename;
-        document.body.appendChild(anchor);
-        anchor.click();
-        document.body.removeChild(anchor);
-        URL.revokeObjectURL(url);
-    };
-
-    const sanitizeFilenamePart = (value: string) =>
-        value.trim().replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").replace(/\s+/g, "_").slice(0, 80) || "prompt";
-
-    const getCurrentPromptLabels = () => {
-        const labels = new Set<string>();
-        metadata?.prompts?.forEach((prompt) => labels.add(getPromptKey(prompt)));
-        for (const reports of testCasesByRun.values()) reports.forEach((report) => labels.add(getPromptKey(report.promptInfo)));
-        for (const reports of errorsByRun.values()) reports.forEach((report) => labels.add(getPromptKey(report.promptInfo)));
-        for (const runSummaries of summaryByRun.values()) {
-            for (const promptSummaries of runSummaries.values()) promptSummaries.forEach((_, label) => labels.add(label));
-        }
-        return Array.from(labels);
-    };
-
-    const handleDownloadJsonReport = () => {
-        const hasSummaries = summaryByRun.size > 0;
-        if (testCasesByRun.size === 0 && !hasSummaries) {
-            showToast({ title: "No results yet", description: "Run an evaluation before downloading a report.", variant: "info" });
-            return;
-        }
-
-        const promptLabels = getCurrentPromptLabels();
-        if (promptLabels.length <= 1) {
-            triggerJsonDownload(buildJsonReport(), "evaluation_report_multi.json");
-            return;
-        }
-
-        promptLabels.forEach((promptLabel, index) => {
-            const promptPosition = index === 0 ? "a" : "b";
-            triggerJsonDownload(
-                buildJsonReport(promptLabel),
-                `evaluation_report_prompt_${promptPosition}_${sanitizeFilenamePart(promptLabel)}.json`
-            );
+            const next = withoutAll.filter((value) => value !== className);
+            return next.length > 0 ? next : [ALL_CLASSES_FILTER];
         });
     };
 
-    const handleDownloadCombinedJsonReport = () => {
-        const hasSummaries = summaryByRun.size > 0;
-        if (testCasesByRun.size === 0 && !hasSummaries) {
-            showToast({ title: "No results yet", description: "Run an evaluation before downloading a report.", variant: "info" });
-            return;
-        }
-
-        triggerJsonDownload(buildJsonReport(), "evaluation_report_multi.json");
-    };
 
     const readJsonReport = async (file: File): Promise<any> => JSON.parse(await file.text());
 
@@ -724,13 +260,19 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         for (const [runNum, rawSummaries] of Object.entries(report.summariesByRun ?? {})) {
             const runSummaryMap: ModelSummaryMap = new Map();
             for (const entry of rawSummaries as any[]) {
+                const modelLabel = entry.modelLabel ?? entry.label;
+                if (!modelLabel) continue;
+
                 if (Array.isArray(entry.prompts)) {
                     runSummaryMap.set(
-                        entry.modelLabel,
-                        new Map(entry.prompts.map(({ promptLabel: currentPromptLabel, summary }: { promptLabel: string; summary: EvaluationReportSummary }) => [currentPromptLabel, summary]))
+                        modelLabel,
+                        new Map(entry.prompts.map((prompt: { promptLabel?: string; summary: EvaluationReportSummary }) => [
+                            prompt.promptLabel ?? "Unknown",
+                            prompt.summary
+                        ]))
                     );
-                } else {
-                    runSummaryMap.set(entry.label, new Map([[promptLabel ?? "Unknown", entry.summary as EvaluationReportSummary]]));
+                } else if (entry.summary) {
+                    runSummaryMap.set(modelLabel, new Map([[promptLabel ?? "Unknown", entry.summary as EvaluationReportSummary]]));
                 }
             }
             summaryByRun.set(Number(runNum), runSummaryMap);
@@ -906,6 +448,8 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         const file = event.target.files?.[0];
         event.target.value = "";
         if (!file) return;
+        // The uploaded report replaces the shown server-side run.
+        detachRun();
 
         const state = await applyUploadedReportFiles([file]);
         if (state) {
@@ -923,6 +467,32 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
             setCurrentSingleReport(null);
         }
     };
+
+    const completedCount =
+        Array.from(testCasesByRun.values()).reduce((sum, cases) => sum + cases.length, 0) +
+        Array.from(errorsByRun.values()).reduce((sum, errs) => sum + errs.length, 0);
+
+    const expectedEvaluationCount = useMemo(() => {
+        const request = evaluationRequest;
+        const modelCount = request?.models.length ?? 0;
+        const repetitions = request?.repetitions ?? 1;
+
+        const testCaseCount = metadata?.totalTestCases ?? currentStepInfos[0]?.totalTestCases ?? 0;
+
+        if (!request || modelCount === 0 || testCaseCount === 0) {
+            return run?.totalTestCases ?? testCaseCount;
+        }
+
+        const promptCount = request.promptConfigurations.length > 0
+            ? request.promptConfigurations.length
+            : 1;
+        const promptEngineeringModels = request.models.filter((model) =>
+            (model.evaluationEndpoint ?? request.defaultEvaluationEndpoint) === "/gdpr/analysis/prompt-engineering"
+        ).length;
+        const otherModels = modelCount - promptEngineeringModels;
+
+        return Math.round(testCaseCount * repetitions * (otherModels + promptEngineeringModels * promptCount));
+    }, [currentStepInfos, evaluationRequest, metadata?.totalTestCases, run?.totalTestCases]);
 
     const onUploadJsonReportClick = () => {
         document.getElementById("upload-json-report")?.click()
@@ -1101,20 +671,9 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
     return (
         <div className="w-full">
             <EvaluationConfig onMultiConfigChanged={setEvaluationRequest} datasets={datasets} prompts={prompts} onPromptCreated={onPromptCreated} className="mb-6">
+                <>
                 <div className="flex flex-row justify-between items-start flex-wrap mb-4 gap-4">
                     <div className="flex flex-row gap-4 flex-wrap">
-                        <Button variant="secondary" disabled={!isFinished} onClick={handleDownloadMarkdownReport}>
-                            <FileText className="h-4 w-4" />
-                            Download Markdown Report
-                        </Button>
-                        <Button variant="secondary" disabled={!isFinished} onClick={handleDownloadJsonReport}>
-                            <FileText className="h-4 w-4" />
-                            Download JSON Report{getCurrentPromptLabels().length > 1 ? "s" : ""}
-                        </Button>
-                        <Button variant="secondary" disabled={!isFinished} onClick={handleDownloadCombinedJsonReport}>
-                            <FileText className="h-4 w-4" />
-                            Download Combined JSON Report
-                        </Button>
                         <input id="upload-json-report" type="file" accept=".json" className="hidden" onChange={handleUploadJsonReport} />
                         <input id="upload-another-json-report" type="file" accept=".json" className="hidden" onChange={handleUploadAnotherJsonReport} />
                         <label htmlFor="upload-json-report">
@@ -1152,25 +711,7 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                                                     </span>
                                                 ))}
                                             </div>
-                                            <p>
-                                                ({
-                                                    Array.from(testCasesByRun.values()).reduce(
-                                                        (sum, cases) => sum + cases.length,
-                                                        0
-                                                    ) +
-                                                    Array.from(errorsByRun.values()).reduce(
-                                                        (sum, errs) => sum + errs.length,
-                                                        0
-                                                    )
-                                                }
-                                                /
-                                                {
-                                                    (currentStepInfos[0]?.totalTestCases) *
-                                                    (evaluationRequest?.models.length || 1) *
-                                                    (evaluationRequest?.promptConfigurations.length || 1) *
-                                                    (metadata?.totalRepetitions || 1)
-                                                })
-                                            </p>
+                                            <p>({completedCount} / {expectedEvaluationCount ?? "?"})</p>
                                         </div>
                                     )}
                                 </div>
@@ -1178,10 +719,66 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                         </>
                     </Button>
                 </div>
+                {run && isResumableRun(run.status) && (
+                    <div className="mb-4 flex flex-row flex-wrap items-center gap-3 rounded-md border border-amber-500 p-3 text-sm">
+                        <span>
+                            {run.status === "CANCELLED" && "This evaluation was cancelled. "}
+                            {run.status === "INTERRUPTED" && "This evaluation was interrupted by a server restart. "}
+                            {run.status === "ERROR" && `This evaluation failed${run.errorMessage ? `: ${run.errorMessage}` : ""}. `}
+                            {completedCount} of {expectedEvaluationCount ?? "?"} test cases are finished and shown below.
+                        </span>
+                        <Button variant="outline" size="sm" disabled={isLoading} onClick={() => resumeEvaluation(run.id)}>
+                            <Play className="h-4 w-4"/> Resume
+                        </Button>
+                    </div>
+                )}
+                </>
             </EvaluationConfig>
 
             <section className="px-6 container mx-auto">
+                <EvaluationRunList/>
+            </section>
+
+            <section className="px-6 container mx-auto">
                 <h2 className="text-2xl font-semibold mb-2">Complete Result Overview</h2>
+                {isMulticlassEvaluation && (
+                    <div className="mb-4 flex flex-wrap items-center gap-3">
+                        <span className="text-sm font-medium">Classification Filter:</span>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" size="sm" className="gap-2">
+                                    {isAllClassesSelected(selectedClasses)
+                                        ? "All"
+                                        : `${selectedClasses.length} selected`}
+                                    <ChevronDown className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                                <DropdownMenuLabel>Per-class Metrics</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuCheckboxItem
+                                    checked={isAllClassesSelected(selectedClasses)}
+                                    onCheckedChange={(checked) => {
+                                        if (checked === true) {
+                                            setSelectedClasses([ALL_CLASSES_FILTER]);
+                                        }
+                                    }}
+                                >
+                                    All
+                                </DropdownMenuCheckboxItem>
+                                {classOptions().map((className) => (
+                                    <DropdownMenuCheckboxItem
+                                        key={className}
+                                        checked={!isAllClassesSelected(selectedClasses) && selectedClasses.includes(className)}
+                                        onCheckedChange={(checked) => toggleClassSelection(className, checked === true)}
+                                    >
+                                        {className}
+                                    </DropdownMenuCheckboxItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                )}
                 {summariesByModel.length > 0 || metadata ? <>
                     {/* Metadata */}
                     <Card className="mb-6">
@@ -1302,13 +899,15 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                                     stdKey="stdF1Score"
                                     items={aggregatedChartItems}
                                 />
-                                <MetricChart
-                                    title="Accuracy"
-                                    description="Accuracy (mean ± SD)"
-                                    metricKey="avgAccuracy"
-                                    stdKey="stdAccuracy"
-                                    items={aggregatedChartItems}
-                                />
+                                {(!isMulticlassEvaluation || showExactMatchMetric) && (
+                                    <MetricChart
+                                        title={isMulticlassEvaluation ? "Exact Match Accuracy" : "Accuracy"}
+                                        description={isMulticlassEvaluation ? "Exact Match Accuracy (mean ± SD)" : "Accuracy (mean ± SD)"}
+                                        metricKey={isMulticlassEvaluation ? "avgExactMatchAccuracy" : "avgAccuracy"}
+                                        stdKey={isMulticlassEvaluation ? "stdExactMatchAccuracy" : "stdAccuracy"}
+                                        items={aggregatedChartItems}
+                                    />
+                                )}
                             </div>
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                                 <TestcaseResultsStacked items={aggregatedChartItems} repetisions={metadata.totalRepetitions} />
@@ -1321,7 +920,11 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                                     xAxisMaxOffset={2}
                                 />
                             </div>
-                            <MetricsTable aggregatedEvaluationResults={aggregateStats} />
+                            <MetricsTable
+                                aggregatedEvaluationResults={aggregateStats}
+                                showAccuracy={!isMulticlassEvaluation && !showClassSpecificMetrics}
+                                showExactMatchAccuracy={isMulticlassEvaluation && showExactMatchMetric}
+                                classSpecificView={showClassSpecificMetrics} />
                             {isFinished && (
                                 <StatisticalTestResults
                                     results={statisticalTestResults}
@@ -1378,7 +981,9 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                                         <div className="space-y-6 mb-6">
                                             <MetricsCharts
                                                 scope="all-models"
-                                                reportSummaries={flattenPromptSummaries(summaryByRun.get(runNum) ?? new Map())} />
+                                                reportSummaries={flattenPromptSummaries(summaryByRun.get(runNum) ?? new Map())}
+                                                showAccuracy={!isMulticlassEvaluation && !showClassSpecificMetrics}
+                                                showExactMatchAccuracy={isMulticlassEvaluation && showExactMatchMetric} />
                                         </div>
                                     )}
 
@@ -1420,10 +1025,16 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                                                                 reportSummaries={Array.from(modelSummary.entries()).map(
                                                                     ([promptLabel, summary]) => ({ promptLabel, summary })
                                                                 )}
+                                                                isMulticlass={isMulticlassEvaluation}
+                                                                showExactMatchMetric={showExactMatchMetric}
+                                                                showAccuracy={!showClassSpecificMetrics}
                                                             />
                                                             <MetricsCharts
                                                                 scope="single-model"
-                                                                reportSummaries={modelChartItems} />
+                                                                reportSummaries={modelChartItems}
+                                                                showAccuracy={!isMulticlassEvaluation && !showClassSpecificMetrics}
+                                                                showExactMatchAccuracy={isMulticlassEvaluation && showExactMatchMetric}
+                                                            />
                                                         </div>
                                                     )}
 
@@ -1505,15 +1116,6 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
             </section>
         </div>
     );
-}
-
-function groupBy<T>(arr: T[], key: (t: T) => string) {
-    return arr.reduce<Record<string, T[]>>((acc, item) => {
-        const k = key(item);
-        // @ts-ignore
-        (acc[k] ||= []).push(item);
-        return acc;
-    }, {});
 }
 
 function flattenPromptSummaries(summaries: ModelSummaryMap): ChartItem[] {

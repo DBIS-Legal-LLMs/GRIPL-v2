@@ -1,6 +1,7 @@
 "use server";
 
 import {ClassificationScope, PromptVersion, Variable} from "@/models/dto/PromptVersion";
+import { authenticatedServerFetch } from "@/lib/authenticated-server-fetch";
 
 interface CreatePromptVersionRequest {
     template: string;
@@ -18,7 +19,7 @@ interface CreatePromptVersionRequest {
  * @throws {Error} An error if the backend request fails or the response is not ok.
  */
 export default async function createPromptVersion(promptId: number, request: CreatePromptVersionRequest): Promise<PromptVersion> {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/${promptId}/versions`,
+    const response = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/${promptId}/versions`,
         {
             method: "POST",
             headers: {

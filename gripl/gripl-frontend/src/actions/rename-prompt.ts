@@ -1,5 +1,7 @@
 "use server";
 
+import { authenticatedServerFetch } from "@/lib/authenticated-server-fetch";
+
 /**
  * Renames the prompt with the given ID to the new name provided.
  * 
@@ -8,7 +10,7 @@
  * @throws {Error} If the backend request fails or returns a non-success status.
  */
 export default async function renamePrompt(promptId: number, newName: string): Promise<void> {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/${promptId}`, 
+    const response = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/${promptId}`, 
         {
             method: "PATCH",
             headers: {

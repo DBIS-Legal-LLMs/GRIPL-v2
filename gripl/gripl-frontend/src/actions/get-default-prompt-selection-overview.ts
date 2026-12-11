@@ -1,6 +1,7 @@
 "use server";
 
 import type { DefaultPromptSelectionOverview } from "@/models/dto/DefaultPromptSelectionOverview";
+import { authenticatedServerFetch } from "@/lib/authenticated-server-fetch";
 
 /**
  * Fetches the compact data required to render the default prompt selector.
@@ -14,7 +15,7 @@ import type { DefaultPromptSelectionOverview } from "@/models/dto/DefaultPromptS
  * @throws {Error} If the backend request fails or returns a non-success status.
  */
 export default async function getDefaultPromptSelectionOverview(): Promise<DefaultPromptSelectionOverview> {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/default-selection`,
+    const response = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/default-selection`,
         {
             method: "GET",
             cache: "no-store"

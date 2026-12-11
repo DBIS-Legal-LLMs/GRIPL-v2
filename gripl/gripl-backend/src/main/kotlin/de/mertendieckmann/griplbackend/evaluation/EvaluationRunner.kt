@@ -1,5 +1,5 @@
 package de.mertendieckmann.griplbackend.evaluation
-
+import de.mertendieckmann.griplbackend.model.evaluation.ClassificationSets
 import de.mertendieckmann.griplbackend.application.BpmnExtractor
 import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.evaluation.metrics.MetricsAccumulator
@@ -11,10 +11,14 @@ import de.mertendieckmann.griplbackend.model.evaluation.EvaluationOutcome
 import de.mertendieckmann.griplbackend.model.evaluation.RagMetrics
 import de.mertendieckmann.griplbackend.repository.EvaluationDataRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
+import de.mertendieckmann.griplbackend.application.failure.logFailure
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import org.springframework.stereotype.Component
 import java.util.concurrent.atomic.AtomicInteger
+import de.mertendieckmann.griplbackend.model.analysis.GdprProcessingClass
+import de.mertendieckmann.griplbackend.model.evaluation.ClassMetrics
 
 @Component
 class EvaluationRunner(
@@ -28,29 +32,46 @@ class EvaluationRunner(
     private val bpmnExtractor = BpmnExtractor()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun run(request: EvaluationRequest): Flow<EvaluationReport> {
+    /**
+     * With [resume], the test cases it lists as completed are skipped and their metrics are fed
+     * into the summary first, so the summary still covers every test case.
+     */
+    fun run(request: EvaluationRequest, ownerUserId: String, resume: ResumeState? = null): Flow<EvaluationReport> {
         val metricsAccumulator = MetricsAccumulator()
-        val startedCounter = AtomicInteger(0)
 
-        val classificationScope = resolveClassificationScope(request)
-        val activitiesOnly = classificationScope == ClassificationScope.ACTIVITIES_ONLY
+        val activitiesOnly = resolveClassificationScope(request) == ClassificationScope.ACTIVITIES_ONLY
         val isBaseline = resolveIsBaseline(request)
 
-        val entriesFlow = (if (request.evaluationDataIds.isNotEmpty()) {
-            evaluationDataRepository.getEvaluationDataByIds(request.evaluationDataIds)
+        val allEntries = (if (request.evaluationDataIds.isNotEmpty()) {
+            evaluationDataRepository.getEvaluationDataByIdsForOwner(request.evaluationDataIds, ownerUserId)
         } else {
-            evaluationDataRepository.getEvaluationDataByDatasetIdsOrAll(request.datasets)
-        }).sortedBy { it.id }.asFlow()
+            evaluationDataRepository.getEvaluationDataByDatasetIdsOrAllForOwner(request.datasets, ownerUserId)
+        }).sortedBy { it.id }
+        val completedIds = resume?.completedTestCaseIds.orEmpty()
+        val entries = allEntries.filter { it.id !in completedIds }
+        val totalCount = allEntries.size
+        val startedCounter = AtomicInteger(totalCount - entries.size)
+        val entriesFlow = flow {
+            resume?.completedMetrics?.forEach { metricsAccumulator.add(it) }
+            emitAll(entries.asFlow())
+        }
 
-        log.info { "Starting evaluation with maxConcurrent=${request.maxConcurrent}; evaluateRag=${request.evaluateRag}" }
+        log.info { "Starting evaluation with endpoint=${request.evaluationEndpoint}; maxConcurrent=${request.maxConcurrent}; evaluateRag=${request.evaluateRag}" }
+
+        // Labels without classes (binary / legacy labels) yield no expected classes in a multiclass evaluation
+        if (request.evaluationEndpoint.contains("multiclass", ignoreCase = true)) {
+            entries.filter { it.unclassifiedLabelCount > 0 }.forEach { entry ->
+                log.warn { "Test case ${entry.id} (${entry.name}) has ${entry.unclassifiedLabelCount} label(s) without class; multiclass metrics will be distorted" }
+            }
+        }
 
         return entriesFlow
             .flatMapMerge(concurrency = request.maxConcurrent.coerceAtLeast(1)) { entry ->
                 flow {
                     val currentNumber = startedCounter.incrementAndGet()
-                    emit(buildStepInfo(entry, currentNumber, entriesFlow.count()))
+                    emit(buildStepInfo(entry, currentNumber, totalCount))
 
-                    when (val outcome = evaluateSingleEntry(entry, request, activitiesOnly, isBaseline)) {
+                    when (val outcome = evaluateSingleEntry(entry, request, activitiesOnly, isBaseline, ownerUserId)) {
                         is EvaluationOutcome.Error -> {
                             metricsAccumulator.addError()
                             emit(outcome.errorReport)
@@ -63,8 +84,9 @@ class EvaluationRunner(
                     }
                 }
             }
-            .onCompletion {
-                emit(metricsAccumulator.toSummary())
+            .onCompletion { cause ->
+                // A cancelled or failed run has no complete summary.
+                if (cause == null) emit(metricsAccumulator.toSummary())
             }
     }
 
@@ -72,160 +94,356 @@ class EvaluationRunner(
         entry: EvaluationData,
         evaluationRequest: EvaluationRequest,
         activitiesOnly: Boolean,
-        isBaseline: Boolean
+        isBaseline: Boolean,
+        ownerUserId: String
     ): EvaluationOutcome = try {
         evaluateEntryOrFailFast(entry, evaluationRequest, activitiesOnly, isBaseline)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
+        val failure = log.logFailure(
+            "Evaluating test case",
+            e,
+            mapOf(
+                "userId" to ownerUserId,
+                "testCaseId" to entry.id,
+                "datasetId" to entry.datasetId,
+                "endpoint" to evaluationRequest.evaluationEndpoint,
+                "model" to evaluationRequest.llmProps?.modelName
+            )
+        )
         EvaluationOutcome.Error(
             EvaluationReportError(
                 testCaseId = entry.id,
                 datasetId = entry.datasetId,
                 testCaseName = entry.name ?: "Test Case ${entry.id}",
-                errorMessage = e.message ?: "Unbekannter Fehler aufgetreten"
+                errorMessage = failure.message,
+                code = failure.code
             )
         )
     }
 
-    private suspend fun evaluateEntryOrFailFast(
-        entry: EvaluationData,
-        evaluationRequest: EvaluationRequest,
-        activitiesOnly: Boolean,
-        isBaseline: Boolean
-    ): EvaluationOutcome {
-        val actualResult = evaluator.evaluate(entry.bpmnXml, evaluationRequest)
+    private fun resolveClassificationScope(request: EvaluationRequest): ClassificationScope =
+        request.promptConfiguration?.let { configuration ->
+            configuration.promptVersionOverride?.classificationScope
+                ?: configuration.promptVersionId
+                    ?.let { promptManagementService.getPromptVersionById(it).classificationScope }
+                ?: throw IllegalArgumentException(
+                    "A promptVersionId or promptVersionOverride is required when prompt configuration is present"
+                )
+        } ?: if (request.activitiesOnly) {
+            ClassificationScope.ACTIVITIES_ONLY
+        } else {
+            ClassificationScope.ALL_BPMN_ELEMENTS
+        }
 
-        if (evaluationRequest.evaluateRag && actualResult.analysisResponse.ragPromptContext == null && !isBaseline) {
+    private fun resolveIsBaseline(request: EvaluationRequest): Boolean =
+        request.promptConfiguration?.let { configuration ->
+            if (configuration.promptVersionOverride != null) {
+                false
+            } else {
+                configuration.promptVersionId
+                    ?.let { promptManagementService.getPromptVersionById(it).promptId == 0L }
+                    ?: false
+            }
+        } ?: false
+
+private suspend fun evaluateEntryOrFailFast(
+    entry: EvaluationData,
+    evaluationRequest: EvaluationRequest,
+    activitiesOnly: Boolean,
+    isBaseline: Boolean
+): EvaluationOutcome {
+
+    val expectedValues = entry.expectedValues
+    val actualResult = evaluator.evaluate(entry.bpmnXml, evaluationRequest)
+    val actualValues = actualResult.expectedValues
+
+        if (evaluationRequest.evaluateRag &&
+            actualResult.analysisResponse.ragPromptContext == null &&
+            !isBaseline) {
             return EvaluationOutcome.Error(
                 EvaluationReportError(
                     testCaseId = entry.id,
                     datasetId = entry.datasetId,
                     testCaseName = entry.name ?: "Test Case ${entry.id}",
-                    errorMessage = "RAG evaluation (evaluateRag=true) was requested, " +
-                            "but the selected analysis did not return RAG context."
+                    errorMessage = 
+                        "RAG evaluation (evaluateRag=true) was requested, but endpoint " +
+                            "'${evaluationRequest.evaluationEndpoint}' returned no RAG context — the endpoint " +
+                            "does not support RAG (e.g. baseline) or useRag is false. " +
+                            "Disable 'Evaluate RAG Quality' or use a RAG-capable endpoint with useRag=true.",
+                    code = "RAG_NOT_SUPPORTED"
                 )
             )
         }
 
-        val bpmnModel = parseBpmn(entry.bpmnXml)
-        val bpmnElements = bpmnExtractor.extractBpmnElements(bpmnModel)
+    val bpmnModel = parseBpmn(entry.bpmnXml)
+    val bpmnElements = bpmnExtractor.extractBpmnElements(bpmnModel)
 
-        // With activitiesOnly, scoring is restricted to activities
-        val scopeIds: Set<String>? = if (activitiesOnly) {
-            classifiableElementIds(bpmnModel, activitiesOnly = true)
-        } else null
-        val expectedActivityIds = entry.expectedValues.map { it.value }
-            .filter { scopeIds == null || it in scopeIds }
-        val actualActivityIds = actualResult.expectedValues.map { it.value }
-            .filter { scopeIds == null || it in scopeIds }
+    // With activitiesOnly, scoring is restricted to activities
+    val scopeIds: Set<String>? =
+        if (activitiesOnly) {
+            classifiableElementIds(
+                bpmnModel,
+                activitiesOnly = true
+            )
+        } else {
+            null
+        }
 
-        // Display-name fallbacks for unnamed elements: names the analysis resolved take
-        // precedence, then names derived from labeled flows (unnamed gateways/events) —
-        // the same derivation the analyzer uses, so both report columns render alike.
-        val labelOverrides = bpmnElements
-            .mapNotNull { el -> el.derivedNameFromFlows()?.let { el.id to it } }
-            .toMap() + actualResult.analysisResponse.criticalElements
-            .mapNotNull { ce -> ce.name?.let { ce.id to it } }
+    val expectedActivityIds = expectedValues
+        .map { it.value }
+        .filter { scopeIds == null || it in scopeIds }
+
+    val actualActivityIds = actualValues
+        .map { it.value }
+        .filter { scopeIds == null || it in scopeIds }
+
+    // Display-name fallbacks for unnamed elements
+    val labelOverrides = bpmnElements
+        .mapNotNull { element ->
+            element.derivedNameFromFlows()?.let {
+                element.id to it
+            }
+        }
+        .toMap() +
+        actualResult.analysisResponse.criticalElements
+            .mapNotNull { element ->
+                element.name?.let {
+                    element.id to it
+                }
+            }
             .toMap()
 
-        val classification = computeClassificationSets(expectedActivityIds, actualActivityIds)
-        val trueNegativesCount = computeTrueNegativesCount(
-            bpmnModel = bpmnModel,
-            truePositivesCount = classification.truePositiveIds.size,
-            falsePositivesCount = classification.falsePositiveIds.size,
-            falseNegativesCount = classification.falseNegativeIds.size,
-            activitiesOnly = activitiesOnly
+    val isMultiLabelEvaluation =
+        evaluationRequest.evaluationEndpoint.contains(
+            "multiclass",
+            ignoreCase = true
         )
-        val perElementType = computePerElementTypeCounts(bpmnModel, classification, activitiesOnly)
 
-        if (evaluationRequest.evaluateRag && actualResult.analysisResponse.ragContext.isNullOrEmpty() && !isBaseline) {
-            log.warn { "RAG context missing or empty -> proceeding with evaluation but metrics might be affected for ${entry.id}" }
+    val expectedComparisonValues =
+        if (isMultiLabelEvaluation) {
+            expectedValues
+                .filter { scopeIds == null || it.value in scopeIds }
+                .flatMap { expected ->
+                    expected.classification.map { classification ->
+                        "${expected.value}:$classification"
+                    }
+                }
+        } else {
+            expectedActivityIds
         }
 
-        val ragMetrics: RagMetrics? =
-            if (evaluationRequest.evaluateRag && actualActivityIds.isNotEmpty() && !isBaseline) {
-                ragasEvaluationService.scoreTestCase(actualResult.analysisResponse, bpmnElements, scopeIds)
-            } else {
-                if (evaluationRequest.evaluateRag && actualActivityIds.isEmpty() && !isBaseline) {
-                    log.info { "Skipping RAGAS evaluation for ${entry.id}: LLM returned no critical elements, nothing to score faithfulness against" }
+    val actualComparisonValues =
+        if (isMultiLabelEvaluation) {
+            actualValues
+                .filter { scopeIds == null || it.value in scopeIds }
+                .flatMap { actual ->
+                    actual.classification.map { classification ->
+                        "${actual.value}:$classification"
+                    }
                 }
-                null
+        } else {
+            actualActivityIds
+        }
+
+    val classification: ClassificationSets<String> =
+        computeClassificationSets(
+            expectedComparisonValues,
+            actualComparisonValues
+        )
+    val classificationIds: ClassificationSets<String> = ClassificationSets(
+        truePositiveIds = classification.truePositiveIds
+            .map { if (isMultiLabelEvaluation) it.substringBefore(":") else it }
+            .distinct(),
+        falsePositiveIds = classification.falsePositiveIds
+            .map { if (isMultiLabelEvaluation) it.substringBefore(":") else it }
+            .distinct(),
+        falseNegativeIds = classification.falseNegativeIds
+            .map { if (isMultiLabelEvaluation) it.substringBefore(":") else it }
+            .distinct()
+    )
+
+    val perElementType = computePerElementTypeCounts(
+        bpmnModel,
+        classificationIds,
+        activitiesOnly
+    )
+
+    if (
+        evaluationRequest.evaluateRag &&
+        actualResult.analysisResponse.ragContext.isNullOrEmpty()
+        && !isBaseline
+    ) {
+        log.warn {
+            "RAG context missing or empty -> proceeding with evaluation " +
+                "but metrics might be affected for ${entry.id}"
+        }
+    }
+
+    val warnings = actualResult.analysisResponse.warnings.toMutableList()
+
+    val ragMetrics: RagMetrics? =
+        if (
+            evaluationRequest.evaluateRag &&
+            actualActivityIds.isNotEmpty()
+            && !isBaseline
+        ) {
+            val score = ragasEvaluationService.scoreTestCase(
+                actualResult.analysisResponse,
+                bpmnElements,
+                scopeIds
+            )
+            score.warning?.let { warnings.add(it) }
+            score.metrics
+        } else {
+            if (
+                evaluationRequest.evaluateRag &&
+                actualActivityIds.isEmpty()
+                && !isBaseline
+            ) {
+                log.info {
+                    "Skipping RAGAS evaluation for ${entry.id}: " +
+                        "LLM returned no critical elements, nothing to score faithfulness against"
+                }
             }
 
-        val metrics = EvaluationMetrics(
-            truePositives = classification.truePositiveIds.size,
-            falsePositives = classification.falsePositiveIds.size,
-            falseNegatives = classification.falseNegativeIds.size,
-            trueNegatives = trueNegativesCount,
-            isSuccessful = actualActivityIds.toSet() == expectedActivityIds.toSet(),
-            amountOfRetries = actualResult.amountOfRetries,
-            ragMetrics = ragMetrics,
-            perElementType = perElementType
-        )
+            null
+        }
 
-        val testCaseReport = TestCaseReport(
+    val trueNegativesCount =
+        if (isMultiLabelEvaluation) {
+            0
+        } else {
+            computeTrueNegativesCount(
+                bpmnModel = bpmnModel,
+                truePositivesCount = classification.truePositiveIds.size,
+                falsePositivesCount = classification.falsePositiveIds.size,
+                falseNegativesCount = classification.falseNegativeIds.size,
+                activitiesOnly = activitiesOnly
+            )
+        }
+
+    val perClassMetrics =
+        if (isMultiLabelEvaluation) {
+            GdprProcessingClass.entries.associateWith { gdprClass ->
+                val expectedIdsForClass =
+                    expectedValues
+                        .filter {
+                            scopeIds == null || it.value in scopeIds
+                        }
+                        .filter {
+                            gdprClass in it.classification
+                        }
+                        .map { it.value }
+
+                val actualIdsForClass =
+                    actualValues
+                        .filter {
+                            scopeIds == null || it.value in scopeIds
+                        }
+                        .filter {
+                            gdprClass in it.classification
+                        }
+                        .map { it.value }
+
+                val classClassification =
+                    computeClassificationSets(
+                        expectedIdsForClass,
+                        actualIdsForClass
+                    )
+
+                val classTrueNegatives =
+                    computeTrueNegativesCount(
+                        bpmnModel = bpmnModel,
+                        truePositivesCount =
+                            classClassification.truePositiveIds.size,
+                        falsePositivesCount =
+                            classClassification.falsePositiveIds.size,
+                        falseNegativesCount =
+                            classClassification.falseNegativeIds.size,
+                        activitiesOnly =
+                            activitiesOnly
+                    )
+
+                ClassMetrics(
+                    truePositives =
+                        classClassification.truePositiveIds.size,
+                    falsePositives =
+                        classClassification.falsePositiveIds.size,
+                    falseNegatives =
+                        classClassification.falseNegativeIds.size,
+                    trueNegatives = classTrueNegatives
+                )
+            }
+        } else {
+            emptyMap()
+        }
+
+    val amountOfRetries =
+        actualResult.analysisResponse.amountOfRetries ?: 0
+
+    val metrics = EvaluationMetrics(
+        truePositives = classification.truePositiveIds.size,
+        falsePositives = classification.falsePositiveIds.size,
+        falseNegatives = classification.falseNegativeIds.size,
+        trueNegatives = trueNegativesCount,
+        isSuccessful =
+            actualComparisonValues.toSet() ==
+                expectedComparisonValues.toSet(),
+        amountOfRetries = amountOfRetries,
+        ragMetrics = ragMetrics,
+        perElementType = perElementType, 
+        perClassMetrics = perClassMetrics
+    )
+
+    val expectedDisplayIds =
+        if (isMultiLabelEvaluation) {
+            expectedValues
+                .filter { scopeIds == null || it.value in scopeIds }
+                .filter { it.classification.isNotEmpty() }
+                .map { it.value }
+                .distinct()
+        } else {
+            expectedActivityIds
+        }
+
+    val testCaseReport = TestCaseReport(
+        testCaseId = entry.id,
+        testCaseName = entry.name,
+        datasetId = entry.datasetId,
+        imageSrc = buildPreviewUrl(
             testCaseId = entry.id,
-            testCaseName = entry.name,
-            datasetId = entry.datasetId,
-            imageSrc = buildPreviewUrl(
-                testCaseId = entry.id,
-                correctActivityIds = classification.truePositiveIds,
-                falsePositiveIds = classification.falsePositiveIds,
-                falseNegativeIds = classification.falseNegativeIds
-            ),
-            correctActivityIds = classification.truePositiveIds,
-            falsePositiveIds = classification.falsePositiveIds,
-            falseNegativeIds = classification.falseNegativeIds,
-            expectedNamesWithIds = getNamesWithIds(bpmnModel, expectedActivityIds, labelOverrides),
-            actualNamesWithIds = getNamesWithIds(bpmnModel, actualActivityIds, labelOverrides),
-            isSuccessful = metrics.isSuccessful,
-            result = actualResult.expectedValues,
-            amountOfRetries = actualResult.amountOfRetries,
-            perElementType = perElementType,
-            ragMetrics = ragMetrics,
-            // Expose the exact context bag sent to Ragas so the frontend can
-            // display it next to each test case for manual audit.
-            ragPromptContext = actualResult.analysisResponse.ragPromptContext
-        )
+            correctActivityIds = classificationIds.truePositiveIds,
+            falsePositiveIds = classificationIds.falsePositiveIds,
+            falseNegativeIds = classificationIds.falseNegativeIds
+        ),
+        correctActivityIds = classificationIds.truePositiveIds,
+        falsePositiveIds = classificationIds.falsePositiveIds,
+        falseNegativeIds = classificationIds.falseNegativeIds,
+        expectedNamesWithIds = getNamesWithIds(
+            bpmnModel,
+            expectedDisplayIds,
+            labelOverrides
+        ),
+        actualNamesWithIds = getNamesWithIds(
+            bpmnModel,
+            actualActivityIds,
+            labelOverrides
+        ),
+        isSuccessful = metrics.isSuccessful,
+        result = actualValues,
+        amountOfRetries = amountOfRetries,
+        ragMetrics = ragMetrics,
+        ragPromptContext = actualResult.analysisResponse.ragPromptContext,
+        perElementType = perElementType,
+        warnings = warnings,
+        metrics = metrics
+    )
 
-        return EvaluationOutcome.Success(testCaseReport, metrics)
-    }
-
-    /**
-     * Resolves the classification scope of the specified prompt in the evaluation request.
-     *
-     * Unsaved prompt content (promptVersionOverride) takes precedence over a persisted prompt version.
-     */
-    fun resolveClassificationScope(request: EvaluationRequest): ClassificationScope {
-        val promptVersionOverride = request.promptConfiguration.promptVersionOverride
-
-        if (promptVersionOverride != null) {
-            return promptVersionOverride.classificationScope
-        }
-
-        val promptVersionId = request.promptConfiguration.promptVersionId
-            ?: throw IllegalArgumentException("A promptVersionId is required when no prompt version override is provided.")
-
-        return promptManagementService
-            .getPromptVersionById(promptVersionId)
-            .classificationScope
-    }
-
-    /**
-     * Determines whether the specified prompt is the baseline prompt.
-     *
-     * Unsaved prompt overrides are never baseline prompts because the baseline 
-     * behavior should remain immutable.
-     */
-    fun resolveIsBaseline(request: EvaluationRequest): Boolean {
-        if (request.promptConfiguration.promptVersionOverride != null) {
-            return false
-        }
-
-        val promptVersionId = request.promptConfiguration.promptVersionId
-            ?: throw IllegalArgumentException("A promptVersionId is required when no prompt version override is provided.")
-
-        return promptManagementService
-            .getPromptVersionById(promptVersionId)
-            .promptId == 0L
-    }
+    return EvaluationOutcome.Success(
+        testCaseReport,
+        metrics
+    )
+}
 }

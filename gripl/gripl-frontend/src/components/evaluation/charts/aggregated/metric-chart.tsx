@@ -15,9 +15,9 @@ const Chart = dynamic(() => import("react-apexcharts"), { ssr: false })
 interface MetricChartProps {
     title: string
     description: string
-    metricKey: "avgPrecision" | "avgRecall" | "avgF1Score" | "avgAccuracy" | "avgAmountOfRetries" | "avgContextUtilization" | "avgFaithfulness"
-    stdKey: "stdPrecision" | "stdRecall" | "stdF1Score" | "stdAccuracy" | "stdAmountOfRetries" | "stdContextUtilization" | "stdFaithfulness"
-    items: AggregatedChartItem[];
+    metricKey: "avgPrecision" | "avgRecall" | "avgF1Score" | "avgAccuracy" | "avgExactMatchAccuracy" | "avgAmountOfRetries" | "avgContextUtilization" | "avgFaithfulness"
+    stdKey: "stdPrecision" | "stdRecall" | "stdF1Score" | "stdAccuracy" | "stdExactMatchAccuracy" | "stdAmountOfRetries" | "stdContextUtilization" | "stdFaithfulness"
+    items: AggregatedChartItem[]
     xAxisMaxOffset?: number
 }
 
@@ -50,6 +50,9 @@ export default function MetricChart({ title, description, metricKey, stdKey, ite
     )
 
     const chartId = `metric-chart-${metricKey}`
+    const foregroundColor = "hsl(var(--foreground))"
+    const mutedForegroundColor = "hsl(var(--muted-foreground))"
+    const borderColor = "hsl(var(--border))"
 
     const maxValue = Math.max(0, ...items.map((item) => (item.metrics[metricKey] ?? 0) + (item.metrics[stdKey] ?? 0)))
     const xAxisMax = maxValue + (xAxisMaxOffset || 0.2)
@@ -91,7 +94,7 @@ export default function MetricChart({ title, description, metricKey, stdKey, ite
             },
             offsetY: 0,
             offsetX: 40,
-            style: { fontSize: "11px", colors: ["#000000"] },
+            style: { fontSize: "11px", colors: [foregroundColor] },
             background: { enabled: false },
         },
         xaxis: {
@@ -100,21 +103,21 @@ export default function MetricChart({ title, description, metricKey, stdKey, ite
             min: 0,
             title: {
                 text: `${title} (mean ± SD)`,
-                style: { fontSize: "10px", fontWeight: 400 },
+                style: { fontSize: "10px", fontWeight: 400, color: mutedForegroundColor },
             },
-            labels: { style: { fontSize: "10px" } },
-            axisBorder: { show: true, color: "#000000" },
+            labels: { style: { fontSize: "10px", colors: mutedForegroundColor } },
+            axisBorder: { show: true, color: borderColor },
             axisTicks: { show: true },
         },
         yaxis: {
             labels: {
-                style: { fontSize: "10px" },
+                style: { fontSize: "10px", colors: mutedForegroundColor },
                 maxWidth: 300
             },
-            axisBorder: { show: true, color: "#000000" },
+            axisBorder: { show: true, color: borderColor },
         },
         grid: {
-            borderColor: "#e0e0e0",
+            borderColor,
             strokeDashArray: 4,
             xaxis: { lines: { show: true } },
             yaxis: { lines: { show: false } },

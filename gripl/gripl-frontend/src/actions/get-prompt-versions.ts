@@ -1,6 +1,7 @@
 "use server";
 
 import { PromptVersion } from "@/models/dto/PromptVersion";
+import { authenticatedServerFetch } from "@/lib/authenticated-server-fetch";
 
 /**
  * Fetches the versions of a given prompt from the backend API.
@@ -10,7 +11,7 @@ import { PromptVersion } from "@/models/dto/PromptVersion";
  * @throws An error if the fetch request fails or the response is not OK.
  */
 export default async function getPromptVersions(promptId: number): Promise<PromptVersion[]> {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/${promptId}/versions`,
+    const response = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/${promptId}/versions`,
         {
             method: "GET",
             headers: { "Content-Type": "application/json" },

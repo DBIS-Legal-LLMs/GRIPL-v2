@@ -1,6 +1,7 @@
 "use server";
 
 import { Prompt } from "@/models/dto/Prompt";
+import { authenticatedServerFetch } from "@/lib/authenticated-server-fetch";
 
 /**
  * Fetches all of the prompts from the backend API.
@@ -9,7 +10,7 @@ import { Prompt } from "@/models/dto/Prompt";
  */
 export default async function getPrompts(): Promise<Prompt[] | null> {
     try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts`,
+        const response = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts`,
             {
                 method: "GET",
                 headers: { "Content-Type": "application/json" },

@@ -6,16 +6,16 @@ import de.mertendieckmann.griplbackend.model.evaluation.ClassificationSets
 import de.mertendieckmann.griplbackend.model.evaluation.ElementTypeCounts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.camunda.bpm.model.bpmn.Bpmn
-import org.camunda.bpm.model.bpmn.BpmnModelInstance
-import org.camunda.bpm.model.bpmn.instance.Activity
-import org.camunda.bpm.model.bpmn.instance.BaseElement
-import org.camunda.bpm.model.bpmn.instance.DataObjectReference
-import org.camunda.bpm.model.bpmn.instance.DataStoreReference
-import org.camunda.bpm.model.bpmn.instance.Event
-import org.camunda.bpm.model.bpmn.instance.FlowElement
-import org.camunda.bpm.model.bpmn.instance.FlowNode
-import org.camunda.bpm.model.bpmn.instance.Gateway
+import io.camunda.zeebe.model.bpmn.Bpmn
+import io.camunda.zeebe.model.bpmn.BpmnModelInstance
+import io.camunda.zeebe.model.bpmn.instance.Activity
+import io.camunda.zeebe.model.bpmn.instance.BaseElement
+import io.camunda.zeebe.model.bpmn.instance.DataObjectReference
+import io.camunda.zeebe.model.bpmn.instance.DataStoreReference
+import io.camunda.zeebe.model.bpmn.instance.Event
+import io.camunda.zeebe.model.bpmn.instance.FlowElement
+import io.camunda.zeebe.model.bpmn.instance.FlowNode
+import io.camunda.zeebe.model.bpmn.instance.Gateway
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import kotlin.math.floor
@@ -23,18 +23,23 @@ import kotlin.math.floor
 suspend fun parseBpmn(xml: String): BpmnModelInstance =
     withContext(Dispatchers.Default) { Bpmn.readModelFromStream(xml.byteInputStream()) }
 
-fun computeClassificationSets(
-    expectedIds: List<String>,
-    actualIds: List<String>
-): ClassificationSets {
-    val expected = expectedIds.toSet()
-    val actual = actualIds.toSet()
-    val truePositiveIds = expected.intersect(actual).toList()
-    val falsePositiveIds = (actual - expected).toList()
-    val falseNegativeIds = (expected - actual).toList()
-    return ClassificationSets(truePositiveIds, falsePositiveIds, falseNegativeIds)
-}
+fun <T> computeClassificationSets(
+    expectedValues: List<T>,
+    actualValues: List<T>
+): ClassificationSets<T> {
+    val expected = expectedValues.toSet()
+    val actual = actualValues.toSet()
 
+    val truePositiveValues = expected.intersect(actual).toList()
+    val falsePositiveValues = (actual - expected).toList()
+    val falseNegativeValues = (expected - actual).toList()
+
+    return ClassificationSets(
+        truePositiveIds = truePositiveValues,
+        falsePositiveIds = falsePositiveValues,
+        falseNegativeIds = falseNegativeValues
+    )
+}
 fun computeTrueNegativesCount(
     bpmnModel: BpmnModelInstance,
     truePositivesCount: Int,
@@ -93,7 +98,7 @@ private fun categorize(element: BaseElement): ElementCategory = when (element) {
  */
 fun computePerElementTypeCounts(
     bpmnModel: BpmnModelInstance,
-    classification: ClassificationSets,
+    classification: ClassificationSets<String>,
     activitiesOnly: Boolean = false
 ): Map<String, ElementTypeCounts> {
     val categoryById = classifiableElements(bpmnModel, activitiesOnly).associate { it.id to categorize(it) }

@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import fetchAnalysisEndpoints from "@/actions/analysis-endpoints";
 import { Dataset } from "@/models/dto/Dataset";
 import { EvaluationPromptConfiguration, ModelRunConfig, MultiEvaluationRequest } from "@/models/dto/MultiEvaluationRequest";
-import { EndpointChoice, ModelRowState } from "@/models/evaluation/Config";
+import { AnalysisEndpoint, EndpointChoice, ModelRowState } from "@/models/evaluation/Config";
 import { cryptoRandomId, normalize } from "@/lib/evaluation-config-utils";
+import { useAnalysisEndpoint } from "@/components/providers/analysis-endpoint-provider";
 
 export function newModelRow(index: number): ModelRowState {
     return {
@@ -27,12 +27,16 @@ export function useEvaluationConfig(
     datasets: Dataset[],
     onMultiConfigChanged: (config: MultiEvaluationRequest) => void
 ) {
-    const [availableEvaluationEndpoints, setAvailableEvaluationEndpoints] = useState<AnalysisEndpoint[]>([]);
+    const { backendEndpoint, availableEndpoints } = useAnalysisEndpoint();
+    const preferredDefaultEndpoint = backendEndpoint;
+
+    const availableEvaluationEndpoints: AnalysisEndpoint[] = availableEndpoints;
 
     const [defaultEndpointChoice, setDefaultEndpointChoice] = useState<EndpointChoice>("preset");
     const [defaultPresetEndpoint, setDefaultPresetEndpoint] = useState<string>("");
     const [defaultCustomEndpoint, setDefaultCustomEndpoint] = useState<string>("");
     const [seed, setSeed] = useState<number | null>(null);
+    const [experimentName, setExperimentName] = useState<string>("");
 
     const [maxConcurrent, setMaxConcurrent] = useState<number>(4);
     const [repetitions, setRepetitions] = useState<number>(1);
@@ -44,6 +48,7 @@ export function useEvaluationConfig(
     const [useRag, setUseRag] = useState<boolean>(false);
     const [ragMode, setRagMode] = useState<string>("hybrid");
     const [evaluateRag, setEvaluateRag] = useState<boolean>(true);
+    const [activitiesOnly, setActivitiesOnly] = useState<boolean>(false);
 
     const [promptConfigurations, setPromptConfigurations] = useState<Array<EvaluationPromptConfiguration | null>>([null, null]);
     const configuredPrompts = promptConfigurations.filter((prompt): prompt is EvaluationPromptConfiguration => prompt !== null);
@@ -72,13 +77,19 @@ export function useEvaluationConfig(
     }
 
     useEffect(() => {
-        fetchAnalysisEndpoints().then((eps) => {
-            setAvailableEvaluationEndpoints(eps);
-            if (eps.length > 0 && !defaultPresetEndpoint) {
-                setDefaultPresetEndpoint(eps[0].endpoint);
-            }
-        });
-    }, []);
+        if (defaultEndpointChoice !== "preset") {
+            return;
+        }
+
+        if (availableEvaluationEndpoints.length === 0) {
+            return;
+        }
+
+        const preferredEndpoint = availableEvaluationEndpoints.find((ep) => ep.endpoint === preferredDefaultEndpoint);
+        const nextEndpoint = preferredEndpoint?.endpoint || availableEvaluationEndpoints[0].endpoint;
+
+        setDefaultPresetEndpoint((current) => current === nextEndpoint ? current : nextEndpoint);
+    }, [availableEvaluationEndpoints, preferredDefaultEndpoint, defaultEndpointChoice]);
 
     const effectiveDefaultEndpoint = useMemo(() => {
         if (defaultEndpointChoice === "custom") return defaultCustomEndpoint.trim();
@@ -86,10 +97,19 @@ export function useEvaluationConfig(
         return "";
     }, [defaultEndpointChoice, defaultPresetEndpoint, defaultCustomEndpoint]);
 
+    const isPromptEngineeringEndpoint = effectiveDefaultEndpoint === "/gdpr/analysis/prompt-engineering";
+
     useEffect(() => {
         const dtoModels: ModelRunConfig[] = models.map((model) => {
+            const evaluationEndpoint = model.endpointChoice === "default"
+                ? null
+                : model.endpointChoice === "preset"
+                    ? model.selectedPresetEndpoint || null
+                    : model.customEndpoint.trim() || null;
+
             return {
                 label: model.label.trim() || "Model",
+                evaluationEndpoint,
                 llmProps: {
                     baseUrl: normalize(model.baseUrl),
                     modelName: normalize(model.modelName),
@@ -111,11 +131,16 @@ export function useEvaluationConfig(
             useRag,
             ragMode,
             evaluateRag: useRag && evaluateRag,
-            promptConfigurations: createUniquePromptLabels(configuredPrompts),
+            defaultEvaluationEndpoint: effectiveDefaultEndpoint,
+            promptConfigurations: isPromptEngineeringEndpoint
+                ? createUniquePromptLabels(configuredPrompts)
+                : [],
+            activitiesOnly,
+            name: experimentName.trim() || undefined,
         };
 
         onMultiConfigChanged(multi);
-    }, [models, selectedDatasets, selectedTestCaseIds, effectiveDefaultEndpoint, seed, maxConcurrent, repetitions, useRag, ragMode, evaluateRag, onMultiConfigChanged, promptConfigurations]);
+    }, [models, selectedDatasets, selectedTestCaseIds, effectiveDefaultEndpoint, isPromptEngineeringEndpoint, seed, maxConcurrent, repetitions, useRag, ragMode, evaluateRag, activitiesOnly, experimentName, onMultiConfigChanged, promptConfigurations]);
 
     const setPromptConfiguration = useCallback((index: number, promptConfiguration: EvaluationPromptConfiguration | null) => {
         setPromptConfigurations((currentConfigurations) => {
@@ -166,6 +191,7 @@ export function useEvaluationConfig(
         defaultPresetEndpoint,
         defaultCustomEndpoint,
         seed,
+        experimentName,
         maxConcurrent,
         repetitions,
         models,
@@ -180,6 +206,7 @@ export function useEvaluationConfig(
         setDefaultPresetEndpoint,
         setDefaultCustomEndpoint,
         setSeed,
+        setExperimentName,
         setMaxConcurrent,
         setRepetitions,
         setSelectedDatasets,
@@ -188,6 +215,8 @@ export function useEvaluationConfig(
         setUseRag,
         setRagMode,
         setEvaluateRag,
+        activitiesOnly,
+        setActivitiesOnly,
         setPromptConfiguration,
         setPromptConfigurations,
         addModel,

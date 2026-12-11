@@ -1,8 +1,9 @@
 "use server"
 
-export default async function deleteDataset(datasetId: number) {
+import {authenticatedServerFetch} from "@/lib/authenticated-server-fetch";
 
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/dataset/${datasetId}`, {
+export default async function deleteDataset(datasetId: number) {
+    const response = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/dataset/${datasetId}`, {
         method: "DELETE",
     });
 

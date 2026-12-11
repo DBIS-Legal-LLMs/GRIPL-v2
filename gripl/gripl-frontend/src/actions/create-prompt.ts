@@ -1,6 +1,7 @@
 "use server"
 
 import { Prompt } from "@/models/dto/Prompt";
+import { authenticatedServerFetch } from "@/lib/authenticated-server-fetch";
 
 /**
  * Sends a request to the backend API to create a new prompt.
@@ -10,7 +11,7 @@ import { Prompt } from "@/models/dto/Prompt";
  * @throws An error if the fetch fails or the response is not ok.
  */
 export default async function createPrompt(promptName: string): Promise<Prompt> {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts`, {
+    const response = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json"

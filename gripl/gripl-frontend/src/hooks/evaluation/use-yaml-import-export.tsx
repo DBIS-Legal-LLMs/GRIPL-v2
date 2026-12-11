@@ -5,13 +5,14 @@ import { dump as yamlDump, load as yamlLoad } from "js-yaml";
 import { MultiEvaluationRequest, ModelRunConfig } from "@/models/dto/MultiEvaluationRequest";
 import { EvaluationPromptConfiguration } from "@/models/dto/MultiEvaluationRequest";
 import { ClassificationScope, Variable, PromptVersion } from "@/models/dto/PromptVersion";
-import {ModelRowState} from "@/models/evaluation/Config";
-import {cryptoRandomId, findPreset, normalize, pruneNulls} from "@/lib/evaluation-config-utils";
-import {useToast} from "@/components/ui/toast";
-import {toErrorMessage} from "@/lib/http-error";
+import { AnalysisEndpoint, ModelRowState } from "@/models/evaluation/Config";
+import { cryptoRandomId, findPreset, normalize, pruneNulls } from "@/lib/evaluation-config-utils";
+import { useToast } from "@/components/ui/toast";
+import { toErrorMessage } from "@/lib/http-error";
 import getPromptVersions from "@/actions/get-prompt-versions";
 import { Prompt } from "@/models/dto/Prompt";
 import { YamlPromptConfiguration } from "@/models/evaluation/YamlPromptConfiguration";
+import {safeFileName} from "@/lib/evaluation-report";
 
 export function useYamlImportExport(props: {
     availableEvaluationEndpoints: AnalysisEndpoint[];
@@ -20,15 +21,18 @@ export function useYamlImportExport(props: {
     models: ModelRowState[];
     yamlPromptConfigurations: Array<YamlPromptConfiguration | null>;
     selectedDatasets: number[];
+    experimentName: string;
     seed: number | null;
     maxConcurrent: number;
     repetitions: number;
     useRag: boolean;
     ragMode: string;
     evaluateRag: boolean;
+    activitiesOnly: boolean;
     setDefaultEndpointChoice: (v: "preset" | "custom") => void;
     setDefaultPresetEndpoint: (v: string) => void;
     setDefaultCustomEndpoint: (v: string) => void;
+    setExperimentName: (v: string) => void;
     setSeed: (v: number | null) => void;
     setMaxConcurrent: (v: number) => void;
     setRepetitions: (v: number) => void;
@@ -38,6 +42,7 @@ export function useYamlImportExport(props: {
     setUseRag: (v: boolean) => void;
     setRagMode: (v: string) => void;
     setEvaluateRag: (v: boolean) => void;
+    setActivitiesOnly: (v: boolean) => void;
     setPromptConfigurations: (v: Array<EvaluationPromptConfiguration | null>) => void;
     setYamlPromptConfigurations: (v: Array<YamlPromptConfiguration | null>) => void;
 }) {
@@ -48,15 +53,18 @@ export function useYamlImportExport(props: {
         models,
         yamlPromptConfigurations,
         selectedDatasets,
+        experimentName,
         seed,
         maxConcurrent,
         repetitions,
         useRag,
         ragMode,
         evaluateRag,
+        activitiesOnly,
         setDefaultEndpointChoice,
         setDefaultPresetEndpoint,
         setDefaultCustomEndpoint,
+        setExperimentName,
         setSeed,
         setMaxConcurrent,
         setRepetitions,
@@ -66,6 +74,7 @@ export function useYamlImportExport(props: {
         setUseRag,
         setRagMode,
         setEvaluateRag,
+        setActivitiesOnly,
         setPromptConfigurations,
         setYamlPromptConfigurations,
     } = props;
@@ -99,7 +108,14 @@ export function useYamlImportExport(props: {
     }
 
     function normalizeAnalysisEndpoint(endpoint: string): string {
-        return endpoint.replace(/\/(?:prompt-engineering|baseline)$/, "");
+        if (
+            endpoint === "/gdpr/analysis" ||
+            endpoint === "/gdpr/analysis/baseline" ||
+            endpoint === "/gdpr/analysis/prompt-engineering"
+        ) {
+            return "/gdpr/prompt-engineering";
+        }
+        return endpoint;
     }
 
     function promptVersionMatches(imported: any, stored: PromptVersion): boolean {
@@ -240,6 +256,10 @@ export function useYamlImportExport(props: {
 
         setSelectedDatasets(datasets);
 
+        if (typeof cfg?.name === "string" || typeof cfg?.name === "number") {
+            setExperimentName(String(cfg.name).trim());
+        }
+
         if (defaultEvaluationEndpoint) {
             const presetHit = findPreset(defaultEvaluationEndpoint, availableEvaluationEndpoints);
             if (presetHit) {
@@ -330,6 +350,9 @@ export function useYamlImportExport(props: {
             setPromptConfigurations([legacyConfiguration?.backend ?? null, null]);
             setYamlPromptConfigurations([legacyConfiguration?.yaml ?? null, null]);
         }
+        if (typeof cfg?.activitiesOnly === "boolean") {
+            setActivitiesOnly(cfg.activitiesOnly);
+        }
     }
 
     function buildRequestForExport(): MultiEvaluationRequest {
@@ -358,6 +381,9 @@ export function useYamlImportExport(props: {
         });
 
         return {
+            // First, so the name is at the top of the YAML file.
+            name: experimentName.trim() || undefined,
+            defaultEvaluationEndpoint: effectiveDefaultEndpoint,
             seed: seed || undefined,
             maxConcurrent: maxConcurrent || 1,
             repetitions: repetitions || 1,
@@ -366,6 +392,7 @@ export function useYamlImportExport(props: {
             useRag,
             ragMode,
             evaluateRag: useRag && evaluateRag,
+            activitiesOnly,
             promptConfigurations: [],
         };
     }
@@ -385,7 +412,7 @@ export function useYamlImportExport(props: {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `evaluation-config.yaml`;
+        a.download = `${safeFileName(experimentName) || "evaluation-config"}.yaml`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

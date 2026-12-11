@@ -1,6 +1,5 @@
 package de.mertendieckmann.griplbackend.repository
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import de.mertendieckmann.griplbackend.model.dto.ClassificationScope
 import de.mertendieckmann.griplbackend.model.dto.DefaultPromptSelectionCandidate
 import de.mertendieckmann.griplbackend.model.dto.PromptVersion
@@ -9,6 +8,7 @@ import org.postgresql.util.PGobject
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Repository
+import tools.jackson.databind.ObjectMapper
 
 /**
  * Repository for managing prompt versions.

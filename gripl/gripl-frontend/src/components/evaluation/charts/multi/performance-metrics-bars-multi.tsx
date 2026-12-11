@@ -27,23 +27,31 @@ export interface EvaluationReportSummary {
 
 interface PerformanceMetricsSideBySideProps {
     reportSummaries: ChartItem[]
+    showAccuracy?: boolean
+    showExactMatchAccuracy?: boolean
 }
 
-export function PerformanceMetricsBarsMulti({ reportSummaries }: PerformanceMetricsSideBySideProps) {
+export function PerformanceMetricsBarsMulti({ reportSummaries, showAccuracy = true, showExactMatchAccuracy = true }: PerformanceMetricsSideBySideProps) {
     const grouped = createGroupedCategories(reportSummaries);
-    
+    const isMulticlass = reportSummaries.some((item) => Object.keys(item.summary.perClassMetrics ?? {}).length > 0);
     const [isClient, setIsClient] = useState(false)
     const chartId = "performance-metrics-chart"
+    const foregroundColor = "hsl(var(--foreground))"
+    const mutedForegroundColor = "hsl(var(--muted-foreground))"
+    const borderColor = "hsl(var(--border))"
 
     useEffect(() => {
         setIsClient(true)
     }, [])
 
     const series = [
-        {
-            name: "Accuracy",
-            data: reportSummaries.map((item) => item.summary.accuracy * 100),
-        },
+        ...(isMulticlass
+            ? showExactMatchAccuracy
+                ? [{ name: "Exact Match Accuracy", data: reportSummaries.map((item) => item.summary.exactMatchAccuracy * 100) }]
+                : []
+            : showAccuracy
+                ? [{ name: "Accuracy", data: reportSummaries.map((item) => item.summary.accuracy * 100) }]
+                : []),
         {
             name: "Precision",
             data: reportSummaries.map((item) => item.summary.precision * 100),
@@ -90,25 +98,30 @@ export function PerformanceMetricsBarsMulti({ reportSummaries }: PerformanceMetr
             labels: {
                 rotate: -42,
                 rotateAlways: true,
-                style: { fontSize: "10px" }
+                style: { fontSize: "10px", colors: mutedForegroundColor }
             },
+            axisBorder: { show: true, color: borderColor },
         },
         yaxis: {
             title: {
                 text: "Percentage (%)",
-                style: { fontSize: "10px", fontWeight: 400 },
+                style: { fontSize: "10px", fontWeight: 400, color: mutedForegroundColor },
             },
             min: 0,
             max: 100,
             labels: {
-                style: { fontSize: "10px" },
+                style: { fontSize: "10px", colors: mutedForegroundColor },
                 formatter: (val) => `${val.toFixed(0)}%`,
             },
+            axisBorder: { show: true, color: borderColor },
         },
         colors: ["#008FFB", "#00E396", "#FEB019", "#FF4560"],
         legend: {
             position: "bottom",
             horizontalAlign: "center",
+            labels: {
+                colors: foregroundColor,
+            },
         },
         tooltip: {
             y: {

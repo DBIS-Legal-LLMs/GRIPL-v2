@@ -1,5 +1,7 @@
 "use server";
 
+import { authenticatedServerFetch } from "@/lib/authenticated-server-fetch";
+
 /**
  * Deletes a prompt and all of its associated prompt versions through the backend API.
  *
@@ -7,7 +9,7 @@
  * @throws {Error} An error if the backend request fails or the response is not OK.
  */
 export default async function deletePrompt(promptId: number): Promise<void> {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/${promptId}`,
+    const response = await authenticatedServerFetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/gdpr/prompts/${promptId}`,
         {
             method: "DELETE"
         }

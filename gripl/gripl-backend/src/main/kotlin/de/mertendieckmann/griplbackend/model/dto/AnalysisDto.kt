@@ -3,12 +3,16 @@ package de.mertendieckmann.griplbackend.model.dto
 import de.mertendieckmann.griplbackend.application.BpmnExtractor
 import de.mertendieckmann.griplbackend.model.BpmnElement
 import de.mertendieckmann.griplbackend.model.analysis.BpmnAnalysisResult
+import de.mertendieckmann.griplbackend.model.analysis.BpmnMulticlassAnalysisResult
+import de.mertendieckmann.griplbackend.model.analysis.GdprProcessingClass
 
 data class AnalysisResponse(
     val criticalElements: List<CriticalElement>,
     val amountOfRetries: Int? = null,
     val ragContext: Map<String, RagElementContext>? = null,
-    val ragPromptContext: List<String>? = null
+    val ragPromptContext: List<String>? = null,
+    /** Things the user should know about the result, e.g. that the knowledge graph could not be queried. */
+    val warnings: List<String> = emptyList()
 ) {
     data class CriticalElement(
         val id: String,
@@ -24,7 +28,8 @@ data class AnalysisResponse(
             bpmnElements: Set<BpmnElement>,
             amountOfRetries: Int,
             ragContext: Map<String, RagElementContext>? = null,
-            ragPromptContext: List<String>? = null
+            ragPromptContext: List<String>? = null,
+            warnings: List<String> = emptyList()
         ): AnalysisResponse {
             val elements = result.elements.map { element ->
                 val bpmnElement = bpmnElements.find { it.id == element.id }
@@ -48,7 +53,8 @@ data class AnalysisResponse(
                 criticalElements = elements,
                 amountOfRetries = amountOfRetries,
                 ragContext = ragContext,
-                ragPromptContext = ragPromptContext
+                ragPromptContext = ragPromptContext,
+                warnings = warnings
             )
         }
 
@@ -89,3 +95,46 @@ data class RagDocument(
     val preview: String,
     val sourceDocument: String? = null
 )
+data class MulticlassAnalysisResponse(
+    val classifiedElements: List<ClassifiedElement>,
+    val amountOfRetries: Int? = null,
+    val ragContext: Map<String, RagElementContext>? = null,
+    val ragPromptContext: List<String>? = null,
+    /** Things the user should know about the result, e.g. that the knowledge graph could not be queried. */
+    val warnings: List<String> = emptyList()
+) {
+    data class ClassifiedElement(
+        val id: String,
+        val name: String?,
+        val reason: String,
+        val classification: List<GdprProcessingClass>
+    )
+
+    companion object {
+        fun fromBpmnMulticlassAnalysisResult(
+            result: BpmnMulticlassAnalysisResult,
+            bpmnElements: Set<BpmnElement>,
+            amountOfRetries: Int,
+            ragContext: Map<String, RagElementContext>? = null,
+            ragPromptContext: List<String>? = null,
+            warnings: List<String> = emptyList()
+        ): MulticlassAnalysisResponse {
+            val elements = result.elements.map { element ->
+                ClassifiedElement(
+                    id = element.id,
+                    name = bpmnElements.find { it.id == element.id }?.name,
+                    reason = element.reason,
+                    classification = element.classification
+                )
+            }
+
+            return MulticlassAnalysisResponse(
+                classifiedElements = elements,
+                amountOfRetries = amountOfRetries,
+                ragContext = ragContext,
+                ragPromptContext = ragPromptContext,
+                warnings = warnings
+            )
+        }
+    }
+}

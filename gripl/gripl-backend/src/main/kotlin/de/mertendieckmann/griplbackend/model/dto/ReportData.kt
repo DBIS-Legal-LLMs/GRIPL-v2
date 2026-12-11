@@ -1,10 +1,13 @@
 package de.mertendieckmann.griplbackend.model.dto
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 import de.mertendieckmann.griplbackend.model.evaluation.ElementTypeCounts
+import de.mertendieckmann.griplbackend.model.evaluation.EvaluationMetrics
 import de.mertendieckmann.griplbackend.model.evaluation.RagMetrics
 import java.sql.Timestamp
+import de.mertendieckmann.griplbackend.model.analysis.GdprProcessingClass
 
 @JsonTypeInfo(
     use = JsonTypeInfo.Id.NAME,
@@ -16,7 +19,9 @@ import java.sql.Timestamp
     JsonSubTypes.Type(TestCaseReport::class, name = "testCase"),
     JsonSubTypes.Type(EvaluationReportSummary::class, name = "summary"),
     JsonSubTypes.Type(EvaluationReportStepInfo::class, name = "stepInfo"),
-    JsonSubTypes.Type(EvaluationReportError::class, name = "error")
+    JsonSubTypes.Type(EvaluationReportError::class, name = "error"),
+    JsonSubTypes.Type(EvaluationReportModelError::class, name = "modelError"),
+    JsonSubTypes.Type(EvaluationReportFatal::class, name = "fatal")
 )
 sealed class EvaluationReport{
     val markdown: String by lazy { toMarkdown() }
@@ -32,7 +37,9 @@ data class EvaluationMetadataReport(
     val timestamp: Timestamp = Timestamp(System.currentTimeMillis()),
     val totalTestCases: Int,
     val seed: Int? = null,
-    val totalRepetitions: Int = 1
+    val totalRepetitions: Int = 1,
+    val defaultEvaluationEndpoint: String = "/gdpr/analysis/prompt-engineering",
+    val activitiesOnly: Boolean = false
 ): EvaluationReport() {
     override fun toMarkdown(): String {
         return """
@@ -71,10 +78,19 @@ data class TestCaseReport(
     val ragMetrics: RagMetrics? = null,
     val ragPromptContext: List<String>? = null,
     /** Confusion counts of this test case broken down by element category. */
-    val perElementType: Map<String, ElementTypeCounts> = emptyMap()
+    val perElementType: Map<String, ElementTypeCounts> = emptyMap(),
+    /** Things the user should know about this test case, e.g. that the knowledge graph was not available for it. */
+    val warnings: List<String> = emptyList(),
+    /**
+     * The metrics this test case added to the summary. Not part of the JSON report; evaluation
+     * jobs store it separately so a resumed run can rebuild the summary over all test cases.
+     */
+    @get:JsonIgnore
+    val metrics: EvaluationMetrics? = null
 ): EvaluationReport() {
 
     override fun toMarkdown(): String {
+        val warningBlock = if (warnings.isEmpty()) "" else "\n" + warnings.joinToString("\n") { "> ⚠️ $it" } + "\n"
         val ragBlock = ragMetrics?.let {
             """
             |
@@ -87,6 +103,7 @@ data class TestCaseReport(
 
         return """
             |## Test Case $testCaseId${if (testCaseName != null) " - $testCaseName" else ""}
+            |$warningBlock
             |<img src="$imageSrc" alt="Test Case BPMN XML" />
             |
             |- Amount of Correct Activities: ${correctActivityIds.size}
@@ -106,12 +123,13 @@ data class TestCaseReport(
             |<details>
             |<summary><h3>Reasoning of the LLM</h3></summary>
             |
-            |${result.joinToString("\n") { res -> "- **${actualNamesWithIds.find { it.contains(res.value) } ?: res.value}**: ${res.reason ?: "No reason provided"}" }}
+            |${result.joinToString("\n") { res -> "- **${actualNamesWithIds.find { it.contains(res.value) } ?: res.value}**: ${res.explanation ?: "No reason provided"}" }}
             |
             |</details>
         """.trimMargin()
     }
 }
+
 
 data class RagSummaryMetrics(
     val faithfulnessMean: Double? = null,
@@ -134,6 +152,17 @@ data class ElementTypeSummary(
     val accuracy: Double
 )
 
+data class PerClassEvaluationMetrics(
+    val truePositives: Int,
+    val falsePositives: Int,
+    val falseNegatives: Int,
+    val trueNegatives: Int,
+    val precision: Double,
+    val recall: Double,
+    val f1Score: Double,
+    val accuracy: Double
+)
+
 data class EvaluationReportSummary(
     val total: Int,
     val passed: Int,
@@ -144,13 +173,15 @@ data class EvaluationReportSummary(
     val recall: Double,
     val f1Score: Double,
     val accuracy: Double,
+    val exactMatchAccuracy: Double,
     val totalTruePositives: Int,
     val totalFalsePositives: Int,
     val totalFalseNegatives: Int,
     val totalTrueNegatives: Int,
     val ragMetrics: RagSummaryMetrics? = null,
     /** Metrics broken down by element category, keyed by category key (activity, event, ...). */
-    val perElementType: Map<String, ElementTypeSummary> = emptyMap()
+    val perElementType: Map<String, ElementTypeSummary> = emptyMap(),
+    val perClassMetrics: Map<GdprProcessingClass, PerClassEvaluationMetrics> = emptyMap()
 ): EvaluationReport() {
 
     override fun toMarkdown(): String {
@@ -184,6 +215,7 @@ data class EvaluationReportSummary(
             |
             |### Metrics
             |Accuracy: ${"%.3f".format(accuracy)}
+            |Exact Match Accuracy: ${"%.3f".format(exactMatchAccuracy)}
             |Precision: ${"%.3f".format(precision)}
             |Recall: ${"%.3f".format(recall)}
             |F1-Score: ${"%.3f".format(f1Score)}
@@ -221,12 +253,49 @@ data class EvaluationReportError(
     val testCaseId: Long,
     val datasetId: Long?,
     val testCaseName: String? = null,
-    val errorMessage: String
+    val errorMessage: String,
+    /** Stable code of the failure (see FailureCode), when it is one the user can act on. */
+    val code: String? = null
 ): EvaluationReport() {
 
     override fun toMarkdown(): String {
         return """
             |## Error in Test Case ${if (testCaseName != null) "$testCaseName" else ""} ($testCaseId)
+            |**Error Message:** $errorMessage
+        """.trimMargin()
+    }
+}
+
+/**
+ * Every test case of one model (in one run) failed, so the run of that model produced no result at all.
+ * [errorMessage] is the reason of the first failure; the details are in the log under [requestId].
+ */
+data class EvaluationReportModelError(
+    val totalTestCases: Int,
+    val failedTestCases: Int,
+    val errorMessage: String,
+    val code: String? = null,
+    val requestId: String? = null
+): EvaluationReport() {
+
+    override fun toMarkdown(): String {
+        return """
+            |## All test cases failed
+            |$failedTestCases of $totalTestCases test cases failed. **Error Message:** $errorMessage
+        """.trimMargin()
+    }
+}
+
+/** The evaluation stopped before it was finished. Always the last event of the stream; nothing after it is evaluated. */
+data class EvaluationReportFatal(
+    val errorMessage: String,
+    val code: String,
+    val requestId: String? = null
+): EvaluationReport() {
+
+    override fun toMarkdown(): String {
+        return """
+            |## Evaluation stopped
             |**Error Message:** $errorMessage
         """.trimMargin()
     }
