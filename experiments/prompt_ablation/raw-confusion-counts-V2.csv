@@ -1,0 +1,1117 @@
+model,run,test_case,prompt,tp,fp,fn
+GPT-OSS-20B,1,3,V0 (Full Prompt),5,0,7
+GPT-OSS-20B,1,3,V2 (Legal Grounding Ablation),9,2,3
+GPT-OSS-20B,2,3,V0 (Full Prompt),9,1,3
+GPT-OSS-20B,2,3,V2 (Legal Grounding Ablation),9,2,3
+GPT-OSS-20B,3,3,V0 (Full Prompt),7,0,5
+GPT-OSS-20B,3,3,V2 (Legal Grounding Ablation),9,2,3
+GPT-OSS-20B,1,4,V0 (Full Prompt),1,0,0
+GPT-OSS-20B,1,4,V2 (Legal Grounding Ablation),1,0,0
+GPT-OSS-20B,2,4,V0 (Full Prompt),1,0,0
+GPT-OSS-20B,2,4,V2 (Legal Grounding Ablation),1,0,0
+GPT-OSS-20B,3,4,V0 (Full Prompt),1,0,0
+GPT-OSS-20B,3,4,V2 (Legal Grounding Ablation),1,0,0
+GPT-OSS-20B,1,5,V0 (Full Prompt),3,1,0
+GPT-OSS-20B,1,5,V2 (Legal Grounding Ablation),3,1,0
+GPT-OSS-20B,2,5,V0 (Full Prompt),3,1,0
+GPT-OSS-20B,2,5,V2 (Legal Grounding Ablation),3,1,0
+GPT-OSS-20B,3,5,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,3,5,V2 (Legal Grounding Ablation),3,1,0
+GPT-OSS-20B,1,6,V0 (Full Prompt),3,0,1
+GPT-OSS-20B,1,6,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,2,6,V0 (Full Prompt),3,0,1
+GPT-OSS-20B,2,6,V2 (Legal Grounding Ablation),3,0,1
+GPT-OSS-20B,3,6,V0 (Full Prompt),3,0,1
+GPT-OSS-20B,3,6,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,1,7,V0 (Full Prompt),6,0,7
+GPT-OSS-20B,1,7,V2 (Legal Grounding Ablation),13,0,0
+GPT-OSS-20B,2,7,V0 (Full Prompt),6,0,7
+GPT-OSS-20B,2,7,V2 (Legal Grounding Ablation),13,0,0
+GPT-OSS-20B,3,7,V0 (Full Prompt),6,0,7
+GPT-OSS-20B,3,7,V2 (Legal Grounding Ablation),12,0,1
+GPT-OSS-20B,1,8,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,1,8,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,2,8,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,2,8,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,3,8,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,3,8,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,1,9,V0 (Full Prompt),0,4,0
+GPT-OSS-20B,1,9,V2 (Legal Grounding Ablation),0,4,0
+GPT-OSS-20B,2,9,V0 (Full Prompt),0,4,0
+GPT-OSS-20B,2,9,V2 (Legal Grounding Ablation),0,4,0
+GPT-OSS-20B,3,9,V0 (Full Prompt),0,4,0
+GPT-OSS-20B,3,9,V2 (Legal Grounding Ablation),0,4,0
+GPT-OSS-20B,1,10,V0 (Full Prompt),4,2,0
+GPT-OSS-20B,1,10,V2 (Legal Grounding Ablation),4,2,0
+GPT-OSS-20B,2,10,V0 (Full Prompt),4,2,0
+GPT-OSS-20B,2,10,V2 (Legal Grounding Ablation),4,2,0
+GPT-OSS-20B,3,10,V0 (Full Prompt),4,2,0
+GPT-OSS-20B,3,10,V2 (Legal Grounding Ablation),4,2,0
+GPT-OSS-20B,1,12,V0 (Full Prompt),8,2,0
+GPT-OSS-20B,1,12,V2 (Legal Grounding Ablation),8,2,0
+GPT-OSS-20B,2,12,V0 (Full Prompt),8,2,0
+GPT-OSS-20B,2,12,V2 (Legal Grounding Ablation),7,2,1
+GPT-OSS-20B,3,12,V0 (Full Prompt),8,1,0
+GPT-OSS-20B,3,12,V2 (Legal Grounding Ablation),8,1,0
+GPT-OSS-20B,1,13,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,1,13,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,2,13,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,2,13,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,3,13,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,3,13,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,1,16,V0 (Full Prompt),3,1,0
+GPT-OSS-20B,1,16,V2 (Legal Grounding Ablation),3,1,0
+GPT-OSS-20B,2,16,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,2,16,V2 (Legal Grounding Ablation),3,1,0
+GPT-OSS-20B,3,16,V0 (Full Prompt),2,0,1
+GPT-OSS-20B,3,16,V2 (Legal Grounding Ablation),3,1,0
+GPT-OSS-20B,1,17,V0 (Full Prompt),2,1,0
+GPT-OSS-20B,1,17,V2 (Legal Grounding Ablation),2,1,0
+GPT-OSS-20B,2,17,V0 (Full Prompt),2,1,0
+GPT-OSS-20B,2,17,V2 (Legal Grounding Ablation),2,1,0
+GPT-OSS-20B,3,17,V0 (Full Prompt),2,1,0
+GPT-OSS-20B,3,17,V2 (Legal Grounding Ablation),2,0,0
+GPT-OSS-20B,1,18,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,1,18,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,2,18,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,2,18,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,3,18,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,3,18,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,1,19,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,1,19,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,2,19,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,2,19,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,3,19,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,3,19,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,1,20,V0 (Full Prompt),7,0,0
+GPT-OSS-20B,1,20,V2 (Legal Grounding Ablation),7,0,0
+GPT-OSS-20B,2,20,V0 (Full Prompt),7,0,0
+GPT-OSS-20B,2,20,V2 (Legal Grounding Ablation),7,0,0
+GPT-OSS-20B,3,20,V0 (Full Prompt),7,0,0
+GPT-OSS-20B,3,20,V2 (Legal Grounding Ablation),7,1,0
+GPT-OSS-20B,1,21,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,1,21,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,2,21,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,2,21,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,3,21,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,3,21,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,1,25,V0 (Full Prompt),11,0,0
+GPT-OSS-20B,1,25,V2 (Legal Grounding Ablation),11,0,0
+GPT-OSS-20B,2,25,V0 (Full Prompt),11,0,0
+GPT-OSS-20B,2,25,V2 (Legal Grounding Ablation),11,0,0
+GPT-OSS-20B,3,25,V0 (Full Prompt),11,0,0
+GPT-OSS-20B,3,25,V2 (Legal Grounding Ablation),11,0,0
+GPT-OSS-20B,1,26,V0 (Full Prompt),5,1,0
+GPT-OSS-20B,1,26,V2 (Legal Grounding Ablation),5,1,0
+GPT-OSS-20B,2,26,V0 (Full Prompt),5,1,0
+GPT-OSS-20B,2,26,V2 (Legal Grounding Ablation),5,1,0
+GPT-OSS-20B,3,26,V0 (Full Prompt),5,1,0
+GPT-OSS-20B,3,26,V2 (Legal Grounding Ablation),5,1,0
+GPT-OSS-20B,1,29,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,1,29,V2 (Legal Grounding Ablation),3,1,0
+GPT-OSS-20B,2,29,V0 (Full Prompt),3,1,0
+GPT-OSS-20B,2,29,V2 (Legal Grounding Ablation),3,1,0
+GPT-OSS-20B,3,29,V0 (Full Prompt),3,1,0
+GPT-OSS-20B,3,29,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,1,30,V0 (Full Prompt),7,3,0
+GPT-OSS-20B,1,30,V2 (Legal Grounding Ablation),7,3,0
+GPT-OSS-20B,2,30,V0 (Full Prompt),7,3,0
+GPT-OSS-20B,2,30,V2 (Legal Grounding Ablation),7,4,0
+GPT-OSS-20B,3,30,V0 (Full Prompt),7,3,0
+GPT-OSS-20B,3,30,V2 (Legal Grounding Ablation),7,3,0
+GPT-OSS-20B,1,32,V0 (Full Prompt),3,2,0
+GPT-OSS-20B,1,32,V2 (Legal Grounding Ablation),3,2,0
+GPT-OSS-20B,2,32,V0 (Full Prompt),3,2,0
+GPT-OSS-20B,2,32,V2 (Legal Grounding Ablation),3,2,0
+GPT-OSS-20B,3,32,V0 (Full Prompt),3,2,0
+GPT-OSS-20B,3,32,V2 (Legal Grounding Ablation),3,2,0
+GPT-OSS-20B,1,33,V0 (Full Prompt),10,4,0
+GPT-OSS-20B,1,33,V2 (Legal Grounding Ablation),8,4,2
+GPT-OSS-20B,2,33,V0 (Full Prompt),9,4,1
+GPT-OSS-20B,2,33,V2 (Legal Grounding Ablation),8,4,2
+GPT-OSS-20B,3,33,V0 (Full Prompt),8,4,2
+GPT-OSS-20B,3,33,V2 (Legal Grounding Ablation),8,4,2
+GPT-OSS-20B,1,34,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,1,34,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,2,34,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,2,34,V2 (Legal Grounding Ablation),4,0,1
+GPT-OSS-20B,3,34,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,3,34,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,1,36,V0 (Full Prompt),12,0,0
+GPT-OSS-20B,1,36,V2 (Legal Grounding Ablation),11,0,1
+GPT-OSS-20B,2,36,V0 (Full Prompt),12,0,0
+GPT-OSS-20B,2,36,V2 (Legal Grounding Ablation),10,0,2
+GPT-OSS-20B,3,36,V0 (Full Prompt),11,0,1
+GPT-OSS-20B,3,36,V2 (Legal Grounding Ablation),11,0,1
+GPT-OSS-20B,1,38,V0 (Full Prompt),14,0,0
+GPT-OSS-20B,1,38,V2 (Legal Grounding Ablation),14,0,0
+GPT-OSS-20B,2,38,V0 (Full Prompt),12,0,2
+GPT-OSS-20B,2,38,V2 (Legal Grounding Ablation),14,0,0
+GPT-OSS-20B,3,38,V0 (Full Prompt),12,0,2
+GPT-OSS-20B,3,38,V2 (Legal Grounding Ablation),14,0,0
+GPT-OSS-20B,1,40,V0 (Full Prompt),1,3,0
+GPT-OSS-20B,1,40,V2 (Legal Grounding Ablation),1,3,0
+GPT-OSS-20B,2,40,V0 (Full Prompt),1,3,0
+GPT-OSS-20B,2,40,V2 (Legal Grounding Ablation),1,3,0
+GPT-OSS-20B,3,40,V0 (Full Prompt),1,3,0
+GPT-OSS-20B,3,40,V2 (Legal Grounding Ablation),1,3,0
+GPT-OSS-20B,1,41,V0 (Full Prompt),4,0,1
+GPT-OSS-20B,1,41,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,2,41,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,2,41,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,3,41,V0 (Full Prompt),4,0,1
+GPT-OSS-20B,3,41,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,1,42,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,1,42,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,2,42,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,2,42,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,3,42,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,3,42,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,1,43,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,1,43,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,2,43,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,2,43,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,3,43,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,3,43,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,1,44,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,1,44,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,2,44,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,2,44,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,3,44,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,3,44,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,1,49,V0 (Full Prompt),8,1,0
+GPT-OSS-20B,1,49,V2 (Legal Grounding Ablation),8,1,0
+GPT-OSS-20B,2,49,V0 (Full Prompt),8,1,0
+GPT-OSS-20B,2,49,V2 (Legal Grounding Ablation),8,1,0
+GPT-OSS-20B,3,49,V0 (Full Prompt),8,1,0
+GPT-OSS-20B,3,49,V2 (Legal Grounding Ablation),8,1,0
+GPT-OSS-20B,1,50,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,1,50,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,2,50,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,2,50,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,3,50,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,3,50,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,1,51,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,1,51,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,2,51,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,2,51,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,3,51,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,3,51,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,1,53,V0 (Full Prompt),15,0,0
+GPT-OSS-20B,1,53,V2 (Legal Grounding Ablation),15,0,0
+GPT-OSS-20B,2,53,V0 (Full Prompt),15,0,0
+GPT-OSS-20B,2,53,V2 (Legal Grounding Ablation),15,0,0
+GPT-OSS-20B,3,53,V0 (Full Prompt),15,0,0
+GPT-OSS-20B,3,53,V2 (Legal Grounding Ablation),15,0,0
+GPT-OSS-20B,1,55,V0 (Full Prompt),4,17,0
+GPT-OSS-20B,1,55,V2 (Legal Grounding Ablation),0,0,4
+GPT-OSS-20B,2,55,V0 (Full Prompt),4,17,0
+GPT-OSS-20B,2,55,V2 (Legal Grounding Ablation),4,8,0
+GPT-OSS-20B,3,55,V0 (Full Prompt),4,17,0
+GPT-OSS-20B,3,55,V2 (Legal Grounding Ablation),2,14,2
+GPT-OSS-20B,1,56,V0 (Full Prompt),7,3,0
+GPT-OSS-20B,1,56,V2 (Legal Grounding Ablation),7,3,0
+GPT-OSS-20B,2,56,V0 (Full Prompt),7,3,0
+GPT-OSS-20B,2,56,V2 (Legal Grounding Ablation),5,3,2
+GPT-OSS-20B,3,56,V0 (Full Prompt),7,3,0
+GPT-OSS-20B,3,56,V2 (Legal Grounding Ablation),7,3,0
+GPT-OSS-20B,1,57,V0 (Full Prompt),7,0,0
+GPT-OSS-20B,1,57,V2 (Legal Grounding Ablation),7,0,0
+GPT-OSS-20B,2,57,V0 (Full Prompt),7,0,0
+GPT-OSS-20B,2,57,V2 (Legal Grounding Ablation),7,0,0
+GPT-OSS-20B,3,57,V0 (Full Prompt),7,0,0
+GPT-OSS-20B,3,57,V2 (Legal Grounding Ablation),7,0,0
+GPT-OSS-20B,1,58,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,1,58,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,2,58,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,2,58,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,3,58,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,3,58,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,1,59,V0 (Full Prompt),6,0,1
+GPT-OSS-20B,1,59,V2 (Legal Grounding Ablation),7,0,0
+GPT-OSS-20B,2,59,V0 (Full Prompt),7,0,0
+GPT-OSS-20B,2,59,V2 (Legal Grounding Ablation),6,0,1
+GPT-OSS-20B,3,59,V0 (Full Prompt),7,0,0
+GPT-OSS-20B,3,59,V2 (Legal Grounding Ablation),6,0,1
+GPT-OSS-20B,1,61,V0 (Full Prompt),6,0,0
+GPT-OSS-20B,1,61,V2 (Legal Grounding Ablation),6,0,0
+GPT-OSS-20B,2,61,V0 (Full Prompt),6,0,0
+GPT-OSS-20B,2,61,V2 (Legal Grounding Ablation),6,0,0
+GPT-OSS-20B,3,61,V0 (Full Prompt),6,0,0
+GPT-OSS-20B,3,61,V2 (Legal Grounding Ablation),6,0,0
+GPT-OSS-20B,1,62,V0 (Full Prompt),16,2,0
+GPT-OSS-20B,1,62,V2 (Legal Grounding Ablation),16,2,0
+GPT-OSS-20B,2,62,V0 (Full Prompt),16,2,0
+GPT-OSS-20B,2,62,V2 (Legal Grounding Ablation),16,2,0
+GPT-OSS-20B,3,62,V0 (Full Prompt),16,3,0
+GPT-OSS-20B,3,62,V2 (Legal Grounding Ablation),16,2,0
+GPT-OSS-20B,1,63,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,1,63,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,2,63,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,2,63,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,3,63,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,3,63,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,1,65,V0 (Full Prompt),6,3,0
+GPT-OSS-20B,1,65,V2 (Legal Grounding Ablation),6,3,0
+GPT-OSS-20B,2,65,V0 (Full Prompt),6,3,0
+GPT-OSS-20B,2,65,V2 (Legal Grounding Ablation),6,3,0
+GPT-OSS-20B,3,65,V0 (Full Prompt),6,3,0
+GPT-OSS-20B,3,65,V2 (Legal Grounding Ablation),6,3,0
+GPT-OSS-20B,1,66,V0 (Full Prompt),7,1,0
+GPT-OSS-20B,1,66,V2 (Legal Grounding Ablation),7,1,0
+GPT-OSS-20B,2,66,V0 (Full Prompt),7,1,0
+GPT-OSS-20B,2,66,V2 (Legal Grounding Ablation),7,1,0
+GPT-OSS-20B,3,66,V0 (Full Prompt),7,1,0
+GPT-OSS-20B,3,66,V2 (Legal Grounding Ablation),7,1,0
+GPT-OSS-20B,1,68,V0 (Full Prompt),13,3,0
+GPT-OSS-20B,1,68,V2 (Legal Grounding Ablation),10,1,3
+GPT-OSS-20B,2,68,V0 (Full Prompt),10,1,3
+GPT-OSS-20B,2,68,V2 (Legal Grounding Ablation),13,1,0
+GPT-OSS-20B,3,68,V0 (Full Prompt),9,1,4
+GPT-OSS-20B,3,68,V2 (Legal Grounding Ablation),0,0,13
+GPT-OSS-20B,1,70,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,1,70,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,2,70,V0 (Full Prompt),0,1,0
+GPT-OSS-20B,2,70,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,3,70,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,3,70,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,1,71,V0 (Full Prompt),0,1,0
+GPT-OSS-20B,1,71,V2 (Legal Grounding Ablation),0,1,0
+GPT-OSS-20B,2,71,V0 (Full Prompt),0,3,0
+GPT-OSS-20B,2,71,V2 (Legal Grounding Ablation),0,2,0
+GPT-OSS-20B,3,71,V0 (Full Prompt),0,5,0
+GPT-OSS-20B,3,71,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,1,72,V0 (Full Prompt),0,1,0
+GPT-OSS-20B,1,72,V2 (Legal Grounding Ablation),0,1,0
+GPT-OSS-20B,2,72,V0 (Full Prompt),0,1,0
+GPT-OSS-20B,2,72,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,3,72,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,3,72,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,1,78,V0 (Full Prompt),8,4,0
+GPT-OSS-20B,1,78,V2 (Legal Grounding Ablation),7,2,1
+GPT-OSS-20B,2,78,V0 (Full Prompt),8,4,0
+GPT-OSS-20B,2,78,V2 (Legal Grounding Ablation),8,4,0
+GPT-OSS-20B,3,78,V0 (Full Prompt),8,4,0
+GPT-OSS-20B,3,78,V2 (Legal Grounding Ablation),8,4,0
+GPT-OSS-20B,1,80,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,1,80,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,2,80,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,2,80,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,3,80,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,3,80,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,1,83,V0 (Full Prompt),0,3,0
+GPT-OSS-20B,1,83,V2 (Legal Grounding Ablation),0,3,0
+GPT-OSS-20B,2,83,V0 (Full Prompt),0,3,0
+GPT-OSS-20B,2,83,V2 (Legal Grounding Ablation),0,3,0
+GPT-OSS-20B,3,83,V0 (Full Prompt),0,3,0
+GPT-OSS-20B,3,83,V2 (Legal Grounding Ablation),0,2,0
+GPT-OSS-20B,1,86,V0 (Full Prompt),13,2,2
+GPT-OSS-20B,1,86,V2 (Legal Grounding Ablation),13,2,2
+GPT-OSS-20B,2,86,V0 (Full Prompt),13,2,2
+GPT-OSS-20B,2,86,V2 (Legal Grounding Ablation),13,2,2
+GPT-OSS-20B,3,86,V0 (Full Prompt),13,2,2
+GPT-OSS-20B,3,86,V2 (Legal Grounding Ablation),13,2,2
+GPT-OSS-20B,1,87,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,1,87,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,2,87,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,2,87,V2 (Legal Grounding Ablation),2,0,1
+GPT-OSS-20B,3,87,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,3,87,V2 (Legal Grounding Ablation),2,0,1
+GPT-OSS-20B,1,88,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,1,88,V2 (Legal Grounding Ablation),2,0,1
+GPT-OSS-20B,2,88,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,2,88,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,3,88,V0 (Full Prompt),3,0,0
+GPT-OSS-20B,3,88,V2 (Legal Grounding Ablation),3,0,0
+GPT-OSS-20B,1,89,V0 (Full Prompt),6,0,0
+GPT-OSS-20B,1,89,V2 (Legal Grounding Ablation),6,0,0
+GPT-OSS-20B,2,89,V0 (Full Prompt),6,0,0
+GPT-OSS-20B,2,89,V2 (Legal Grounding Ablation),6,0,0
+GPT-OSS-20B,3,89,V0 (Full Prompt),6,0,0
+GPT-OSS-20B,3,89,V2 (Legal Grounding Ablation),6,0,0
+GPT-OSS-20B,1,90,V0 (Full Prompt),6,1,0
+GPT-OSS-20B,1,90,V2 (Legal Grounding Ablation),6,1,0
+GPT-OSS-20B,2,90,V0 (Full Prompt),6,1,0
+GPT-OSS-20B,2,90,V2 (Legal Grounding Ablation),5,1,1
+GPT-OSS-20B,3,90,V0 (Full Prompt),6,1,0
+GPT-OSS-20B,3,90,V2 (Legal Grounding Ablation),6,1,0
+GPT-OSS-20B,1,91,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,1,91,V2 (Legal Grounding Ablation),10,0,0
+GPT-OSS-20B,2,91,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,2,91,V2 (Legal Grounding Ablation),10,0,0
+GPT-OSS-20B,3,91,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,3,91,V2 (Legal Grounding Ablation),10,0,0
+GPT-OSS-20B,1,92,V0 (Full Prompt),14,0,0
+GPT-OSS-20B,1,92,V2 (Legal Grounding Ablation),14,0,0
+GPT-OSS-20B,2,92,V0 (Full Prompt),14,0,0
+GPT-OSS-20B,2,92,V2 (Legal Grounding Ablation),14,0,0
+GPT-OSS-20B,3,92,V0 (Full Prompt),14,0,0
+GPT-OSS-20B,3,92,V2 (Legal Grounding Ablation),14,0,0
+GPT-OSS-20B,1,93,V0 (Full Prompt),6,2,2
+GPT-OSS-20B,1,93,V2 (Legal Grounding Ablation),6,2,2
+GPT-OSS-20B,2,93,V0 (Full Prompt),6,2,2
+GPT-OSS-20B,2,93,V2 (Legal Grounding Ablation),6,2,2
+GPT-OSS-20B,3,93,V0 (Full Prompt),6,2,2
+GPT-OSS-20B,3,93,V2 (Legal Grounding Ablation),6,2,2
+GPT-OSS-20B,1,94,V0 (Full Prompt),6,6,1
+GPT-OSS-20B,1,94,V2 (Legal Grounding Ablation),6,6,1
+GPT-OSS-20B,2,94,V0 (Full Prompt),6,6,1
+GPT-OSS-20B,2,94,V2 (Legal Grounding Ablation),6,6,1
+GPT-OSS-20B,3,94,V0 (Full Prompt),6,6,1
+GPT-OSS-20B,3,94,V2 (Legal Grounding Ablation),6,6,1
+GPT-OSS-20B,1,95,V0 (Full Prompt),5,2,1
+GPT-OSS-20B,1,95,V2 (Legal Grounding Ablation),5,1,1
+GPT-OSS-20B,2,95,V0 (Full Prompt),5,2,1
+GPT-OSS-20B,2,95,V2 (Legal Grounding Ablation),5,3,1
+GPT-OSS-20B,3,95,V0 (Full Prompt),5,2,1
+GPT-OSS-20B,3,95,V2 (Legal Grounding Ablation),5,2,1
+GPT-OSS-20B,1,96,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,1,96,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,2,96,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,2,96,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,3,96,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,3,96,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,1,97,V0 (Full Prompt),17,0,0
+GPT-OSS-20B,1,97,V2 (Legal Grounding Ablation),16,0,1
+GPT-OSS-20B,2,97,V0 (Full Prompt),17,0,0
+GPT-OSS-20B,2,97,V2 (Legal Grounding Ablation),17,0,0
+GPT-OSS-20B,3,97,V0 (Full Prompt),16,0,1
+GPT-OSS-20B,3,97,V2 (Legal Grounding Ablation),17,0,0
+GPT-OSS-20B,1,98,V0 (Full Prompt),8,0,0
+GPT-OSS-20B,1,98,V2 (Legal Grounding Ablation),8,0,0
+GPT-OSS-20B,2,98,V0 (Full Prompt),8,0,0
+GPT-OSS-20B,2,98,V2 (Legal Grounding Ablation),8,0,0
+GPT-OSS-20B,3,98,V0 (Full Prompt),8,0,0
+GPT-OSS-20B,3,98,V2 (Legal Grounding Ablation),8,0,0
+GPT-OSS-20B,1,99,V0 (Full Prompt),3,6,0
+GPT-OSS-20B,1,99,V2 (Legal Grounding Ablation),3,6,0
+GPT-OSS-20B,2,99,V0 (Full Prompt),3,6,0
+GPT-OSS-20B,2,99,V2 (Legal Grounding Ablation),3,6,0
+GPT-OSS-20B,3,99,V0 (Full Prompt),3,3,0
+GPT-OSS-20B,3,99,V2 (Legal Grounding Ablation),3,6,0
+GPT-OSS-20B,1,100,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,1,100,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,2,100,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,2,100,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,3,100,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,3,100,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,1,101,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,1,101,V2 (Legal Grounding Ablation),9,0,1
+GPT-OSS-20B,2,101,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,2,101,V2 (Legal Grounding Ablation),10,0,0
+GPT-OSS-20B,3,101,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,3,101,V2 (Legal Grounding Ablation),10,0,0
+GPT-OSS-20B,1,102,V0 (Full Prompt),9,0,0
+GPT-OSS-20B,1,102,V2 (Legal Grounding Ablation),9,0,0
+GPT-OSS-20B,2,102,V0 (Full Prompt),9,0,0
+GPT-OSS-20B,2,102,V2 (Legal Grounding Ablation),9,0,0
+GPT-OSS-20B,3,102,V0 (Full Prompt),9,0,0
+GPT-OSS-20B,3,102,V2 (Legal Grounding Ablation),9,0,0
+GPT-OSS-20B,1,103,V0 (Full Prompt),26,1,0
+GPT-OSS-20B,1,103,V2 (Legal Grounding Ablation),26,0,0
+GPT-OSS-20B,2,103,V0 (Full Prompt),26,1,0
+GPT-OSS-20B,2,103,V2 (Legal Grounding Ablation),26,0,0
+GPT-OSS-20B,3,103,V0 (Full Prompt),26,0,0
+GPT-OSS-20B,3,103,V2 (Legal Grounding Ablation),26,1,0
+GPT-OSS-20B,1,104,V0 (Full Prompt),8,3,2
+GPT-OSS-20B,1,104,V2 (Legal Grounding Ablation),8,3,2
+GPT-OSS-20B,2,104,V0 (Full Prompt),8,3,2
+GPT-OSS-20B,2,104,V2 (Legal Grounding Ablation),8,3,2
+GPT-OSS-20B,3,104,V0 (Full Prompt),8,3,2
+GPT-OSS-20B,3,104,V2 (Legal Grounding Ablation),10,3,0
+GPT-OSS-20B,1,106,V0 (Full Prompt),1,0,0
+GPT-OSS-20B,1,106,V2 (Legal Grounding Ablation),1,0,0
+GPT-OSS-20B,2,106,V0 (Full Prompt),1,0,0
+GPT-OSS-20B,2,106,V2 (Legal Grounding Ablation),1,0,0
+GPT-OSS-20B,3,106,V0 (Full Prompt),1,0,0
+GPT-OSS-20B,3,106,V2 (Legal Grounding Ablation),1,0,0
+GPT-OSS-20B,1,111,V0 (Full Prompt),12,4,0
+GPT-OSS-20B,1,111,V2 (Legal Grounding Ablation),12,4,0
+GPT-OSS-20B,2,111,V0 (Full Prompt),12,7,0
+GPT-OSS-20B,2,111,V2 (Legal Grounding Ablation),12,4,0
+GPT-OSS-20B,3,111,V0 (Full Prompt),12,4,0
+GPT-OSS-20B,3,111,V2 (Legal Grounding Ablation),12,4,0
+GPT-OSS-20B,1,113,V0 (Full Prompt),4,3,0
+GPT-OSS-20B,1,113,V2 (Legal Grounding Ablation),4,3,0
+GPT-OSS-20B,2,113,V0 (Full Prompt),4,3,0
+GPT-OSS-20B,2,113,V2 (Legal Grounding Ablation),4,3,0
+GPT-OSS-20B,3,113,V0 (Full Prompt),4,3,0
+GPT-OSS-20B,3,113,V2 (Legal Grounding Ablation),4,3,0
+GPT-OSS-20B,1,114,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,1,114,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,2,114,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,2,114,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,3,114,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,3,114,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,1,116,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,1,116,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,2,116,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,2,116,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,3,116,V0 (Full Prompt),4,0,0
+GPT-OSS-20B,3,116,V2 (Legal Grounding Ablation),4,0,0
+GPT-OSS-20B,1,117,V0 (Full Prompt),2,0,1
+GPT-OSS-20B,1,117,V2 (Legal Grounding Ablation),2,0,1
+GPT-OSS-20B,2,117,V0 (Full Prompt),3,2,0
+GPT-OSS-20B,2,117,V2 (Legal Grounding Ablation),2,0,1
+GPT-OSS-20B,3,117,V0 (Full Prompt),2,0,1
+GPT-OSS-20B,3,117,V2 (Legal Grounding Ablation),2,0,1
+GPT-OSS-20B,1,118,V0 (Full Prompt),13,1,0
+GPT-OSS-20B,1,118,V2 (Legal Grounding Ablation),13,1,0
+GPT-OSS-20B,2,118,V0 (Full Prompt),0,0,13
+GPT-OSS-20B,2,118,V2 (Legal Grounding Ablation),13,1,0
+GPT-OSS-20B,3,118,V0 (Full Prompt),13,1,0
+GPT-OSS-20B,3,118,V2 (Legal Grounding Ablation),13,2,0
+GPT-OSS-20B,1,119,V0 (Full Prompt),9,0,0
+GPT-OSS-20B,1,119,V2 (Legal Grounding Ablation),9,0,0
+GPT-OSS-20B,2,119,V0 (Full Prompt),9,0,0
+GPT-OSS-20B,2,119,V2 (Legal Grounding Ablation),9,0,0
+GPT-OSS-20B,3,119,V0 (Full Prompt),9,0,0
+GPT-OSS-20B,3,119,V2 (Legal Grounding Ablation),9,0,0
+GPT-OSS-20B,1,121,V0 (Full Prompt),8,0,0
+GPT-OSS-20B,1,121,V2 (Legal Grounding Ablation),8,0,0
+GPT-OSS-20B,2,121,V0 (Full Prompt),8,0,0
+GPT-OSS-20B,2,121,V2 (Legal Grounding Ablation),8,0,0
+GPT-OSS-20B,3,121,V0 (Full Prompt),8,0,0
+GPT-OSS-20B,3,121,V2 (Legal Grounding Ablation),8,0,0
+GPT-OSS-20B,1,123,V0 (Full Prompt),15,12,0
+GPT-OSS-20B,1,123,V2 (Legal Grounding Ablation),15,12,0
+GPT-OSS-20B,2,123,V0 (Full Prompt),15,12,0
+GPT-OSS-20B,2,123,V2 (Legal Grounding Ablation),15,11,0
+GPT-OSS-20B,3,123,V0 (Full Prompt),15,10,0
+GPT-OSS-20B,3,123,V2 (Legal Grounding Ablation),15,11,0
+GPT-OSS-20B,1,124,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,1,124,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,2,124,V0 (Full Prompt),5,2,0
+GPT-OSS-20B,2,124,V2 (Legal Grounding Ablation),5,2,0
+GPT-OSS-20B,3,124,V0 (Full Prompt),5,0,0
+GPT-OSS-20B,3,124,V2 (Legal Grounding Ablation),5,0,0
+GPT-OSS-20B,1,125,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,1,125,V2 (Legal Grounding Ablation),10,0,0
+GPT-OSS-20B,2,125,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,2,125,V2 (Legal Grounding Ablation),10,0,0
+GPT-OSS-20B,3,125,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,3,125,V2 (Legal Grounding Ablation),10,0,0
+GPT-OSS-20B,1,126,V0 (Full Prompt),15,2,0
+GPT-OSS-20B,1,126,V2 (Legal Grounding Ablation),15,2,0
+GPT-OSS-20B,2,126,V0 (Full Prompt),15,1,0
+GPT-OSS-20B,2,126,V2 (Legal Grounding Ablation),15,2,0
+GPT-OSS-20B,3,126,V0 (Full Prompt),15,1,0
+GPT-OSS-20B,3,126,V2 (Legal Grounding Ablation),15,0,0
+GPT-OSS-20B,1,128,V0 (Full Prompt),2,2,0
+GPT-OSS-20B,1,128,V2 (Legal Grounding Ablation),0,0,2
+GPT-OSS-20B,2,128,V0 (Full Prompt),2,1,0
+GPT-OSS-20B,2,128,V2 (Legal Grounding Ablation),2,5,0
+GPT-OSS-20B,3,128,V0 (Full Prompt),1,0,1
+GPT-OSS-20B,3,128,V2 (Legal Grounding Ablation),2,0,0
+GPT-OSS-20B,1,129,V0 (Full Prompt),8,4,0
+GPT-OSS-20B,1,129,V2 (Legal Grounding Ablation),8,0,0
+GPT-OSS-20B,2,129,V0 (Full Prompt),8,2,0
+GPT-OSS-20B,2,129,V2 (Legal Grounding Ablation),8,8,0
+GPT-OSS-20B,3,129,V0 (Full Prompt),0,0,8
+GPT-OSS-20B,3,129,V2 (Legal Grounding Ablation),8,2,0
+GPT-OSS-20B,1,131,V0 (Full Prompt),1,0,0
+GPT-OSS-20B,1,131,V2 (Legal Grounding Ablation),1,0,0
+GPT-OSS-20B,2,131,V0 (Full Prompt),1,0,0
+GPT-OSS-20B,2,131,V2 (Legal Grounding Ablation),1,0,0
+GPT-OSS-20B,3,131,V0 (Full Prompt),1,0,0
+GPT-OSS-20B,3,131,V2 (Legal Grounding Ablation),1,0,0
+GPT-OSS-20B,1,132,V0 (Full Prompt),10,0,0
+GPT-OSS-20B,1,132,V2 (Legal Grounding Ablation),9,0,1
+GPT-OSS-20B,2,132,V0 (Full Prompt),9,0,1
+GPT-OSS-20B,2,132,V2 (Legal Grounding Ablation),10,0,0
+GPT-OSS-20B,3,132,V0 (Full Prompt),9,0,1
+GPT-OSS-20B,3,132,V2 (Legal Grounding Ablation),9,0,1
+GPT-OSS-20B,1,134,V0 (Full Prompt),12,2,0
+GPT-OSS-20B,1,134,V2 (Legal Grounding Ablation),12,1,0
+GPT-OSS-20B,2,134,V0 (Full Prompt),12,2,0
+GPT-OSS-20B,2,134,V2 (Legal Grounding Ablation),12,1,0
+GPT-OSS-20B,3,134,V0 (Full Prompt),12,1,0
+GPT-OSS-20B,3,134,V2 (Legal Grounding Ablation),12,1,0
+GPT-OSS-20B,1,135,V0 (Full Prompt),8,0,0
+GPT-OSS-20B,1,135,V2 (Legal Grounding Ablation),8,0,0
+GPT-OSS-20B,2,135,V0 (Full Prompt),8,0,0
+GPT-OSS-20B,2,135,V2 (Legal Grounding Ablation),8,0,0
+GPT-OSS-20B,3,135,V0 (Full Prompt),8,1,0
+GPT-OSS-20B,3,135,V2 (Legal Grounding Ablation),8,1,0
+GPT-OSS-20B,1,136,V0 (Full Prompt),7,1,0
+GPT-OSS-20B,1,136,V2 (Legal Grounding Ablation),7,1,0
+GPT-OSS-20B,2,136,V0 (Full Prompt),7,1,0
+GPT-OSS-20B,2,136,V2 (Legal Grounding Ablation),7,1,0
+GPT-OSS-20B,3,136,V0 (Full Prompt),7,1,0
+GPT-OSS-20B,3,136,V2 (Legal Grounding Ablation),7,1,0
+GPT-OSS-20B,1,138,V0 (Full Prompt),0,0,0
+GPT-OSS-20B,1,138,V2 (Legal Grounding Ablation),0,0,0
+GPT-OSS-20B,2,138,V0 (Full Prompt),0,2,0
+GPT-OSS-20B,2,138,V2 (Legal Grounding Ablation),0,2,0
+GPT-OSS-20B,3,138,V0 (Full Prompt),0,2,0
+GPT-OSS-20B,3,138,V2 (Legal Grounding Ablation),0,2,0
+GPT-OSS-20B,1,142,V0 (Full Prompt),10,2,0
+GPT-OSS-20B,1,142,V2 (Legal Grounding Ablation),9,2,1
+GPT-OSS-20B,2,142,V0 (Full Prompt),10,2,0
+GPT-OSS-20B,2,142,V2 (Legal Grounding Ablation),10,2,0
+GPT-OSS-20B,3,142,V0 (Full Prompt),9,1,1
+GPT-OSS-20B,3,142,V2 (Legal Grounding Ablation),9,2,1
+GPT-OSS-20B,1,143,V0 (Full Prompt),14,4,0
+GPT-OSS-20B,1,143,V2 (Legal Grounding Ablation),14,4,0
+GPT-OSS-20B,2,143,V0 (Full Prompt),14,4,0
+GPT-OSS-20B,2,143,V2 (Legal Grounding Ablation),14,4,0
+GPT-OSS-20B,3,143,V0 (Full Prompt),14,4,0
+GPT-OSS-20B,3,143,V2 (Legal Grounding Ablation),14,4,0
+Mistral-Medium-3.1,1,3,V0 (Full Prompt),12,2,0
+Mistral-Medium-3.1,1,3,V2 (Legal Grounding Ablation),12,2,0
+Mistral-Medium-3.1,2,3,V0 (Full Prompt),12,2,0
+Mistral-Medium-3.1,2,3,V2 (Legal Grounding Ablation),12,2,0
+Mistral-Medium-3.1,3,3,V0 (Full Prompt),12,2,0
+Mistral-Medium-3.1,3,3,V2 (Legal Grounding Ablation),12,2,0
+Mistral-Medium-3.1,1,4,V0 (Full Prompt),1,0,0
+Mistral-Medium-3.1,1,4,V2 (Legal Grounding Ablation),1,0,0
+Mistral-Medium-3.1,2,4,V0 (Full Prompt),1,0,0
+Mistral-Medium-3.1,2,4,V2 (Legal Grounding Ablation),1,0,0
+Mistral-Medium-3.1,3,4,V0 (Full Prompt),1,0,0
+Mistral-Medium-3.1,3,4,V2 (Legal Grounding Ablation),1,0,0
+Mistral-Medium-3.1,1,5,V0 (Full Prompt),3,1,0
+Mistral-Medium-3.1,1,5,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,2,5,V0 (Full Prompt),3,1,0
+Mistral-Medium-3.1,2,5,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,3,5,V0 (Full Prompt),3,1,0
+Mistral-Medium-3.1,3,5,V2 (Legal Grounding Ablation),3,1,0
+Mistral-Medium-3.1,1,6,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,1,6,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,2,6,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,2,6,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,3,6,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,3,6,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,1,7,V0 (Full Prompt),13,0,0
+Mistral-Medium-3.1,1,7,V2 (Legal Grounding Ablation),13,0,0
+Mistral-Medium-3.1,2,7,V0 (Full Prompt),13,0,0
+Mistral-Medium-3.1,2,7,V2 (Legal Grounding Ablation),13,0,0
+Mistral-Medium-3.1,3,7,V0 (Full Prompt),13,0,0
+Mistral-Medium-3.1,3,7,V2 (Legal Grounding Ablation),13,0,0
+Mistral-Medium-3.1,1,8,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,1,8,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,2,8,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,2,8,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,3,8,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,3,8,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,1,9,V0 (Full Prompt),0,4,0
+Mistral-Medium-3.1,1,9,V2 (Legal Grounding Ablation),0,4,0
+Mistral-Medium-3.1,2,9,V0 (Full Prompt),0,4,0
+Mistral-Medium-3.1,2,9,V2 (Legal Grounding Ablation),0,4,0
+Mistral-Medium-3.1,3,9,V0 (Full Prompt),0,4,0
+Mistral-Medium-3.1,3,9,V2 (Legal Grounding Ablation),0,4,0
+Mistral-Medium-3.1,1,10,V0 (Full Prompt),4,2,0
+Mistral-Medium-3.1,1,10,V2 (Legal Grounding Ablation),4,2,0
+Mistral-Medium-3.1,2,10,V0 (Full Prompt),4,2,0
+Mistral-Medium-3.1,2,10,V2 (Legal Grounding Ablation),4,2,0
+Mistral-Medium-3.1,3,10,V0 (Full Prompt),4,2,0
+Mistral-Medium-3.1,3,10,V2 (Legal Grounding Ablation),4,2,0
+Mistral-Medium-3.1,1,12,V0 (Full Prompt),8,2,0
+Mistral-Medium-3.1,1,12,V2 (Legal Grounding Ablation),8,2,0
+Mistral-Medium-3.1,2,12,V0 (Full Prompt),8,2,0
+Mistral-Medium-3.1,2,12,V2 (Legal Grounding Ablation),8,2,0
+Mistral-Medium-3.1,3,12,V0 (Full Prompt),8,2,0
+Mistral-Medium-3.1,3,12,V2 (Legal Grounding Ablation),8,2,0
+Mistral-Medium-3.1,1,13,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,1,13,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,2,13,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,2,13,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,3,13,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,3,13,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,1,16,V0 (Full Prompt),3,1,0
+Mistral-Medium-3.1,1,16,V2 (Legal Grounding Ablation),3,1,0
+Mistral-Medium-3.1,2,16,V0 (Full Prompt),3,1,0
+Mistral-Medium-3.1,2,16,V2 (Legal Grounding Ablation),3,1,0
+Mistral-Medium-3.1,3,16,V0 (Full Prompt),3,1,0
+Mistral-Medium-3.1,3,16,V2 (Legal Grounding Ablation),3,1,0
+Mistral-Medium-3.1,1,17,V0 (Full Prompt),2,1,0
+Mistral-Medium-3.1,1,17,V2 (Legal Grounding Ablation),2,1,0
+Mistral-Medium-3.1,2,17,V0 (Full Prompt),2,1,0
+Mistral-Medium-3.1,2,17,V2 (Legal Grounding Ablation),2,1,0
+Mistral-Medium-3.1,3,17,V0 (Full Prompt),2,1,0
+Mistral-Medium-3.1,3,17,V2 (Legal Grounding Ablation),2,1,0
+Mistral-Medium-3.1,1,18,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,1,18,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,2,18,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,2,18,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,3,18,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,3,18,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,1,19,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,1,19,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,2,19,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,2,19,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,3,19,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,3,19,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,1,20,V0 (Full Prompt),7,1,0
+Mistral-Medium-3.1,1,20,V2 (Legal Grounding Ablation),7,1,0
+Mistral-Medium-3.1,2,20,V0 (Full Prompt),7,1,0
+Mistral-Medium-3.1,2,20,V2 (Legal Grounding Ablation),7,1,0
+Mistral-Medium-3.1,3,20,V0 (Full Prompt),7,1,0
+Mistral-Medium-3.1,3,20,V2 (Legal Grounding Ablation),7,1,0
+Mistral-Medium-3.1,1,21,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,1,21,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,2,21,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,2,21,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,3,21,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,3,21,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,1,25,V0 (Full Prompt),11,0,0
+Mistral-Medium-3.1,1,25,V2 (Legal Grounding Ablation),11,0,0
+Mistral-Medium-3.1,2,25,V0 (Full Prompt),11,0,0
+Mistral-Medium-3.1,2,25,V2 (Legal Grounding Ablation),11,0,0
+Mistral-Medium-3.1,3,25,V0 (Full Prompt),11,0,0
+Mistral-Medium-3.1,3,25,V2 (Legal Grounding Ablation),11,0,0
+Mistral-Medium-3.1,1,26,V0 (Full Prompt),5,1,0
+Mistral-Medium-3.1,1,26,V2 (Legal Grounding Ablation),5,1,0
+Mistral-Medium-3.1,2,26,V0 (Full Prompt),5,1,0
+Mistral-Medium-3.1,2,26,V2 (Legal Grounding Ablation),5,1,0
+Mistral-Medium-3.1,3,26,V0 (Full Prompt),5,1,0
+Mistral-Medium-3.1,3,26,V2 (Legal Grounding Ablation),5,1,0
+Mistral-Medium-3.1,1,29,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,1,29,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,2,29,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,2,29,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,3,29,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,3,29,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,1,30,V0 (Full Prompt),6,4,1
+Mistral-Medium-3.1,1,30,V2 (Legal Grounding Ablation),6,4,1
+Mistral-Medium-3.1,2,30,V0 (Full Prompt),7,4,0
+Mistral-Medium-3.1,2,30,V2 (Legal Grounding Ablation),6,4,1
+Mistral-Medium-3.1,3,30,V0 (Full Prompt),7,4,0
+Mistral-Medium-3.1,3,30,V2 (Legal Grounding Ablation),6,4,1
+Mistral-Medium-3.1,1,32,V0 (Full Prompt),2,2,1
+Mistral-Medium-3.1,1,32,V2 (Legal Grounding Ablation),2,2,1
+Mistral-Medium-3.1,2,32,V0 (Full Prompt),3,2,0
+Mistral-Medium-3.1,2,32,V2 (Legal Grounding Ablation),2,2,1
+Mistral-Medium-3.1,3,32,V0 (Full Prompt),3,2,0
+Mistral-Medium-3.1,3,32,V2 (Legal Grounding Ablation),2,2,1
+Mistral-Medium-3.1,1,33,V0 (Full Prompt),10,4,0
+Mistral-Medium-3.1,1,33,V2 (Legal Grounding Ablation),10,5,0
+Mistral-Medium-3.1,2,33,V0 (Full Prompt),10,4,0
+Mistral-Medium-3.1,2,33,V2 (Legal Grounding Ablation),10,7,0
+Mistral-Medium-3.1,3,33,V0 (Full Prompt),10,4,0
+Mistral-Medium-3.1,3,33,V2 (Legal Grounding Ablation),10,4,0
+Mistral-Medium-3.1,1,34,V0 (Full Prompt),5,1,0
+Mistral-Medium-3.1,1,34,V2 (Legal Grounding Ablation),5,1,0
+Mistral-Medium-3.1,2,34,V0 (Full Prompt),5,1,0
+Mistral-Medium-3.1,2,34,V2 (Legal Grounding Ablation),5,1,0
+Mistral-Medium-3.1,3,34,V0 (Full Prompt),5,1,0
+Mistral-Medium-3.1,3,34,V2 (Legal Grounding Ablation),5,1,0
+Mistral-Medium-3.1,1,36,V0 (Full Prompt),12,0,0
+Mistral-Medium-3.1,1,36,V2 (Legal Grounding Ablation),12,0,0
+Mistral-Medium-3.1,2,36,V0 (Full Prompt),12,0,0
+Mistral-Medium-3.1,2,36,V2 (Legal Grounding Ablation),12,0,0
+Mistral-Medium-3.1,3,36,V0 (Full Prompt),12,0,0
+Mistral-Medium-3.1,3,36,V2 (Legal Grounding Ablation),12,0,0
+Mistral-Medium-3.1,1,38,V0 (Full Prompt),14,0,0
+Mistral-Medium-3.1,1,38,V2 (Legal Grounding Ablation),14,0,0
+Mistral-Medium-3.1,2,38,V0 (Full Prompt),14,0,0
+Mistral-Medium-3.1,2,38,V2 (Legal Grounding Ablation),14,0,0
+Mistral-Medium-3.1,3,38,V0 (Full Prompt),14,0,0
+Mistral-Medium-3.1,3,38,V2 (Legal Grounding Ablation),14,0,0
+Mistral-Medium-3.1,1,40,V0 (Full Prompt),1,3,0
+Mistral-Medium-3.1,1,40,V2 (Legal Grounding Ablation),1,3,0
+Mistral-Medium-3.1,2,40,V0 (Full Prompt),1,3,0
+Mistral-Medium-3.1,2,40,V2 (Legal Grounding Ablation),1,3,0
+Mistral-Medium-3.1,3,40,V0 (Full Prompt),1,3,0
+Mistral-Medium-3.1,3,40,V2 (Legal Grounding Ablation),1,3,0
+Mistral-Medium-3.1,1,41,V0 (Full Prompt),4,0,1
+Mistral-Medium-3.1,1,41,V2 (Legal Grounding Ablation),4,0,1
+Mistral-Medium-3.1,2,41,V0 (Full Prompt),4,0,1
+Mistral-Medium-3.1,2,41,V2 (Legal Grounding Ablation),4,0,1
+Mistral-Medium-3.1,3,41,V0 (Full Prompt),4,0,1
+Mistral-Medium-3.1,3,41,V2 (Legal Grounding Ablation),4,0,1
+Mistral-Medium-3.1,1,42,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,1,42,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,2,42,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,2,42,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,3,42,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,3,42,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,1,43,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,1,43,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,2,43,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,2,43,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,3,43,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,3,43,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,1,44,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,1,44,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,2,44,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,2,44,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,3,44,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,3,44,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,1,49,V0 (Full Prompt),7,0,1
+Mistral-Medium-3.1,1,49,V2 (Legal Grounding Ablation),7,0,1
+Mistral-Medium-3.1,2,49,V0 (Full Prompt),7,0,1
+Mistral-Medium-3.1,2,49,V2 (Legal Grounding Ablation),7,0,1
+Mistral-Medium-3.1,3,49,V0 (Full Prompt),7,0,1
+Mistral-Medium-3.1,3,49,V2 (Legal Grounding Ablation),7,0,1
+Mistral-Medium-3.1,1,50,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,1,50,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,2,50,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,2,50,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,3,50,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,3,50,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,1,51,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,1,51,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,2,51,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,2,51,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,3,51,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,3,51,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,1,53,V0 (Full Prompt),11,0,4
+Mistral-Medium-3.1,1,53,V2 (Legal Grounding Ablation),15,0,0
+Mistral-Medium-3.1,2,53,V0 (Full Prompt),11,0,4
+Mistral-Medium-3.1,2,53,V2 (Legal Grounding Ablation),15,0,0
+Mistral-Medium-3.1,3,53,V0 (Full Prompt),11,0,4
+Mistral-Medium-3.1,3,53,V2 (Legal Grounding Ablation),15,0,0
+Mistral-Medium-3.1,1,55,V0 (Full Prompt),4,17,0
+Mistral-Medium-3.1,1,55,V2 (Legal Grounding Ablation),4,17,0
+Mistral-Medium-3.1,2,55,V0 (Full Prompt),4,17,0
+Mistral-Medium-3.1,2,55,V2 (Legal Grounding Ablation),4,17,0
+Mistral-Medium-3.1,3,55,V0 (Full Prompt),4,17,0
+Mistral-Medium-3.1,3,55,V2 (Legal Grounding Ablation),4,17,0
+Mistral-Medium-3.1,1,56,V0 (Full Prompt),7,3,0
+Mistral-Medium-3.1,1,56,V2 (Legal Grounding Ablation),7,3,0
+Mistral-Medium-3.1,2,56,V0 (Full Prompt),7,3,0
+Mistral-Medium-3.1,2,56,V2 (Legal Grounding Ablation),7,3,0
+Mistral-Medium-3.1,3,56,V0 (Full Prompt),7,3,0
+Mistral-Medium-3.1,3,56,V2 (Legal Grounding Ablation),7,3,0
+Mistral-Medium-3.1,1,57,V0 (Full Prompt),7,0,0
+Mistral-Medium-3.1,1,57,V2 (Legal Grounding Ablation),7,0,0
+Mistral-Medium-3.1,2,57,V0 (Full Prompt),7,0,0
+Mistral-Medium-3.1,2,57,V2 (Legal Grounding Ablation),7,0,0
+Mistral-Medium-3.1,3,57,V0 (Full Prompt),7,0,0
+Mistral-Medium-3.1,3,57,V2 (Legal Grounding Ablation),7,0,0
+Mistral-Medium-3.1,1,58,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,1,58,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,2,58,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,2,58,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,3,58,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,3,58,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,1,59,V0 (Full Prompt),7,0,0
+Mistral-Medium-3.1,1,59,V2 (Legal Grounding Ablation),7,0,0
+Mistral-Medium-3.1,2,59,V0 (Full Prompt),7,0,0
+Mistral-Medium-3.1,2,59,V2 (Legal Grounding Ablation),7,0,0
+Mistral-Medium-3.1,3,59,V0 (Full Prompt),7,0,0
+Mistral-Medium-3.1,3,59,V2 (Legal Grounding Ablation),7,0,0
+Mistral-Medium-3.1,1,61,V0 (Full Prompt),6,0,0
+Mistral-Medium-3.1,1,61,V2 (Legal Grounding Ablation),6,0,0
+Mistral-Medium-3.1,2,61,V0 (Full Prompt),6,0,0
+Mistral-Medium-3.1,2,61,V2 (Legal Grounding Ablation),6,0,0
+Mistral-Medium-3.1,3,61,V0 (Full Prompt),6,0,0
+Mistral-Medium-3.1,3,61,V2 (Legal Grounding Ablation),6,0,0
+Mistral-Medium-3.1,1,62,V0 (Full Prompt),16,3,0
+Mistral-Medium-3.1,1,62,V2 (Legal Grounding Ablation),16,3,0
+Mistral-Medium-3.1,2,62,V0 (Full Prompt),16,3,0
+Mistral-Medium-3.1,2,62,V2 (Legal Grounding Ablation),16,3,0
+Mistral-Medium-3.1,3,62,V0 (Full Prompt),16,3,0
+Mistral-Medium-3.1,3,62,V2 (Legal Grounding Ablation),16,3,0
+Mistral-Medium-3.1,1,63,V0 (Full Prompt),5,3,0
+Mistral-Medium-3.1,1,63,V2 (Legal Grounding Ablation),5,3,0
+Mistral-Medium-3.1,2,63,V0 (Full Prompt),5,1,0
+Mistral-Medium-3.1,2,63,V2 (Legal Grounding Ablation),5,3,0
+Mistral-Medium-3.1,3,63,V0 (Full Prompt),5,2,0
+Mistral-Medium-3.1,3,63,V2 (Legal Grounding Ablation),5,1,0
+Mistral-Medium-3.1,1,65,V0 (Full Prompt),6,3,0
+Mistral-Medium-3.1,1,65,V2 (Legal Grounding Ablation),6,3,0
+Mistral-Medium-3.1,2,65,V0 (Full Prompt),6,3,0
+Mistral-Medium-3.1,2,65,V2 (Legal Grounding Ablation),6,3,0
+Mistral-Medium-3.1,3,65,V0 (Full Prompt),6,3,0
+Mistral-Medium-3.1,3,65,V2 (Legal Grounding Ablation),6,3,0
+Mistral-Medium-3.1,1,66,V0 (Full Prompt),7,1,0
+Mistral-Medium-3.1,1,66,V2 (Legal Grounding Ablation),7,1,0
+Mistral-Medium-3.1,2,66,V0 (Full Prompt),7,1,0
+Mistral-Medium-3.1,2,66,V2 (Legal Grounding Ablation),7,1,0
+Mistral-Medium-3.1,3,66,V0 (Full Prompt),7,1,0
+Mistral-Medium-3.1,3,66,V2 (Legal Grounding Ablation),7,1,0
+Mistral-Medium-3.1,1,68,V0 (Full Prompt),10,1,3
+Mistral-Medium-3.1,1,68,V2 (Legal Grounding Ablation),10,1,3
+Mistral-Medium-3.1,2,68,V0 (Full Prompt),10,1,3
+Mistral-Medium-3.1,2,68,V2 (Legal Grounding Ablation),10,1,3
+Mistral-Medium-3.1,3,68,V0 (Full Prompt),11,1,2
+Mistral-Medium-3.1,3,68,V2 (Legal Grounding Ablation),10,1,3
+Mistral-Medium-3.1,1,70,V0 (Full Prompt),0,7,0
+Mistral-Medium-3.1,1,70,V2 (Legal Grounding Ablation),0,7,0
+Mistral-Medium-3.1,2,70,V0 (Full Prompt),0,7,0
+Mistral-Medium-3.1,2,70,V2 (Legal Grounding Ablation),0,7,0
+Mistral-Medium-3.1,3,70,V0 (Full Prompt),0,7,0
+Mistral-Medium-3.1,3,70,V2 (Legal Grounding Ablation),0,7,0
+Mistral-Medium-3.1,1,71,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,1,71,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,2,71,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,2,71,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,3,71,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,3,71,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,1,72,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,1,72,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,2,72,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,2,72,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,3,72,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,3,72,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,1,78,V0 (Full Prompt),7,4,1
+Mistral-Medium-3.1,1,78,V2 (Legal Grounding Ablation),7,4,1
+Mistral-Medium-3.1,2,78,V0 (Full Prompt),8,4,0
+Mistral-Medium-3.1,2,78,V2 (Legal Grounding Ablation),8,4,0
+Mistral-Medium-3.1,3,78,V0 (Full Prompt),8,4,0
+Mistral-Medium-3.1,3,78,V2 (Legal Grounding Ablation),8,4,0
+Mistral-Medium-3.1,1,80,V0 (Full Prompt),5,0,0
+Mistral-Medium-3.1,1,80,V2 (Legal Grounding Ablation),5,0,0
+Mistral-Medium-3.1,2,80,V0 (Full Prompt),5,0,0
+Mistral-Medium-3.1,2,80,V2 (Legal Grounding Ablation),5,0,0
+Mistral-Medium-3.1,3,80,V0 (Full Prompt),5,0,0
+Mistral-Medium-3.1,3,80,V2 (Legal Grounding Ablation),5,0,0
+Mistral-Medium-3.1,1,83,V0 (Full Prompt),0,5,0
+Mistral-Medium-3.1,1,83,V2 (Legal Grounding Ablation),0,5,0
+Mistral-Medium-3.1,2,83,V0 (Full Prompt),0,5,0
+Mistral-Medium-3.1,2,83,V2 (Legal Grounding Ablation),0,5,0
+Mistral-Medium-3.1,3,83,V0 (Full Prompt),0,5,0
+Mistral-Medium-3.1,3,83,V2 (Legal Grounding Ablation),0,5,0
+Mistral-Medium-3.1,1,86,V0 (Full Prompt),13,2,2
+Mistral-Medium-3.1,1,86,V2 (Legal Grounding Ablation),13,2,2
+Mistral-Medium-3.1,2,86,V0 (Full Prompt),15,2,0
+Mistral-Medium-3.1,2,86,V2 (Legal Grounding Ablation),13,2,2
+Mistral-Medium-3.1,3,86,V0 (Full Prompt),13,2,2
+Mistral-Medium-3.1,3,86,V2 (Legal Grounding Ablation),13,2,2
+Mistral-Medium-3.1,1,87,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,1,87,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,2,87,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,2,87,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,3,87,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,3,87,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,1,88,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,1,88,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,2,88,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,2,88,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,3,88,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,3,88,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,1,89,V0 (Full Prompt),6,0,0
+Mistral-Medium-3.1,1,89,V2 (Legal Grounding Ablation),6,0,0
+Mistral-Medium-3.1,2,89,V0 (Full Prompt),6,0,0
+Mistral-Medium-3.1,2,89,V2 (Legal Grounding Ablation),6,0,0
+Mistral-Medium-3.1,3,89,V0 (Full Prompt),6,0,0
+Mistral-Medium-3.1,3,89,V2 (Legal Grounding Ablation),6,0,0
+Mistral-Medium-3.1,1,90,V0 (Full Prompt),6,1,0
+Mistral-Medium-3.1,1,90,V2 (Legal Grounding Ablation),6,1,0
+Mistral-Medium-3.1,2,90,V0 (Full Prompt),6,1,0
+Mistral-Medium-3.1,2,90,V2 (Legal Grounding Ablation),6,1,0
+Mistral-Medium-3.1,3,90,V0 (Full Prompt),6,1,0
+Mistral-Medium-3.1,3,90,V2 (Legal Grounding Ablation),6,1,0
+Mistral-Medium-3.1,1,91,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,1,91,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,2,91,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,2,91,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,3,91,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,3,91,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,1,92,V0 (Full Prompt),14,0,0
+Mistral-Medium-3.1,1,92,V2 (Legal Grounding Ablation),14,0,0
+Mistral-Medium-3.1,2,92,V0 (Full Prompt),14,0,0
+Mistral-Medium-3.1,2,92,V2 (Legal Grounding Ablation),14,0,0
+Mistral-Medium-3.1,3,92,V0 (Full Prompt),14,0,0
+Mistral-Medium-3.1,3,92,V2 (Legal Grounding Ablation),14,0,0
+Mistral-Medium-3.1,1,93,V0 (Full Prompt),8,2,0
+Mistral-Medium-3.1,1,93,V2 (Legal Grounding Ablation),8,2,0
+Mistral-Medium-3.1,2,93,V0 (Full Prompt),8,2,0
+Mistral-Medium-3.1,2,93,V2 (Legal Grounding Ablation),6,2,2
+Mistral-Medium-3.1,3,93,V0 (Full Prompt),8,2,0
+Mistral-Medium-3.1,3,93,V2 (Legal Grounding Ablation),8,2,0
+Mistral-Medium-3.1,1,94,V0 (Full Prompt),7,6,0
+Mistral-Medium-3.1,1,94,V2 (Legal Grounding Ablation),7,6,0
+Mistral-Medium-3.1,2,94,V0 (Full Prompt),7,6,0
+Mistral-Medium-3.1,2,94,V2 (Legal Grounding Ablation),7,6,0
+Mistral-Medium-3.1,3,94,V0 (Full Prompt),7,6,0
+Mistral-Medium-3.1,3,94,V2 (Legal Grounding Ablation),7,6,0
+Mistral-Medium-3.1,1,95,V0 (Full Prompt),6,5,0
+Mistral-Medium-3.1,1,95,V2 (Legal Grounding Ablation),6,5,0
+Mistral-Medium-3.1,2,95,V0 (Full Prompt),6,5,0
+Mistral-Medium-3.1,2,95,V2 (Legal Grounding Ablation),6,5,0
+Mistral-Medium-3.1,3,95,V0 (Full Prompt),6,5,0
+Mistral-Medium-3.1,3,95,V2 (Legal Grounding Ablation),6,5,0
+Mistral-Medium-3.1,1,96,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,1,96,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,2,96,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,2,96,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,3,96,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,3,96,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,1,97,V0 (Full Prompt),17,0,0
+Mistral-Medium-3.1,1,97,V2 (Legal Grounding Ablation),17,0,0
+Mistral-Medium-3.1,2,97,V0 (Full Prompt),17,0,0
+Mistral-Medium-3.1,2,97,V2 (Legal Grounding Ablation),17,0,0
+Mistral-Medium-3.1,3,97,V0 (Full Prompt),17,0,0
+Mistral-Medium-3.1,3,97,V2 (Legal Grounding Ablation),17,0,0
+Mistral-Medium-3.1,1,98,V0 (Full Prompt),8,0,0
+Mistral-Medium-3.1,1,98,V2 (Legal Grounding Ablation),8,0,0
+Mistral-Medium-3.1,2,98,V0 (Full Prompt),8,0,0
+Mistral-Medium-3.1,2,98,V2 (Legal Grounding Ablation),8,0,0
+Mistral-Medium-3.1,3,98,V0 (Full Prompt),8,0,0
+Mistral-Medium-3.1,3,98,V2 (Legal Grounding Ablation),8,0,0
+Mistral-Medium-3.1,1,99,V0 (Full Prompt),3,6,0
+Mistral-Medium-3.1,1,99,V2 (Legal Grounding Ablation),3,6,0
+Mistral-Medium-3.1,2,99,V0 (Full Prompt),3,6,0
+Mistral-Medium-3.1,2,99,V2 (Legal Grounding Ablation),3,6,0
+Mistral-Medium-3.1,3,99,V0 (Full Prompt),3,6,0
+Mistral-Medium-3.1,3,99,V2 (Legal Grounding Ablation),3,6,0
+Mistral-Medium-3.1,1,100,V0 (Full Prompt),5,0,0
+Mistral-Medium-3.1,1,100,V2 (Legal Grounding Ablation),5,0,0
+Mistral-Medium-3.1,2,100,V0 (Full Prompt),5,0,0
+Mistral-Medium-3.1,2,100,V2 (Legal Grounding Ablation),5,0,0
+Mistral-Medium-3.1,3,100,V0 (Full Prompt),5,0,0
+Mistral-Medium-3.1,3,100,V2 (Legal Grounding Ablation),5,0,0
+Mistral-Medium-3.1,1,101,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,1,101,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,2,101,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,2,101,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,3,101,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,3,101,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,1,102,V0 (Full Prompt),9,0,0
+Mistral-Medium-3.1,1,102,V2 (Legal Grounding Ablation),9,0,0
+Mistral-Medium-3.1,2,102,V0 (Full Prompt),9,0,0
+Mistral-Medium-3.1,2,102,V2 (Legal Grounding Ablation),9,0,0
+Mistral-Medium-3.1,3,102,V0 (Full Prompt),9,0,0
+Mistral-Medium-3.1,3,102,V2 (Legal Grounding Ablation),9,0,0
+Mistral-Medium-3.1,1,103,V0 (Full Prompt),26,1,0
+Mistral-Medium-3.1,1,103,V2 (Legal Grounding Ablation),26,1,0
+Mistral-Medium-3.1,2,103,V0 (Full Prompt),26,1,0
+Mistral-Medium-3.1,2,103,V2 (Legal Grounding Ablation),26,1,0
+Mistral-Medium-3.1,3,103,V0 (Full Prompt),26,1,0
+Mistral-Medium-3.1,3,103,V2 (Legal Grounding Ablation),26,1,0
+Mistral-Medium-3.1,1,104,V0 (Full Prompt),10,3,0
+Mistral-Medium-3.1,1,104,V2 (Legal Grounding Ablation),10,3,0
+Mistral-Medium-3.1,2,104,V0 (Full Prompt),10,3,0
+Mistral-Medium-3.1,2,104,V2 (Legal Grounding Ablation),10,3,0
+Mistral-Medium-3.1,3,104,V0 (Full Prompt),10,3,0
+Mistral-Medium-3.1,3,104,V2 (Legal Grounding Ablation),10,3,0
+Mistral-Medium-3.1,1,106,V0 (Full Prompt),0,0,1
+Mistral-Medium-3.1,1,106,V2 (Legal Grounding Ablation),1,0,0
+Mistral-Medium-3.1,2,106,V0 (Full Prompt),0,0,1
+Mistral-Medium-3.1,2,106,V2 (Legal Grounding Ablation),1,0,0
+Mistral-Medium-3.1,3,106,V0 (Full Prompt),0,0,1
+Mistral-Medium-3.1,3,106,V2 (Legal Grounding Ablation),1,0,0
+Mistral-Medium-3.1,1,111,V0 (Full Prompt),12,7,0
+Mistral-Medium-3.1,1,111,V2 (Legal Grounding Ablation),12,7,0
+Mistral-Medium-3.1,2,111,V0 (Full Prompt),11,7,1
+Mistral-Medium-3.1,2,111,V2 (Legal Grounding Ablation),12,7,0
+Mistral-Medium-3.1,3,111,V0 (Full Prompt),12,7,0
+Mistral-Medium-3.1,3,111,V2 (Legal Grounding Ablation),12,7,0
+Mistral-Medium-3.1,1,113,V0 (Full Prompt),4,3,0
+Mistral-Medium-3.1,1,113,V2 (Legal Grounding Ablation),4,3,0
+Mistral-Medium-3.1,2,113,V0 (Full Prompt),4,3,0
+Mistral-Medium-3.1,2,113,V2 (Legal Grounding Ablation),4,3,0
+Mistral-Medium-3.1,3,113,V0 (Full Prompt),4,3,0
+Mistral-Medium-3.1,3,113,V2 (Legal Grounding Ablation),4,3,0
+Mistral-Medium-3.1,1,114,V0 (Full Prompt),5,0,0
+Mistral-Medium-3.1,1,114,V2 (Legal Grounding Ablation),5,0,0
+Mistral-Medium-3.1,2,114,V0 (Full Prompt),5,0,0
+Mistral-Medium-3.1,2,114,V2 (Legal Grounding Ablation),5,0,0
+Mistral-Medium-3.1,3,114,V0 (Full Prompt),5,0,0
+Mistral-Medium-3.1,3,114,V2 (Legal Grounding Ablation),5,0,0
+Mistral-Medium-3.1,1,116,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,1,116,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,2,116,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,2,116,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,3,116,V0 (Full Prompt),4,0,0
+Mistral-Medium-3.1,3,116,V2 (Legal Grounding Ablation),4,0,0
+Mistral-Medium-3.1,1,117,V0 (Full Prompt),3,0,0
+Mistral-Medium-3.1,1,117,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,2,117,V0 (Full Prompt),3,2,0
+Mistral-Medium-3.1,2,117,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,3,117,V0 (Full Prompt),3,2,0
+Mistral-Medium-3.1,3,117,V2 (Legal Grounding Ablation),3,0,0
+Mistral-Medium-3.1,1,118,V0 (Full Prompt),13,2,0
+Mistral-Medium-3.1,1,118,V2 (Legal Grounding Ablation),13,2,0
+Mistral-Medium-3.1,2,118,V0 (Full Prompt),13,2,0
+Mistral-Medium-3.1,2,118,V2 (Legal Grounding Ablation),13,2,0
+Mistral-Medium-3.1,3,118,V0 (Full Prompt),13,2,0
+Mistral-Medium-3.1,3,118,V2 (Legal Grounding Ablation),13,2,0
+Mistral-Medium-3.1,1,119,V0 (Full Prompt),9,0,0
+Mistral-Medium-3.1,1,119,V2 (Legal Grounding Ablation),9,0,0
+Mistral-Medium-3.1,2,119,V0 (Full Prompt),9,0,0
+Mistral-Medium-3.1,2,119,V2 (Legal Grounding Ablation),9,0,0
+Mistral-Medium-3.1,3,119,V0 (Full Prompt),9,0,0
+Mistral-Medium-3.1,3,119,V2 (Legal Grounding Ablation),9,0,0
+Mistral-Medium-3.1,1,121,V0 (Full Prompt),8,0,0
+Mistral-Medium-3.1,1,121,V2 (Legal Grounding Ablation),8,0,0
+Mistral-Medium-3.1,2,121,V0 (Full Prompt),8,0,0
+Mistral-Medium-3.1,2,121,V2 (Legal Grounding Ablation),8,0,0
+Mistral-Medium-3.1,3,121,V0 (Full Prompt),8,0,0
+Mistral-Medium-3.1,3,121,V2 (Legal Grounding Ablation),8,0,0
+Mistral-Medium-3.1,1,123,V0 (Full Prompt),15,12,0
+Mistral-Medium-3.1,1,123,V2 (Legal Grounding Ablation),15,12,0
+Mistral-Medium-3.1,2,123,V0 (Full Prompt),15,12,0
+Mistral-Medium-3.1,2,123,V2 (Legal Grounding Ablation),15,12,0
+Mistral-Medium-3.1,3,123,V0 (Full Prompt),15,12,0
+Mistral-Medium-3.1,3,123,V2 (Legal Grounding Ablation),15,12,0
+Mistral-Medium-3.1,1,124,V0 (Full Prompt),5,2,0
+Mistral-Medium-3.1,1,124,V2 (Legal Grounding Ablation),5,2,0
+Mistral-Medium-3.1,2,124,V0 (Full Prompt),5,2,0
+Mistral-Medium-3.1,2,124,V2 (Legal Grounding Ablation),5,2,0
+Mistral-Medium-3.1,3,124,V0 (Full Prompt),5,2,0
+Mistral-Medium-3.1,3,124,V2 (Legal Grounding Ablation),5,2,0
+Mistral-Medium-3.1,1,125,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,1,125,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,2,125,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,2,125,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,3,125,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,3,125,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,1,126,V0 (Full Prompt),15,2,0
+Mistral-Medium-3.1,1,126,V2 (Legal Grounding Ablation),15,2,0
+Mistral-Medium-3.1,2,126,V0 (Full Prompt),15,2,0
+Mistral-Medium-3.1,2,126,V2 (Legal Grounding Ablation),15,2,0
+Mistral-Medium-3.1,3,126,V0 (Full Prompt),15,2,0
+Mistral-Medium-3.1,3,126,V2 (Legal Grounding Ablation),15,1,0
+Mistral-Medium-3.1,1,128,V0 (Full Prompt),2,10,0
+Mistral-Medium-3.1,1,128,V2 (Legal Grounding Ablation),2,10,0
+Mistral-Medium-3.1,2,128,V0 (Full Prompt),2,10,0
+Mistral-Medium-3.1,2,128,V2 (Legal Grounding Ablation),2,10,0
+Mistral-Medium-3.1,3,128,V0 (Full Prompt),2,10,0
+Mistral-Medium-3.1,3,128,V2 (Legal Grounding Ablation),2,10,0
+Mistral-Medium-3.1,1,129,V0 (Full Prompt),8,5,0
+Mistral-Medium-3.1,1,129,V2 (Legal Grounding Ablation),8,5,0
+Mistral-Medium-3.1,2,129,V0 (Full Prompt),8,7,0
+Mistral-Medium-3.1,2,129,V2 (Legal Grounding Ablation),8,3,0
+Mistral-Medium-3.1,3,129,V0 (Full Prompt),8,3,0
+Mistral-Medium-3.1,3,129,V2 (Legal Grounding Ablation),8,5,0
+Mistral-Medium-3.1,1,131,V0 (Full Prompt),0,0,1
+Mistral-Medium-3.1,1,131,V2 (Legal Grounding Ablation),0,0,1
+Mistral-Medium-3.1,2,131,V0 (Full Prompt),0,0,1
+Mistral-Medium-3.1,2,131,V2 (Legal Grounding Ablation),0,0,1
+Mistral-Medium-3.1,3,131,V0 (Full Prompt),0,0,1
+Mistral-Medium-3.1,3,131,V2 (Legal Grounding Ablation),0,0,1
+Mistral-Medium-3.1,1,132,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,1,132,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,2,132,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,2,132,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,3,132,V0 (Full Prompt),10,0,0
+Mistral-Medium-3.1,3,132,V2 (Legal Grounding Ablation),10,0,0
+Mistral-Medium-3.1,1,134,V0 (Full Prompt),12,2,0
+Mistral-Medium-3.1,1,134,V2 (Legal Grounding Ablation),12,2,0
+Mistral-Medium-3.1,2,134,V0 (Full Prompt),12,2,0
+Mistral-Medium-3.1,2,134,V2 (Legal Grounding Ablation),12,2,0
+Mistral-Medium-3.1,3,134,V0 (Full Prompt),12,2,0
+Mistral-Medium-3.1,3,134,V2 (Legal Grounding Ablation),12,2,0
+Mistral-Medium-3.1,1,135,V0 (Full Prompt),8,0,0
+Mistral-Medium-3.1,1,135,V2 (Legal Grounding Ablation),8,1,0
+Mistral-Medium-3.1,2,135,V0 (Full Prompt),8,0,0
+Mistral-Medium-3.1,2,135,V2 (Legal Grounding Ablation),8,1,0
+Mistral-Medium-3.1,3,135,V0 (Full Prompt),6,0,2
+Mistral-Medium-3.1,3,135,V2 (Legal Grounding Ablation),8,1,0
+Mistral-Medium-3.1,1,136,V0 (Full Prompt),7,1,0
+Mistral-Medium-3.1,1,136,V2 (Legal Grounding Ablation),7,1,0
+Mistral-Medium-3.1,2,136,V0 (Full Prompt),7,1,0
+Mistral-Medium-3.1,2,136,V2 (Legal Grounding Ablation),7,1,0
+Mistral-Medium-3.1,3,136,V0 (Full Prompt),7,1,0
+Mistral-Medium-3.1,3,136,V2 (Legal Grounding Ablation),7,1,0
+Mistral-Medium-3.1,1,138,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,1,138,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,2,138,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,2,138,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,3,138,V0 (Full Prompt),0,0,0
+Mistral-Medium-3.1,3,138,V2 (Legal Grounding Ablation),0,0,0
+Mistral-Medium-3.1,1,142,V0 (Full Prompt),10,2,0
+Mistral-Medium-3.1,1,142,V2 (Legal Grounding Ablation),10,2,0
+Mistral-Medium-3.1,2,142,V0 (Full Prompt),10,2,0
+Mistral-Medium-3.1,2,142,V2 (Legal Grounding Ablation),10,2,0
+Mistral-Medium-3.1,3,142,V0 (Full Prompt),10,2,0
+Mistral-Medium-3.1,3,142,V2 (Legal Grounding Ablation),10,2,0
+Mistral-Medium-3.1,1,143,V0 (Full Prompt),14,4,0
+Mistral-Medium-3.1,1,143,V2 (Legal Grounding Ablation),14,4,0
+Mistral-Medium-3.1,2,143,V0 (Full Prompt),14,4,0
+Mistral-Medium-3.1,2,143,V2 (Legal Grounding Ablation),14,4,0
+Mistral-Medium-3.1,3,143,V0 (Full Prompt),14,4,0
+Mistral-Medium-3.1,3,143,V2 (Legal Grounding Ablation),14,4,0
