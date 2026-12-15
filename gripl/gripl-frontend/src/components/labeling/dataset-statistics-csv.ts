@@ -3,7 +3,7 @@ import { getDatasetStatisticsRows } from "./dataset-statistics-rows";
 
 function csvCell(value: string | number | null): string {
     if (value === null) return "";
-    if (typeof value === "number") return String(value);
+    if (typeof value === "number") return String(value).replace(".", ",");
 
     // Keep user-defined dataset names as text when opened in a spreadsheet.
     const text = /^\s*[=+\-@]/.test(value) ? `'${value}` : value;
@@ -30,5 +30,5 @@ export function buildDatasetStatisticsCsv(
         rows.push([row.label, "SD", ...summaries.map(summary => summary.standardDeviation)]);
     }
 
-    return rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+    return rows.map(row => row.map(csvCell).join(";")).join("\r\n");
 }

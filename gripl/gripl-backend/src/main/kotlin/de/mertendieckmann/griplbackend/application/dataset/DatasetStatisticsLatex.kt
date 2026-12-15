@@ -37,7 +37,14 @@ object DatasetStatisticsLatex {
 
             appendLine("\\begin{tabular}{l${"rr".repeat(columns.size)}}")
             appendLine("\\hline")
-            row("", columns.map { (name, _) -> span(escape(name)) })
+            row("", columns.map { (name, _) ->
+                val title = escape(name)
+                if (name.length <= 16) {
+                    span(title)
+                } else {
+                    span("\\parbox[b]{2.6cm}{\\centering $title}")
+                }
+            })
             appendLine("\\hline")
             totals("Test cases (total)", DatasetStatistics::testCasesTotal)
             totals("Test cases (de)", DatasetStatistics::testCasesDe)
