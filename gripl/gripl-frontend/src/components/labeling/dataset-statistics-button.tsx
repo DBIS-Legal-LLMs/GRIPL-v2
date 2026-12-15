@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChartColumn, Download } from "lucide-react";
 import DatasetStatisticsTable from "@/components/labeling/dataset-statistics-table";
+import { buildDatasetStatisticsCsv } from "./dataset-statistics-csv";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MultiSelect } from "@/components/ui/multi-select";
@@ -22,6 +23,17 @@ async function postStatistics(path: string, body: string, signal: AbortSignal) {
     });
     if (!response.ok) throw new Error(await extractErrorDetails(response));
     return response;
+}
+
+function downloadFile(blob: Blob, filename: string) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function SelectedReport({ body, perClass }: { body: string; perClass: boolean }) {
@@ -59,14 +71,7 @@ function SelectedReport({ body, perClass }: { body: string; perClass: boolean })
             const response = await postStatistics("/api/dataset/statistics/latex?perClass=" + perClass, body, request.signal);
             const blob = await response.blob();
             if (request.signal.aborted) return;
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "dataset-statistics.tex";
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            downloadFile(blob, "dataset-statistics.tex");
         } catch (cause) {
             if (!request.signal.aborted) showError("Failed to download statistics", toErrorMessage(cause));
         } finally {
@@ -88,9 +93,22 @@ function SelectedReport({ body, perClass }: { body: string; perClass: boolean })
     return (
         <div className="min-w-0 space-y-3">
             <DatasetStatisticsTable report={report} perClass={perClass} />
-            <Button variant="outline" disabled={downloading} onClick={download}>
-                {downloading ? <Spinner size="small" /> : <Download />} Download LaTeX
-            </Button>
+            <div className="flex flex-wrap gap-2">
+                <Button variant="outline" disabled={downloading} onClick={download}>
+                    {downloading ? <Spinner size="small" /> : <Download />} Download LaTeX
+                </Button>
+
+                <Button
+                    variant="outline"
+                    onClick={() => {
+                        const csv = buildDatasetStatisticsCsv(report, perClass);
+                        const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+                        downloadFile(blob, "dataset-statistics.csv");
+                    }}
+                >
+                    <Download /> Download CSV
+                </Button>
+            </div>
         </div>
     );
 }

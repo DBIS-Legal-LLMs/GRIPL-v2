@@ -1,29 +1,10 @@
 import { Fragment } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { GDPR_CATEGORIES, toBackendGdprProcessingClass } from "@/models/GdprCategory";
-import type { CountSummary, DatasetStatistics, DatasetStatisticsReport } from "@/models/dto/DatasetStatistics";
 
-interface Metric {
-    label: string;
-    summary: (stats: DatasetStatistics) => CountSummary;
-}
+import { getDatasetStatisticsRows } from "./dataset-statistics-rows";
+import type { DatasetStatisticsReport } from "@/models/dto/DatasetStatistics";
 
-const structuralMetrics: Metric[] = [
-    { label: "Data objects", summary: s => s.dataObjects },
-    { label: "Data associations", summary: s => s.dataAssociations },
-    { label: "Events", summary: s => s.events },
-    { label: "Gateways", summary: s => s.gateways },
-    { label: "Pools", summary: s => s.pools },
-    { label: "Lanes", summary: s => s.lanes },
-    { label: "Message flows", summary: s => s.messageFlows },
-    { label: "Annotations", summary: s => s.annotations },
-];
 
-const criticalMetric: Metric = { label: "Activities (critical)", summary: s => s.criticalActivities };
-const classMetrics: Metric[] = GDPR_CATEGORIES.map(category => ({
-    label: category.label,
-    summary: s => s.perClass[toBackendGdprProcessingClass(category.value)],
-}));
 
 const rowHeading = "sticky left-0 z-10 bg-background px-3 py-2 text-left font-medium whitespace-nowrap";
 const valueCell = "whitespace-nowrap px-3 py-2 text-right tabular-nums";
@@ -33,27 +14,7 @@ export default function DatasetStatisticsTable({ report, perClass }: {
     report: DatasetStatisticsReport;
     perClass: boolean;
 }) {
-    const columns = report.datasets.map(dataset => ({
-        key: String(dataset.datasetId), name: dataset.datasetName, stats: dataset.statistics,
-    }));
-    if (report.total) columns.push({ key: "total", name: "Total", stats: report.total });
-
-    const labelMetrics = perClass ? classMetrics : [criticalMetric];
-    const totals: { label: string; value: (stats: DatasetStatistics) => number }[] = [
-        { label: "Test cases (total)", value: s => s.testCasesTotal },
-        { label: "Test cases (de)", value: s => s.testCasesDe },
-        { label: "Test cases (en)", value: s => s.testCasesEn },
-        { label: "Activities", value: s => s.activities.total },
-        ...labelMetrics.map(({ label, summary }) => ({
-            label, value: (s: DatasetStatistics) => summary(s).total,
-        })),
-    ];
-    const distributions: Metric[] = [
-        { label: "Activities (total)", summary: s => s.activities },
-        ...labelMetrics,
-        ...structuralMetrics,
-    ];
-
+    const { columns, totals, distributions } = getDatasetStatisticsRows(report, perClass);
     return (
         <Table>
             <caption className="sr-only">Dataset totals, means and sample standard deviations per test case</caption>
