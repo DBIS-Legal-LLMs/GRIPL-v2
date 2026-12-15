@@ -168,9 +168,11 @@ merge into dev/main ──► CI builds the images ──► ghcr.io/dbis-legal-
   one at a time (three attempts each): pulled in parallel, images that share layers make containerd fail
   with `failed commit on ref layer-sha256...`.
 * **Backup before every update that replaces something.** A dry run of `up` decides whether anything changes;
-  if so, Postgres (GRIPL) and MongoDB (auth-service) are dumped to
+  if so, Postgres (GRIPL) and MongoDB (auth-service, RAGulate) are dumped to
   `/srv/gripl/backups/<env>/<app>/<timestamp>-before-update/` (newest 5 kept, `BACKUP_KEEP`, `BACKUP_DIR`), and on
-  prod the Neo4j and RAG volumes are archived when the RAG service is about to be replaced (`BACKUP_VOLUMES=1|0`).
+  prod the Neo4j and RAG volumes (GRIPL or RAGulate) are archived when the RAG service is about to be replaced
+  (`BACKUP_VOLUMES=1|0`). The script finds what to back up by the stack's service names (`gripl-postgres`,
+  `auth-mongo`, `ragulate-mongo`, `<app>-rag` + `<app>-neo4j`); a stack without one of them skips that step.
   The dumps are read back once to prove they are usable. **If the backup fails, nothing is updated.** A migration that
   a new backend applies cannot be undone by going back to the old image, so this is how you get the data back.
   These backups are on the same server; they do not replace an off-server copy (SERVER-SETUP.md, part 11).
