@@ -1,7 +1,7 @@
 # Server deployment
 
 How auth-service and GRIPL (and later RAGulate) run on the shared server
-`project-gripl` (`134.60.71.167`), in two environments: **prod** (branch `main`)
+`project-gripl` (`134.60.71.165`), in two environments: **prod** (branch `main`)
 and **dev** (branch `dev`).
 
 > **The server is reachable from the internet on ports 80 and 443.** Everything
@@ -39,9 +39,9 @@ and **dev** (branch `dev`).
   the environment network. auth-service has no public address of its own unless
   `AUTH_EXPOSE=true`.
 * **Host names.** There is no domain yet, so the names come from
-  [nip.io](https://nip.io): `gripl.134.60.71.167.nip.io` resolves to the server's IP
-  (as does any other name in front of `.134.60.71.167.nip.io`). One IP can only serve
-  several sites by host name, which is why plain `https://134.60.71.167/` is not
+  [nip.io](https://nip.io): `gripl.134.60.71.165.nip.io` resolves to the server's IP
+  (as does any other name in front of `.134.60.71.165.nip.io`). One IP can only serve
+  several sites by host name, which is why plain `https://134.60.71.165/` is not
   enough. With a real domain later, only `GRIPL_HOST` / `BASE_DOMAIN` change.
 * **The service names are part of the contract.** The frontend image has the proxy
   targets baked in at build time (`http://gripl-backend:8080`, `http://gripl-rag:8081`,
@@ -129,7 +129,7 @@ bin/init-stack.sh prod/gripl "$G" main deploy/gripl/docker-compose.yml
 bin/init-stack.sh dev/gripl  "$G" dev  deploy/gripl/docker-compose.yml
 
 # the self-signed certificate Traefik serves (see "HTTPS" below)
-cd traefik && repo/deploy/traefik/make-selfsigned-cert.sh 134.60.71.167.nip.io 134.60.71.167 && cd ..
+cd traefik && repo/deploy/traefik/make-selfsigned-cert.sh 134.60.71.165.nip.io 134.60.71.165 && cd ..
 ```
 
 Fill in the `.env` / `rag.env` files (the init script created them from the
@@ -240,7 +240,7 @@ of the pipeline is possible via *Actions → CI → Run workflow*.
 
 Port 80 only redirects to HTTPS; every site lives on 443. Until the project has a
 domain, Traefik serves a **self-signed certificate**
-(`traefik/make-selfsigned-cert.sh`), valid for `*.134.60.71.167.nip.io` and the IP.
+(`traefik/make-selfsigned-cert.sh`), valid for `*.134.60.71.165.nip.io` and the IP.
 The connection is encrypted, but browsers warn on every new visit. Two ways around
 the warning for the people who work with it regularly: install `traefik/certs/ca.crt`
 as a trusted CA on their machine (it is a small private CA created by the script,

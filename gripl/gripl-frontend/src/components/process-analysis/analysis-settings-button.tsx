@@ -38,7 +38,11 @@ export default function AnalysisSettingsButton({settings}: AnalysisSettingsButto
     return <Dialog open={open} onOpenChange={setOpen}>
         <Button
             variant="outline"
-            className={settings.isLoaded && !settings.isConfigured ? "border-amber-500 text-amber-600 dark:text-amber-400" : undefined}
+            className={settings.isLoaded && !settings.isConfigured
+                // Amber hover instead of the (green) accent — the default hover
+                // would clash with the yellow "not configured" warning styling.
+                ? "border-amber-500 text-amber-600 hover:border-amber-500 hover:bg-amber-500/10 hover:text-amber-600 dark:text-amber-400 dark:hover:text-amber-400"
+                : undefined}
             onClick={() => setOpen(true)}
         >
             {settings.isLoaded && !settings.isConfigured

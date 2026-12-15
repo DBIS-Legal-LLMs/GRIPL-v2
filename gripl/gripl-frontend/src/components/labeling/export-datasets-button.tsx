@@ -16,7 +16,27 @@ interface ExportDatasetsButtonProps {
 
 /**
  * Downloads a ZIP with dataset.csv and evaluation_data.csv (incl. labels) in the format of the original Postgres export.
+ * With a dataset only that one is exported, without all datasets.
+ * Shared by ExportDatasetsButton and the per-dataset actions menu.
  */
+export async function exportDatasets(dataset?: Dataset): Promise<void> {
+    const url = dataset ? `/api/dataset/${dataset.id}/export` : "/api/dataset/export";
+    const response = await authenticatedFetch(url);
+    if (!response.ok) {
+        throw new Error(await extractErrorDetails(response));
+    }
+    const fileName = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)"?/)?.[1]
+        ?? "gripl-datasets.zip";
+    const objectUrl = URL.createObjectURL(await response.blob());
+    const a = document.createElement("a");
+    a.href = objectUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(objectUrl);
+}
+
 export default function ExportDatasetsButton({ dataset }: ExportDatasetsButtonProps) {
 
     const [isLoading, setIsLoading] = useState(false);
@@ -25,21 +45,7 @@ export default function ExportDatasetsButton({ dataset }: ExportDatasetsButtonPr
     async function handleExport() {
         setIsLoading(true);
         try {
-            const url = dataset ? `/api/dataset/${dataset.id}/export` : "/api/dataset/export";
-            const response = await authenticatedFetch(url);
-            if (!response.ok) {
-                throw new Error(await extractErrorDetails(response));
-            }
-            const fileName = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)"?/)?.[1]
-                ?? "gripl-datasets.zip";
-            const objectUrl = URL.createObjectURL(await response.blob());
-            const a = document.createElement("a");
-            a.href = objectUrl;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(objectUrl);
+            await exportDatasets(dataset);
         } catch (error) {
             console.error("There was an error exporting the dataset(s):", error);
             showError("Failed to export", toErrorMessage(error));

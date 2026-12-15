@@ -50,7 +50,8 @@ export default function DeleteSelectedButton({models, onCleared}: DeleteSelected
 
     return <Dialog open={open} onOpenChange={setOpen}>
         <Button
-            variant="destructive"
+            variant="outline"
+            className="hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
             onClick={() => setOpen(true)}
             disabled={models.length === 0}
         >

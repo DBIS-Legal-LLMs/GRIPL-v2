@@ -9,30 +9,34 @@ import {
     DialogTitle
 } from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
-import {Trash2} from "lucide-react";
-import React from "react";
 import deleteDataset from "@/actions/delete-dataset";
 import {useRouter} from "next/navigation";
 import {Dataset} from "@/models/dto/Dataset";
 
-interface DeleteDatasetButtonProps {
+interface DeleteDatasetDialogProps {
     dataset: Dataset;
     testCaseCount: number;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
 }
 
-export default function DeleteDatasetButton({ dataset, testCaseCount }: DeleteDatasetButtonProps) {
+/**
+ * Controlled dialog (open state lives in the parent, e.g. DatasetActionsMenu)
+ * so it can be opened from a dropdown menu item — the dialog must not be a
+ * child of the dropdown content, which unmounts when the menu closes.
+ */
+export default function DeleteDatasetDialog({dataset, testCaseCount, open, onOpenChange}: DeleteDatasetDialogProps) {
 
     const router = useRouter()
-    const [showDeleteDatasetDialog, setShowDeleteDatasetDialog] = React.useState(false)
 
     function handleDatasetDeletion() {
-        deleteDataset(dataset.id).then(() => router.refresh());
+        deleteDataset(dataset.id).then(() => {
+            onOpenChange(false)
+            router.refresh()
+        })
     }
 
-    return <Dialog open={showDeleteDatasetDialog} onOpenChange={setShowDeleteDatasetDialog}>
-        <Button variant="destructive" className="h-full w-20 aspect-square p-0" onClick={() => setShowDeleteDatasetDialog(true)}>
-            <Trash2 />
-        </Button>
+    return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
             <DialogHeader>
                 <DialogTitle>Delete Dataset {dataset.name}</DialogTitle>
@@ -43,7 +47,7 @@ export default function DeleteDatasetButton({ dataset, testCaseCount }: DeleteDa
                 </DialogDescription>
             </DialogHeader>
             <DialogFooter>
-                <Button variant="outline" onClick={() => setShowDeleteDatasetDialog(false)}>
+                <Button variant="outline" onClick={() => onOpenChange(false)}>
                     Cancel
                 </Button>
                 <Button variant="destructive" type="submit" onClick={handleDatasetDeletion}>Delete</Button>

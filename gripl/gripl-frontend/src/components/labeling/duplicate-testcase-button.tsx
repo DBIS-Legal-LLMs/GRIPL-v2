@@ -99,7 +99,7 @@ export default function DuplicateTestcaseButton({
             <DialogTrigger asChild>
                 <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
                     size="icon"
                     title="Duplicate test case"
                     aria-label="Duplicate test case"

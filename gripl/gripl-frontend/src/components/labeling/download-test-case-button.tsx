@@ -42,7 +42,7 @@ export default function DownloadTestCaseButton({ testCaseId, testCaseName }: Dow
         }
     };
 
-    return <Button variant="outline" className="z-10" size="icon" disabled={isLoading}
+    return <Button variant="ghost" className="z-10" size="icon" disabled={isLoading}
                    onClick={handleDownloadClick} title="Download BPMN">
         {isLoading ? <Spinner className="h-4 w-4 text-foreground"/> : <Download className="h-4 w-4"/>}
     </Button>

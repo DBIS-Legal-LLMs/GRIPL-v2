@@ -107,8 +107,8 @@ export default function ProcessModelList({initialModels}: ProcessModelListProps)
                 <AnalysisSettingsButton settings={settings}/>
                 <AnalyzeSelectedButton selectedIds={Array.from(selectedIds)} settings={settings} onEnqueued={handleEnqueued}/>
                 <DownloadListReportButton models={selectedModels}/>
-                {canExportForLabeling && <ExportForLabelingButton selectedIds={selectedModels.map(m => m.id)}/>}
                 <DeleteSelectedButton models={selectedModels} onCleared={handleCleared}/>
+                {canExportForLabeling && <ExportForLabelingButton selectedIds={selectedModels.map(m => m.id)}/>}
             </div>
         </div>
 

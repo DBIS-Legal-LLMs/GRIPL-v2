@@ -40,6 +40,29 @@ dumps, of every `.env`/`rag.env` and of `traefik/certs/`.
 5. Re-enable the update timers from the setup, and the 03:00 run of prod ([server-operations.md](server-operations.md#update-once-a-night-prod)).
 6. Check: log in on prod and dev, open an old dataset, and run `docker compose ps` in every stack.
 
+## The IP address changed (same machine)
+
+This happened after a power outage on 2026-12-10: the VM came back with another IP address (`134.60.71.167` to `134.60.71.165`). The
+containers and data are fine, only the names change, because every host name is `<name>.<ip>.nip.io`. Ask the university's server
+administrators for a fixed address first; if it is the old one again, nothing below is needed.
+
+1. Back up first (see [server-operations.md](server-operations.md), "Make a backup of one system by hand") and keep a copy of the `.env` files.
+2. Issue a new CA and certificate next to the live ones. The old CA only accepts the old names, so it cannot be reused. Use the script of a
+   current checkout (the `repo/` folder of `/srv/gripl/traefik` is not updated by the timers and may predate the name constraints; check with
+   `grep -c nameConstraints <script>`, it must print `1`):
+
+   ```bash
+   cd /srv/gripl/traefik && <current checkout>/deploy/traefik/make-selfsigned-cert.sh <new-ip>.nip.io <new-ip> certs-new
+   ```
+
+3. Swap the folders and recreate Traefik (it mounts `./certs`): `mv certs certs.old && mv certs-new certs && docker compose up -d --force-recreate traefik`.
+4. In each stack's `.env` change `GRIPL_HOST` / `AUTH_HOST` to the new base (everything else is derived from them), then run `docker compose up -d`
+   in the four stacks. Containers whose labels or CORS origin changed are recreated, the databases are not touched.
+5. Check from the server: `curl --cacert /srv/gripl/traefik/certs/ca.crt https://gripl.<new-ip>.nip.io/` answers (a `307` to the login page).
+6. Give everybody the new `certs/ca.crt`. They must **delete the old "GRIPL server CA" first** (browser and OS store): both CAs have the same name,
+   and a browser that still trusts the old one fails with `SEC_ERROR_CERT_NOT_IN_NAME_SPACE` (Firefox) or a name-constraint error. Bookmarks and the
+   frontend configuration of anyone who uses the API change to the new names.
+
 ## Start over on the same machine
 
 This deletes every database of this server, so take the backups first:

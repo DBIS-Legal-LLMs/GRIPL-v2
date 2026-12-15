@@ -116,7 +116,8 @@ export default function EditTestcaseButton({
             <DialogTrigger asChild>
                 <Button
                     type="button"
-                    variant="outline"
+                    variant="ghost"
+                    size="icon"
                     className="z-10"
                     title="Edit test case"
                     aria-label="Edit test case"
