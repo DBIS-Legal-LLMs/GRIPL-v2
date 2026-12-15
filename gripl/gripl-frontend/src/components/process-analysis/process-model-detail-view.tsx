@@ -14,7 +14,7 @@ import {BpmnEditorEvent, BpmnEditorEventPayload} from "@/models/BpmnEditorEvent"
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Collapsible, CollapsibleContent, CollapsibleTrigger} from "@/components/ui/collapsible";
-import {AlertTriangle, Brain, BookOpen, Paperclip, FileText, ChevronDown, ChevronRight} from "lucide-react";
+import {AlertTriangle, Brain, BookOpen, Paperclip, FileText, ChevronDown, ChevronRight, AlertOctagon} from "lucide-react";
 import {useProcessModelPolling} from "@/hooks/use-process-model-polling";
 import {ProcessModelDetail} from "@/models/dto/ProcessModel";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
@@ -132,6 +132,28 @@ export default function ProcessModelDetailView({initialModel}: ProcessModelDetai
       </div>
   ) : null;
 
+  const errorAlert = model.status === "ERROR" && model.errorMessage ? (
+      <div className="rounded-md bg-background">
+          <div className="flex items-start gap-2 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <AlertOctagon className="h-4 w-4 shrink-0 mt-0.5"/>
+              <span>{model.errorMessage}</span>
+          </div>
+      </div>
+  ) : null;
+
+  const analysisWarnings = (analysisResult && "warnings" in analysisResult && analysisResult.warnings && analysisResult.warnings.length > 0) ? (
+      <div className="rounded-md bg-background">
+          <div className="flex flex-col gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+              {analysisResult.warnings.map((warning, idx) => (
+                  <span key={idx} className="flex items-start gap-2">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5"/>
+                      <span>{warning}</span>
+                  </span>
+              ))}
+          </div>
+      </div>
+  ) : null;
+
   const resultPanel = analysisResult ? (
       hasRagContext && "ragContext" in analysisResult ? (
           <Collapsible open={isPanelOpen} onOpenChange={setIsPanelOpen}>
@@ -240,10 +262,12 @@ export default function ProcessModelDetailView({initialModel}: ProcessModelDetai
 
   const bottomPanel = resultPanel ? (
       <div className="flex flex-col gap-2">
+          {errorAlert}
+          {analysisWarnings}
           {outdatedWarning}
           {resultPanel}
       </div>
-  ) : null;
+  ) : (errorAlert || analysisWarnings ? <div className="flex flex-col gap-2">{errorAlert}{analysisWarnings}</div> : null);
 
   const editorToolCards: BpmnToolCard[] = [
     {

@@ -1,6 +1,8 @@
 import {
     EvaluationMetadataReport,
     EvaluationReportError,
+    EvaluationReportModelError,
+    EvaluationReportFatal,
     EvaluationReportSummary,
     TestCaseReport
 } from "@/models/dto/ReportData";
@@ -13,6 +15,8 @@ import {extractErrorDetails} from "@/lib/http-error";
 export type TestCasesByRun = Map<number, (TestCaseReport & { modelLabel: string })[]>;
 export type SummaryByRun = Map<number, Map<string, EvaluationReportSummary>>;
 export type ErrorsByRun = Map<number, (EvaluationReportError & { modelLabel: string })[]>;
+export type ModelErrorsByRun = Map<number, (EvaluationReportModelError & { modelLabel: string })[]>;
+export type FatalErrorByRun = Map<number, EvaluationReportFatal>;
 
 /** Everything the result views and the report downloads are built from. */
 export interface EvaluationResultData {
@@ -20,6 +24,8 @@ export interface EvaluationResultData {
     testCasesByRun: TestCasesByRun;
     summaryByRun: SummaryByRun;
     errorsByRun: ErrorsByRun;
+    modelErrorsByRun: ModelErrorsByRun;
+    fatalErrorByRun: FatalErrorByRun;
 }
 
 const RUNS_URL = "/api/gdpr/evaluation/runs";
@@ -34,6 +40,8 @@ export function groupEvents(events: EvaluationRunEvent[]) {
     const testCasesByRun: TestCasesByRun = new Map();
     const summaryByRun: SummaryByRun = new Map();
     const errorsByRun: ErrorsByRun = new Map();
+    const modelErrorsByRun: ModelErrorsByRun = new Map();
+    const fatalErrorByRun: FatalErrorByRun = new Map();
     for (const {modelLabel, report, runNumber} of events) {
         if (report.type === "testCase") {
             testCasesByRun.set(runNumber, [...(testCasesByRun.get(runNumber) ?? []), {...(report as TestCaseReport), modelLabel}]);
@@ -43,9 +51,13 @@ export function groupEvents(events: EvaluationRunEvent[]) {
             summaryByRun.set(runNumber, runSummaries);
         } else if (report.type === "error") {
             errorsByRun.set(runNumber, [...(errorsByRun.get(runNumber) ?? []), {...(report as EvaluationReportError), modelLabel}]);
+        } else if (report.type === "modelError") {
+            modelErrorsByRun.set(runNumber, [...(modelErrorsByRun.get(runNumber) ?? []), {...(report as EvaluationReportModelError), modelLabel}]);
+        } else if (report.type === "fatal") {
+            fatalErrorByRun.set(runNumber, report as EvaluationReportFatal);
         }
     }
-    return {testCasesByRun, summaryByRun, errorsByRun};
+    return {testCasesByRun, summaryByRun, errorsByRun, modelErrorsByRun, fatalErrorByRun};
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
@@ -337,11 +349,19 @@ export function buildJsonReport(
     const errorsByRun: Record<number, unknown[]> = {};
     data.errorsByRun.forEach((errs, runNum) => { errorsByRun[runNum] = errs; });
 
+    const modelErrorsByRun: Record<number, unknown[]> = {};
+    data.modelErrorsByRun.forEach((errs, runNum) => { modelErrorsByRun[runNum] = errs; });
+
+    const fatalErrorByRun: Record<number, unknown> = {};
+    data.fatalErrorByRun.forEach((fatal, runNum) => { fatalErrorByRun[runNum] = fatal; });
+
     return JSON.stringify({
         metadata: data.metadata,
         testCasesByRun,
         summariesByRun,
         errorsByRun,
+        modelErrorsByRun,
+        fatalErrorByRun,
         aggregateStats: aggregateStats || null,
         colors,
     }, null, 2);

@@ -8,6 +8,7 @@ export interface BinaryAnalysisResponse {
     criticalElements: CriticalElement[];
     ragContext?: Record<string, RagElementContext>;
     amountOfRetries?: number | null;
+    warnings?: string[];
 }
 
 export interface CriticalElement {
@@ -23,6 +24,7 @@ export interface MulticlassAnalysisResponse {
     amountOfRetries?: number | null;
     ragContext?: Record<string, RagElementContext>;
     ragPromptContext?: string[];
+    warnings?: string[];
 }
 
 export interface ClassifiedElement {
