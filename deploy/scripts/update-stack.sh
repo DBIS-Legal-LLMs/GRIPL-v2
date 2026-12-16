@@ -9,8 +9,9 @@
 #
 # Before it changes anything that is running it takes a backup (a new backend image can apply
 # database migrations, and those cannot be undone by going back to the old image):
-#   Postgres (GRIPL) and MongoDB (auth-service) are dumped, and on prod the knowledge-graph
-#   volumes (Neo4j + RAG working dir) are archived when the RAG service is about to be replaced.
+#   Postgres (GRIPL) and MongoDB (auth-service, RAGulate) are dumped, and on prod the knowledge-graph
+#   volumes (Neo4j + RAG working dir of GRIPL or RAGulate) are archived when the RAG service is about
+#   to be replaced. What a stack has is found by its service names (see below).
 #   Backups go to $BACKUP_DIR/<env>/<app>/<timestamp>-before-update/ (default /srv/gripl/backups),
 #   the newest $BACKUP_KEEP (default 5) are kept. If the backup fails, nothing is updated.
 #   BACKUP_VOLUMES=1|0 overrides the default (1 on prod, 0 elsewhere).
@@ -101,23 +102,39 @@ if grep -q -x gripl-postgres <<<"$services" && running gripl-postgres; then
     || backup_failed "the Postgres dump cannot be read back"
 fi
 
-if grep -q -x auth-mongo <<<"$services" && running auth-mongo; then
-  [ -d "$dest" ] || install -d -m 700 "$dest"
-  mongo_db=$(env_value MONGO_DB_NAME); mongo_db=${mongo_db:-auth_db}
-  log "backup: MongoDB $mongo_db"
-  # run the tool inside the container so the credentials never leave it
-  docker compose exec -T auth-mongo sh -c "mongodump --quiet --archive --db '$mongo_db' -u \"\$MONGO_INITDB_ROOT_USERNAME\" -p \"\$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin" \
-    > "$dest/mongo.archive" || backup_failed "mongodump"
-  [ -s "$dest/mongo.archive" ] || backup_failed "the MongoDB archive is empty"
-fi
+# MongoDB: one dump per Mongo service, database name from MONGO_DB_NAME of the stack's .env, or the
+# default of that app. Add a service here when another stack gets a MongoDB.
+mongo_default_db() {
+  case "$1" in
+    auth-mongo) echo auth_db ;;
+    ragulate-mongo) echo ragulate_db ;;
+  esac
+}
+for mongo_svc in auth-mongo ragulate-mongo; do
+  if grep -q -x "$mongo_svc" <<<"$services" && running "$mongo_svc"; then
+    [ -d "$dest" ] || install -d -m 700 "$dest"
+    mongo_db=$(env_value MONGO_DB_NAME); mongo_db=${mongo_db:-$(mongo_default_db "$mongo_svc")}
+    log "backup: MongoDB $mongo_db"
+    # run the tool inside the container so the credentials never leave it
+    docker compose exec -T "$mongo_svc" sh -c "mongodump --quiet --archive --db '$mongo_db' -u \"\$MONGO_INITDB_ROOT_USERNAME\" -p \"\$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin" \
+      > "$dest/mongo.archive" || backup_failed "mongodump"
+    [ -s "$dest/mongo.archive" ] || backup_failed "the MongoDB archive is empty"
+  fi
+done
 
 # the knowledge graph is expensive to rebuild (it costs OpenRouter credit): archive its volumes when
 # the RAG service is about to be replaced. They are stopped for a clean copy; `up` starts them again.
-if [ "$backup_volumes" = 1 ] && [ -n "$project" ] && grep -q -E 'gripl-(rag|neo4j)-[0-9]+ +Recreate *$' <<<"$plan" \
-   && grep -q -x gripl-neo4j <<<"$services"; then
+# The services are gripl-rag/gripl-neo4j (GRIPL) or ragulate-rag/ragulate-neo4j (RAGulate); the
+# volumes are neo4j-data and rag-working-dir of the compose project in both.
+kg_app=""
+for app in gripl ragulate; do
+  grep -q -x "$app-neo4j" <<<"$services" && kg_app=$app
+done
+if [ "$backup_volumes" = 1 ] && [ -n "$project" ] && [ -n "$kg_app" ] \
+   && grep -q -E "$kg_app-(rag|neo4j)-[0-9]+ +Recreate *\$" <<<"$plan"; then
   [ -d "$dest" ] || install -d -m 700 "$dest"
-  log "backup: knowledge graph volumes (stopping gripl-rag and gripl-neo4j for a clean copy)"
-  docker compose stop gripl-rag gripl-neo4j >/dev/null || backup_failed "could not stop the RAG services"
+  log "backup: knowledge graph volumes (stopping $kg_app-rag and $kg_app-neo4j for a clean copy)"
+  docker compose stop "$kg_app-rag" "$kg_app-neo4j" >/dev/null || backup_failed "could not stop the RAG services"
   for vol in neo4j-data rag-working-dir; do
     docker volume inspect "${project}_$vol" >/dev/null 2>&1 || continue
     docker run --rm -v "${project}_$vol":/from:ro -v "$dest":/to alpine:3 \
