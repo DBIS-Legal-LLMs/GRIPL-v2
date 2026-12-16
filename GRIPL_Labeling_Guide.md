@@ -1,6 +1,6 @@
 # GRIPL Labeling Guide
 
-**Version:** 1.1  **Stand:** November 2026
+**Version:** 1.3  **Stand:** Dezember 2026
 
 Dieser Guide beschreibt, wie BPMN Elemente für die Ground Truth von GRIPL gelabelt werden. Ziel ist, dass verschiedene Labeler zu möglichst gleichen Ergebnissen kommen und jede Entscheidung nachvollziehbar bleibt.
 
@@ -301,6 +301,18 @@ werden, damit bestehende Zuordnungen die Entscheidung nicht beeinflussen.
 Eine ausführliche Bedienungsanleitung steht im Benutzerhandbuch unter
 „4.4 Datensätze und Testfälle duplizieren“.
 
+### Wie gelabelte Aktivitäten in der Dataset-Statistik zählen
+
+Unter **Dataset statistics** zählt jede als kritisch markierte BPMN-Aktivität einmal zu **Activities (critical)**. Das gilt auch für Aktivitäten mit ausschließlich eigenen Labels und für binäre Markierungen ohne Klasse. Mehrere Labels auf derselben Aktivität erhöhen die Zahl der kritischen Aktivitäten nur um eins.
+
+In der Ansicht **Per class** zählt eine Aktivität einmal in jeder zugewiesenen vordefinierten GDPR-Klasse. Eigene Labels erhalten keine eigene Klassenzeile.
+
+Beispiel: „Patientendaten aufnehmen“ trägt `COLLECTION`, `STORAGE` und ein eigenes Label. Die Aktivität zählt insgesamt als **eine kritische Aktivität**. In der Klassenansicht zählt sie einmal unter `COLLECTION` und einmal unter `STORAGE`. Trägt sie ausschließlich das eigene Label, zählt sie weiterhin als eine kritische Aktivität und trägt zu keiner der sieben Klassenzeilen bei.
+
+Die Aktivitätsstatistik berücksichtigt nur Aktivitäten im gespeicherten BPMN-Modell. Ein als relevant gelabeltes Ereignis zählt daher bei den Ereignissen und erhöht die Zahl der kritischen Aktivitäten nicht.
+
+Die Bedienung und die Exportmöglichkeiten sind im [Benutzerhandbuch, Abschnitt 4.5](GRIPL_Handbuch.md#45-dataset-statistiken-anzeigen-und-exportieren) beschrieben.
+
 ---
 
 ## 8. Umgang mit Uneinigkeit
@@ -370,6 +382,7 @@ Auch im Feld `reason` dürfen keine echten Namen oder Firmenangaben stehen. Dort
 | 1.0 | 01.10.2026 | Erste Fassung |
 | 1.1 | 11.11.2026 | Anleitung für eigene Labels ergänzt |
 | 1.2 | 01.12.2026 | Hinweise zur Duplizierung von Datasets und Testfällen ergänzt |
+| 1.3 | 15.12.2026 | Zählweise kritischer Aktivitäten, vordefinierter Klassen und eigener Labels in der Dataset-Statistik ergänzt |
 
 ---
 
