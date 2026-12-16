@@ -149,6 +149,7 @@
 		<dependency>
 			<groupId>com.microsoft.playwright</groupId>
 			<artifactId>playwright</artifactId>
+			<!-- change together with the base image in the Dockerfile (driver 1.62.1 -> playwright:v1.62.1-jammy) -->
 			<version>1.62.0</version>
 		</dependency>
 		<dependency>

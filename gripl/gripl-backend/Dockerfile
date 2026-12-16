@@ -8,7 +8,10 @@ RUN mvn dependency:go-offline dependency:resolve-plugins -q
 COPY src ./src
 RUN mvn package -DskipTests
 
-FROM mcr.microsoft.com/playwright:latest AS runtime
+# The version of this image has to be the one of the Playwright driver that the library in pom.xml brings
+# (library 1.62.0 -> driver 1.62.1; the browsers in the image are the ones that driver expects). Change both
+# together; with another version the library downloads its browsers at runtime and warns about missing libraries.
+FROM mcr.microsoft.com/playwright:v1.62.1-jammy AS runtime
 USER root
 RUN apt-get update && apt-get install -y openjdk-17-jre-headless \
     && rm -rf /var/lib/apt/lists/*
