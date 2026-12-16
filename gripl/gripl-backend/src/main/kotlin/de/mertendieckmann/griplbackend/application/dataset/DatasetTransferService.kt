@@ -58,7 +58,7 @@ class DatasetTransferService(
 
         val DATASET_COLUMNS = listOf("id", "name", "description", "created_at", "updated_at")
         val EVALUATION_DATA_COLUMNS =
-            listOf("id", "bpmn_xml", "expected_values", "created_at", "updated_at", "name", "dataset_id")
+            listOf("id", "bpmn_xml", "expected_values", "created_at", "updated_at", "name", "dataset_id", "manual_language")
 
         private val LABEL_COLUMNS =
             listOf("id", "name", "description", "predefined", "color")
@@ -227,6 +227,16 @@ class DatasetTransferService(
             }
             val bpmnXml = row["bpmn_xml"]?.takeIf { it.isNotBlank() }
                 ?: throw DatasetImportException("$EVALUATION_DATA_FILE row $line: bpmn_xml is empty")
+            val manualLanguage = row["manual_language"]
+                ?.trim()
+                ?.lowercase()
+                ?.takeIf { it.isNotEmpty() }
+
+            if (manualLanguage != null && manualLanguage !in setOf("de", "en", "und")) {
+                throw DatasetImportException(
+                    "$EVALUATION_DATA_FILE row $line: manual_language must be de, en, or und"
+                )
+            }
             ParsedTestCase(
                 originalDatasetId = datasetId,
                 originalEvaluationDataId =
@@ -242,7 +252,8 @@ class DatasetTransferService(
                 bpmnXml = bpmnXml,
                 expectedValues = parseExpectedValues(row["expected_values"], line),
                 createdAt = row["created_at"]?.takeIf { it.isNotBlank() },
-                updatedAt = row["updated_at"]?.takeIf { it.isNotBlank() }
+                updatedAt = row["updated_at"]?.takeIf { it.isNotBlank() },
+                manualLanguage = manualLanguage
             )
         }
         if (evaluationDataLabelRows != null) {
@@ -336,7 +347,8 @@ class DatasetTransferService(
                                 datasetId = newId
                             ),
                             createdAt = testCase.createdAt,
-                            updatedAt = testCase.updatedAt
+                            updatedAt = testCase.updatedAt,
+                            manualLanguage = testCase.manualLanguage
                         )
 
                     val labelIdsByElement = testCase.originalEvaluationDataId
@@ -506,6 +518,7 @@ class DatasetTransferService(
         val bpmnXml: String,
         val expectedValues: List<ExpectedValue>,
         val createdAt: String?,
-        val updatedAt: String?
+        val updatedAt: String?,
+        val manualLanguage: String?
     )
 }
