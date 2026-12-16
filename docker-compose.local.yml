@@ -53,8 +53,6 @@ services:
       - AUTH_SERVICE_INTERNAL_URL=${AUTH_SERVICE_INTERNAL_URL:-http://host.docker.internal:8100}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    volumes:
-      - playwright-browsers:/root/.cache/ms-playwright
     networks:
       - app
     ports:
@@ -140,7 +138,6 @@ services:
   # AUTH_SERVICE_JWKS_URI; gripl-frontend proxies /auth/* to it.
 
 volumes:
-  playwright-browsers:
   gripl-postgres-data:
   huggingface_cache:
   neo4j_data:
