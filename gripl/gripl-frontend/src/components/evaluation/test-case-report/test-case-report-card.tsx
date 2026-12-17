@@ -11,7 +11,7 @@ import TestCaseReportCardPreview from "@/components/evaluation/test-case-report/
 import TestCaseReportCardReasoning from "@/components/evaluation/test-case-report/test-case-report-card-reasoning";
 import TestCaseReportCardOverview from "@/components/evaluation/test-case-report/test-case-report-card-overview";
 import TestCaseReportCardComparison from "@/components/evaluation/test-case-report/test-case-report-card-comparison";
-import RagMetricsCard from "@/components/evaluation/rag-metrics-card";
+import RagMetricsCard, {isRagMetricsWarning} from "@/components/evaluation/rag-metrics-card";
 import RagPromptContextCard from "@/components/evaluation/rag-prompt-context-card";
 
 interface TestCaseReportCardProps {
@@ -80,10 +80,12 @@ export default function TestCaseReportCard({ report }: TestCaseReportCardProps) 
                         <Separator />
                         <TestCaseReportCardComparison report={report} />
                         <TestCaseReportCardPreview report={report} />
-                        {report.ragMetrics && (
+                        {/* The backend sends ragMetrics as null when the Ragas scoring failed;
+                            the warning about it must still be shown on the RAG metrics block. */}
+                        {(report.ragMetrics || (report.warnings ?? []).some(isRagMetricsWarning)) && (
                             <>
                                 <Separator />
-                                <RagMetricsCard testCase={report.ragMetrics} warnings={report.warnings ?? undefined} />
+                                <RagMetricsCard testCase={report.ragMetrics} warnings={report.warnings} />
                             </>
                         )}
                         {report.ragPromptContext && report.ragPromptContext.length > 0 && (

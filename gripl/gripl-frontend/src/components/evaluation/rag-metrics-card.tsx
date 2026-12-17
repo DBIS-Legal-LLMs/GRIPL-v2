@@ -3,6 +3,12 @@ import { Progress } from "@/components/ui/progress";
 import { RagSummaryMetrics, TestCaseRagMetrics } from "@/models/dto/ReportData";
 import { AlertTriangle } from "lucide-react";
 
+/** True for a warning that says the RAG quality metrics are missing (e.g. the Ragas scoring failed). */
+export function isRagMetricsWarning(warning: string): boolean {
+    const text = warning.toLowerCase();
+    return text.includes("rag") && text.includes("metrics");
+}
+
 interface RagMetricsCardProps {
     title?: string;
     summary?: RagSummaryMetrics | null;
@@ -16,7 +22,9 @@ interface RagMetricsCardProps {
  *  - Context Utilization (how well the LLM used the retrieved context)
  *
  * Accepts either a per-test-case object or an aggregate summary object.
- * Renders nothing if no RAG metrics are available.
+ * When the metrics are missing because the Ragas scoring failed, the backend sends
+ * null metrics and the reason in warnings; the warning is shown instead.
+ * Renders nothing if there are neither metrics nor such a warning.
  */
 export default function RagMetricsCard({ title = "RAG Metrics (Ragas)", summary, testCase, warnings }: RagMetricsCardProps) {
     const faithfulness = summary?.faithfulnessMean ?? testCase?.faithfulness ?? null;
@@ -24,8 +32,10 @@ export default function RagMetricsCard({ title = "RAG Metrics (Ragas)", summary,
 
     const hasAny = faithfulness !== null || contextUtilization !== null;
 
-    // Show a note when RAG metrics are missing because of warnings (e.g. Ragas scoring failed)
-    const hasRagWarning = warnings && warnings.some(w => w.toLowerCase().includes("rag") || w.toLowerCase().includes("metrics"));
+    // Show a note when RAG metrics are missing because of warnings (e.g. Ragas scoring failed):
+    // the backend then sends ragMetrics as null and the reason in warnings.
+    const ragMetricWarnings = warnings?.filter(isRagMetricsWarning) ?? [];
+    const hasRagWarning = ragMetricWarnings.length > 0;
 
     const fmt = (v: number | null) => (v === null ? "n/a" : v.toFixed(3));
     const pct = (v: number | null) => (v === null ? 0 : Math.max(0, Math.min(1, v)) * 100);
@@ -47,11 +57,9 @@ export default function RagMetricsCard({ title = "RAG Metrics (Ragas)", summary,
             {!hasAny && (
                 <div className="flex items-center gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
-                    {hasRagWarning ? (
-                        <span>{warnings!.find(w => w.toLowerCase().includes("rag") || w.toLowerCase().includes("metrics")) ?? "RAG quality metrics could not be computed. The classification metrics are not affected."}</span>
-                    ) : (
-                        <span>RAG quality metrics are not available for this result.</span>
-                    )}
+                    <span>{ragMetricWarnings.length > 0
+                        ? ragMetricWarnings.join(" ")
+                        : "RAG quality metrics are not available for this result."}</span>
                 </div>
             )}
 

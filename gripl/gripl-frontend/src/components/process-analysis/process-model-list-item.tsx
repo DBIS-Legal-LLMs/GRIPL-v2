@@ -46,7 +46,7 @@ export default function ProcessModelListItem({model, selected, onSelectChange, o
                         <XCircle className="h-4 w-4"/> Analysis failed
                     </span>
                     {model.errorMessage && (
-                        <span className="text-destructive/80 pl-5.5">{model.errorMessage}</span>
+                        <span className="text-destructive/80 pl-5">{model.errorMessage}</span>
                     )}
                 </span>
             default:

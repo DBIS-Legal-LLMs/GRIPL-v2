@@ -168,6 +168,8 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
             if (events.length > 0) lastEventIdRef.current = events[events.length - 1].id;
             if (events.length < EVENT_PAGE_SIZE) break;
         }
+        // The server answered again, so the connection-lost notice from an earlier failed poll is obsolete.
+        setIsConnectionLost(false);
         setRun(detail.run);
         if (detail.metadata) setMetadata(detail.metadata);
         setCurrentStepInfos(detail.currentSteps.map(({modelLabel, runNumber, report}) => ({
