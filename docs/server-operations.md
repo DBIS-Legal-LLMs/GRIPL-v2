@@ -147,8 +147,10 @@ Implemented in: `deploy/scripts/update-stack.sh`, `deploy/systemd/dbis-update@.s
 ## Backups
 
 **Automatic:** before every update that replaces something, the updater writes
-`/srv/gripl/backups/<env>/<app>/<time>-before-update/` with `postgres.dump` (GRIPL), `mongo.archive` (auth-service) and, on prod when
-the RAG service is replaced, `neo4j-data.tar.gz` and `rag-working-dir.tar.gz`. The newest 5 per stack are kept (`BACKUP_KEEP`). If the
+`/srv/gripl/backups/<env>/<app>/<time>-before-update/` with `postgres.dump` (GRIPL), `mongo.archive` (auth-service and RAGulate) and, on prod
+when the RAG service is replaced, `neo4j-data.tar.gz` and `rag-working-dir.tar.gz` (GRIPL and RAGulate). The stack decides what is backed up
+by its service names, so the RAGulate stack in `/srv/gripl/prod/ragulate` is covered as soon as the updater on the server is current
+([Update the updater itself](#update-the-updater-itself)); before that it takes no backup. The newest 5 per stack are kept (`BACKUP_KEEP`). If the
 backup fails, nothing is updated and the log says `BACKUP FAILED`. These backups are on the same server, so they protect against a bad
 update, not against losing the machine: copy important ones elsewhere (`scp`).
 

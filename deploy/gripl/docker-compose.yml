@@ -115,7 +115,6 @@ services:
       # the daily file of warnings and errors, see docs/server-operations.md ("Error logs")
       - LOG_DIR=/app/logs
     volumes:
-      - playwright-browsers:/root/.cache/ms-playwright
       # ./logs next to compose.yaml, not a named volume: readable on the host without docker, and
       # not part of any backup. update-stack.sh creates it; the container runs as root and can write to it.
       - ./logs:/app/logs
@@ -194,7 +193,6 @@ services:
       - default
 
 volumes:
-  playwright-browsers:
   postgres-data:
   neo4j-data:
   rag-working-dir:
