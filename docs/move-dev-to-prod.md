@@ -1,5 +1,10 @@
 # Move the dev users and data to prod
 
+> **Done on 2026-11-18** (the dev users and data were copied after a rehearsal; prod went live that day). Prod is in use now, so do **not** run
+> these steps again without `--force` and a backup: they replace what prod holds. The page stays as the record of what was done and as the procedure
+> if prod ever has to be filled from dev again. Where it says "prod is empty" or "the prod updater is still off", that was the state on that day;
+> the nightly prod timers have been on since.
+
 One-time cutover for going live: the people who work on dev log in on prod with the **same accounts** and find their
 **datasets, test cases and process models**. Prod starts empty, so this is a copy from dev into prod. Dev is only read.
 

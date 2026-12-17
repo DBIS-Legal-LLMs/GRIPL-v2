@@ -101,6 +101,19 @@ connection breaks without a `fatal` event, say that the connection was lost inst
             "code": "LLM_RATE_LIMITED", "requestId": "a1b2c3d4"}}
 ```
 
+## Evaluation runs (background jobs)
+
+An evaluation started as a background job (`POST /gdpr/evaluation/runs`) produces the same events. They are stored, and
+`GET /gdpr/evaluation/runs/{id}/events` returns `testCase`, `error`, `modelError`, `fatal` and `summary` events in the JSON form of the
+stream above, so the same handling applies to a run that is opened later. The run itself has a `status` and, when it did not end well, an
+`errorMessage`:
+
+- a `fatal` event ends the run with the status `ERROR` and the readable message, followed by `(request id a1b2c3d4)`; show the message as it is;
+- the message `Interrupted by application restart, resume the run to evaluate the remaining test cases` belongs to the status `INTERRUPTED`:
+  the backend restarted while the run was active; offer **Resume**;
+- **Resume** runs the missing and the failed test cases again and removes the `error`, `modelError` and `fatal` events of the earlier attempt, so
+  a resumed run shows only what is still true.
+
 ## Failed analyses
 
 A process model whose analysis failed has `status: "ERROR"` and `errorMessage` set to the readable message, e.g. `OpenRouter rejected
