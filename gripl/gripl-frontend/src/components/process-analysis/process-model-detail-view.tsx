@@ -148,20 +148,22 @@ export default function ProcessModelDetailView({initialModel}: ProcessModelDetai
   // Shown inside the results panel (not as an extra overlay layer over the diagram);
   // the header keeps a small warning indicator when the panel is collapsed.
   const warningsBanner = analysisWarningsList.length > 0 && dismissedWarningsKey !== warningsKey ? (
-      <div className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5"/>
-          <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-              {analysisWarningsList.map((warning, idx) => <span key={idx}>{warning}</span>)}
+      <div className="rounded-md bg-background">
+          <div className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5"/>
+              <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                  {analysisWarningsList.map((warning, idx) => <span key={idx}>{warning}</span>)}
+              </div>
+              <button
+                  type="button"
+                  onClick={() => setDismissedWarningsKey(warningsKey)}
+                  className="shrink-0 rounded p-0.5 hover:bg-amber-500/20"
+                  aria-label="Dismiss warnings"
+                  title="Dismiss"
+              >
+                  <X className="h-4 w-4"/>
+              </button>
           </div>
-          <button
-              type="button"
-              onClick={() => setDismissedWarningsKey(warningsKey)}
-              className="shrink-0 rounded p-0.5 hover:bg-amber-500/20"
-              aria-label="Dismiss warnings"
-              title="Dismiss"
-          >
-              <X className="h-4 w-4"/>
-          </button>
       </div>
   ) : null;
 

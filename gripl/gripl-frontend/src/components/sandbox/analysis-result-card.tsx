@@ -47,22 +47,24 @@ export default function AnalysisResultCard({ analysisResult, selectedElementId, 
     return analysisResult && (
         <>
             {warnings && warnings.length > 0 && !hideWarnings && dismissedWarningsKey !== warningsKey && (
-                <div className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400 mb-3">
-                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-                        {warnings.map((warning, idx) => (
-                            <span key={idx}>{warning}</span>
-                        ))}
+                <div className="rounded-md bg-background mb-3">
+                    <div className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                            {warnings.map((warning, idx) => (
+                                <span key={idx}>{warning}</span>
+                            ))}
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setDismissedWarningsKey(warningsKey)}
+                            className="shrink-0 rounded p-0.5 hover:bg-amber-500/20"
+                            aria-label="Dismiss warnings"
+                            title="Dismiss"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => setDismissedWarningsKey(warningsKey)}
-                        className="shrink-0 rounded p-0.5 hover:bg-amber-500/20"
-                        aria-label="Dismiss warnings"
-                        title="Dismiss"
-                    >
-                        <X className="h-4 w-4" />
-                    </button>
                 </div>
             )}
         <Collapsible open={isOpen} onOpenChange={setIsOpen}>
