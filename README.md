@@ -5,7 +5,7 @@ models: model or import a BPMN process, have an LLM classify GDPR-relevant
 activities, label your own evaluation datasets, and run evaluations against
 them. Backed by a Kotlin/Spring backend, a Next.js frontend, and RAGulate's
 sibling RAG service (`gripl-rag`) for retrieval-augmented, GDPR-grounded
-reasoning.
+reasoning. It runs on the project server in two environments (dev and prod); see [Documentation](#documentation).
 
 **[Installation Guide](#installation-guide) · [Quick Start (Already Installed)](#quick-start-already-installed) · [Features](#features) · [Project Structure](#project-structure) · [Authentication & Roles](#authentication--roles) · [Running the Tests](#running-the-tests) · [Endpoints](#endpoints) · [Useful Docker Commands](#useful-docker-commands) · [TODOs](#todos) · [Tech Stack](#tech-stack)**
 
@@ -13,7 +13,16 @@ reasoning.
 
 ## Documentation
 
-How to release, deploy to prod, manage users and roles, run the server and restore backups: see [docs/README.md](docs/README.md).
+| Where | What |
+|---|---|
+| [docs/README.md](docs/README.md) | how-tos for the person who runs GRIPL: release, deploy to prod, users and roles, the server, backups, handover, troubleshooting |
+| [docs/backend-errors.md](docs/backend-errors.md) | the error body, error codes and evaluation error events the backend sends (for frontend work) |
+| [deploy/README.md](deploy/README.md) | how the server deployment is built (stacks, Traefik, updater, HTTPS, security) |
+| [GRIPL_Handbuch.md](GRIPL_Handbuch.md) | user manual (German): Process Analysis, Labeling, Evaluation, Custom Endpoints, BPMN editor |
+| [GRIPL_Labeling_Guide.md](GRIPL_Labeling_Guide.md) | guide for labeling datasets |
+| [DEPENDENCY_UPDATES.md](DEPENDENCY_UPDATES.md) | check, apply and test dependency updates |
+
+This README covers running GRIPL locally; the server is documented in `docs/` and `deploy/`.
 
 ---
 
@@ -69,25 +78,15 @@ docker compose -f docker-compose.local.yml exec gripl-rag python scripts/ingest.
 - Check it worked: `curl http://localhost:8081/api/status` should return `{"ingested": true, ...}`; the warning in the UI disappears within ~2 minutes (it polls).
 - The graph lives in Neo4j's `neo4j_data` volume and LightRAG's own state in `gripl/gripl-rag/rag_working_dir/`. If you ever wipe the Neo4j volume, also empty `rag_working_dir/` before re-ingesting so the two don't disagree about what's already ingested.
 - Only needed if you add new PDFs under `data/` (not for a fresh clone): run `docker compose -f docker-compose.local.yml exec gripl-rag python scripts/extract_pdfs.py` first to regenerate the `.txt` files, then ingest.
-- RAG is only used for an analysis when **Use RAG** is switched on in the Analysis Settings dialog (on by default for new users; it can be switched off there), and it only returns anything once this ingestion has run. For production use the same command with `-f docker-compose.yml -f docker-compose.prod.yml`.
+- RAG is only used for an analysis when **Use RAG** is switched on in the Analysis Settings dialog (on by default for new users; it can be switched off there), and it only returns anything once this ingestion has run. On the server the same command runs in the stack folder as `docker compose exec gripl-rag python scripts/ingest.py` ([docs/server-operations.md](docs/server-operations.md), "Knowledge base (RAG)").
 
-### 2. Production (server already runs Traefik + Watchtower)
+### 2. Production (the project server)
 
-```bash
-cp .env.prod.example .env.prod
-docker network create web   # only if it doesn't exist yet
-docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.prod.yml up -d
-```
-
-Attaches every service to the existing `web` network, exposes the frontend on `${GRIPL_HOST}`/`www.${GRIPL_HOST}`, the backend on `${GRIPL_HOST}/api`, and enables Watchtower auto-updates for all of them (containers labeled `com.centurylinklabs.watchtower.enable=true` in `docker-compose.prod.yml`).
-
-### 3. Production, without Traefik/Watchtower already running
-
-```bash
-docker compose --env-file .env.prod \
-  -f docker-compose.yml -f docker-compose.prod.yml \
-  -f docker-compose.traefik.yml -f docker-compose.watchtower.yml up -d
-```
+Prod and dev run on the project server, not from the compose files in this folder. Each environment is a *stack* (GRIPL, auth-service, and
+RAGulate on prod) with its own `.env`; CI builds the images and a timer on the server pulls them. How that is set up and operated:
+[deploy/README.md](deploy/README.md) (setup, updater, HTTPS, security) and [docs/](docs/README.md) (releasing, promoting, backups, users, rebuild,
+handover). The root-level `docker-compose.prod.yml`, `docker-compose.traefik.yml` and `docker-compose.watchtower.yml` belong to the previous
+deployment approach and are superseded by `deploy/`.
 
 ### Running components locally without Docker
 
@@ -102,23 +101,25 @@ Everything above already done once (`.env.local` filled in, images built) — ju
 docker compose -f docker-compose.local.yml up -d
 ```
 
-Health checks: backend Swagger at `http://localhost:8001/swagger-ui`, frontend at `http://localhost:3001`, RAG service status via the frontend or `GET /gdpr/rag/status` on the backend.
+Health checks: backend Swagger at `http://localhost:8001/swagger-ui`, frontend at `http://localhost:3001`, RAG service status via the frontend or `GET /gdpr/rag/status` on the backend. The sidebar footer shows the version (`dev-vX.Y.Z` on the server, `dev` for a local build).
 
 ## Features
 
-The GRIPL tool has three main areas — which ones you can reach depends on your role, see [Authentication & Roles](#authentication--roles).
+The GRIPL tool has four main areas. Which ones you can reach depends on your role, see [Authentication & Roles](#authentication--roles). A step-by-step user manual (German) is [GRIPL_Handbuch.md](GRIPL_Handbuch.md).
 
-**1. The Sandbox** — model or import a process, let the LLM analyze and classify GDPR-relevant activities, with reasoning per classification. Open to every role.
+**1. Process Analysis** — upload or model BPMN processes (files that are not valid BPMN are rejected on upload and on save), let the LLM analyze and classify GDPR-relevant activities, with reasoning per classification. Several models are queued and analyzed one after another in the background; the result of each is stored with the process model, and failed analyses show the reason. Analysis settings are saved per user. Open to every role.
 
 <img width="2232" height="1265" alt="sandbox-analyzed-model-annotated" src="https://github.com/user-attachments/assets/1e7ac03b-2f76-4e10-8f21-ed4fc1d4af16" />
 <img width="1138" height="607" alt="sandbox-ai-reasoning" src="https://github.com/user-attachments/assets/7ed9f60b-18d8-4a06-b8b5-09e4e15d682b" />
 
-**2. The Labeling Editor** — create and label your own BPMN 2.0 evaluation datasets, with an optional reasoning per label. `admin`/`researcher` only.
+**2. Custom Endpoints** — define your own prompts as analysis endpoints (binary or multiclass) and use them in Process Analysis and in evaluations. Open to every role; every endpoint belongs to its creator.
+
+**3. The Labeling Editor** — create and label your own BPMN 2.0 evaluation datasets, with an optional reasoning per label; duplicate datasets and test cases, import and export them as ZIP, set the language of a test case, and show dataset statistics (with LaTeX and CSV export). Analyzed process models can be turned into a labeling dataset. `admin`/`researcher` only.
 
 <img width="2227" height="1258" alt="labeling-datasets" src="https://github.com/user-attachments/assets/7651e26e-b3a5-48bb-beca-67daee7d6c7e" />
 <img width="2232" height="1260" alt="labeling-editor-annotated" src="https://github.com/user-attachments/assets/e7f03bc1-2a74-44c6-adf7-e05f906594a2" />
 
-**3. The Evaluation Platform** — configure evaluations via the GUI or a YAML file; results broken down by model, by run, and by test case. `admin`/`researcher` only.
+**4. The Evaluation Platform** — configure evaluations via the GUI or a YAML file; results broken down by model, by run, and by test case. An evaluation runs as a **background job** that keeps going when the browser is closed, stores every result, and can be cancelled and resumed (**Evaluation runs**). A model whose test cases all fail, or a run that stops, is reported with its reason ([docs/backend-errors.md](docs/backend-errors.md)). `admin`/`researcher` only.
 
 <img width="1137" height="1183" alt="evaluation-config_new" src="https://github.com/user-attachments/assets/7ccd4c36-a674-4a69-88c5-6ae181fae186" />
 <img width="1327" height="1211" alt="evaluation-result-by-model" src="https://github.com/user-attachments/assets/52a3e330-22d4-42ad-9e70-14e3a4baef7a" />
@@ -132,20 +133,23 @@ Datasets are **private per user** — you only see and manage your own (see [Aut
 ```
 GRIPL-v2/
 ├── gripl/
-│   ├── gripl-frontend/       # Next.js application (Sandbox, Labeling, Evaluation UIs)
+│   ├── gripl-frontend/       # Next.js application (Process Analysis, Labeling, Evaluation, Custom Endpoints)
 │   ├── gripl-backend/        # Spring Boot (Kotlin) API + CLI — analysis, datasets, evaluation
 │   └── gripl-rag/            # RAG service (FastAPI + LightRAG + Neo4j), GDPR knowledge graph
+├── deploy/                   # server deployment: compose files per stack, Traefik, updater scripts, systemd units
+├── docs/                     # how-tos for running, releasing and handing over the system
+├── .github/                  # CI (tests, image builds, releases), the promote workflow, the migration check
 ├── dataset/                  # Labeled BPMN corpus (CSV exports) for reproducing the evaluation
 ├── experiments/              # Experiment configurations and results
 ├── scripts/                  # import_all_data.py, check_datasets.py — reproduce the dataset in Postgres
 ├── system demo/              # Recorded demo video
-├── docker-compose.yml               # base services
 ├── docker-compose.local.yml         # local dev/testing
-├── docker-compose.prod.yml          # production, Traefik + Watchtower labels
-├── docker-compose.traefik.yml       # optional Traefik container
-├── docker-compose.watchtower.yml    # optional Watchtower container
+├── docker-compose.yml               # base services (used by the local file and the legacy files below)
+├── docker-compose.prod.yml          # legacy: previous deployment approach, superseded by deploy/
+├── docker-compose.traefik.yml       # legacy, see above
+├── docker-compose.watchtower.yml    # legacy, see above
 ├── .env.local.example
-└── .env.prod.example
+└── .env.prod.example                # legacy
 ```
 
 ## Authentication & Roles
@@ -166,12 +170,14 @@ standalone identity service shared with RAGulate and future DBIS tools.
 
 The same account works across GRIPL and RAGulate — both verify the same `auth-service` tokens.
 
+**Sessions.** The access token lives 15 minutes; the browser keeps it in the `gripl_token` cookie and swaps it for a new one in the background with a refresh token (`gripl_refresh`, `HttpOnly`, valid 30 days), so users stay logged in and a changed role arrives within one token lifetime. The frontend side is `src/lib/session.ts`, `src/middleware.ts`, `src/lib/authenticated-fetch.ts` and the route handlers under `src/app/api/session`; the token rules are in auth-service's [sessions-and-refresh-tokens.md](https://github.com/DBIS-Legal-LLMs/auth-service/blob/dev/docs/sessions-and-refresh-tokens.md). Accounts, roles and applications: [auth-service docs](https://github.com/DBIS-Legal-LLMs/auth-service/tree/dev/docs) and [docs/users-and-roles.md](docs/users-and-roles.md).
+
 ### OpenRouter API key
 
 `gripl-backend` holds no LLM provider key of its own — every analysis
 (Sandbox and Evaluation) is billed to the *calling user's own* OpenRouter
 account. A user sets/changes their key on their auth-service profile
-(`PUT /users/me`, see that repo's README); `gripl-backend` fetches it per
+(`PUT /users/me`, see that repo's [openrouter-keys.md](https://github.com/DBIS-Legal-LLMs/auth-service/blob/dev/docs/openrouter-keys.md)); `gripl-backend` fetches it per
 request by forwarding the caller's own already-verified bearer token to
 `GET {AUTH_SERVICE_INTERNAL_URL}/users/me` (`adapter/auth/AuthServiceClient.kt`)
 — no service-to-service secret needed, since auth-service independently
@@ -186,24 +192,28 @@ own data, so it still uses its own env-configured OpenRouter key
 
 ### Roles
 
-`auth-service` resolves each user's GRIPL role into the token's `app_roles.gripl` claim: `admin`, `researcher`, `dpo`, or `end-user`. Enforced at two layers:
+`auth-service` resolves each user's GRIPL role into the token's `app_roles.gripl` claim: `admin`, `researcher`, `dpo`, or `user` (the default role). Enforced at two layers:
 
 - **Backend** (real enforcement) — `requireGriplRole`/`requirePrivilegedGriplRole` (`security/AuthenticatedUser.kt`) gate individual endpoints, `403` if the caller's role isn't allowed.
 - **Frontend** (UX only, not a security boundary) — the sidebar hides nav entries the caller can't use, and `middleware.ts` redirects direct navigation to them.
 
 | Surface | Routes / endpoints | Roles |
 |---|---|---|
-| Sandbox | `/`, `/gdpr/analysis/**`, `/bpmn/**`, `/gdpr/rag/status` | all four |
-| Labeling | `/labeling`, `/dataset/**` | `admin`, `researcher` |
+| Process Analysis, Custom Endpoints | `/`, `/process-analysis`, `/custom-endpoints`, `/settings`, `/process-models/**` (except the two labeling routes), `/gdpr/analysis/**`, `/custom-analysis-endpoints/**`, `/analysis-settings`, `/bpmn/**`, `/gdpr/rag/status` | all four |
+| Labeling | `/labeling`, `/dataset/**`, `/labels` (changing or archiving labels: `admin` only), `/process-models/export-labels`, `/process-models/labeling-dataset` | `admin`, `researcher` |
 | Evaluation | `/evaluation`, `/gdpr/evaluation/**` | `admin`, `researcher` |
 
-`dpo`'s RAG-knowledge-base access (#37/#38) isn't built yet — until then `dpo` gets the sandbox only, same as `end-user`. Datasets and test cases are additionally scoped **per owner** on top of the role check — see `gripl/gripl-backend/README.md`.
+`dpo`'s RAG-knowledge-base access (#37/#38) isn't built yet — until then `dpo` gets Process Analysis and Custom Endpoints only, same as `user`. Datasets and test cases are additionally scoped **per owner** on top of the role check — see `gripl/gripl-backend/README.md`.
 
 ## Running the Tests
 
-The backend currently contains **111 automated tests**. A local Postgres
-instance must be running. The standard tests use `gripl_db`; the label and
-dataset-transfer tests additionally use `gripl_labels_test`.
+The backend has a few hundred automated tests (`./mvnw test`). A local Postgres must be running with two databases: `gripl_db` for the
+application-context test and `gripl_labels_test` for the tests that touch the database (labels, datasets, evaluation runs). A throwaway one:
+
+```bash
+docker run -d --name gripl-test-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=gripl_db -p 5432:5432 postgres:15.18
+docker exec gripl-test-pg psql -U postgres -c 'CREATE DATABASE gripl_labels_test'
+```
 
 In Git Bash:
 
@@ -219,8 +229,8 @@ cd gripl\gripl-backend
 .\mvnw.cmd test
 ```
 
-The Maven Wrapper is included in the repository, so no separate Maven
-installation is required.
+The Maven Wrapper is included in the repository, so no separate Maven installation is required. The tests write the daily error file under
+`target/test-logs`. CI does the same against a Postgres service container (`.github/workflows/ci.yml`).
 
 To compile the backend without running tests:
 
@@ -229,40 +239,46 @@ cd gripl/gripl-backend
 ./mvnw -DskipTests compile
 ```
 
-Frontend has no automated test suite yet (`npm run lint` is the only check) — see [TODOs](#todos).
+The frontend has no automated test suite. CI runs the type check, which you can run yourself: `cd gripl/gripl-frontend && npx tsc --noEmit` (`npm run lint` is clean today but not part of CI) — see [TODOs](#todos).
 
 ## Endpoints
 
-All paths below except `/actuator/health`, `/swagger-ui`, `/v3/api-docs` and `/thesis/pdf` require a valid `auth-service` token; the **Role** column is the additional role check on top of that.
+All paths below except `/actuator/health`, `/actuator/info`, `/swagger-ui`, `/v3/api-docs` and `/thesis/pdf` require a valid `auth-service` token; the **Role** column is the additional role check on top of that. Swagger UI (`/swagger-ui`, switched off on the server unless `API_DOCS_ENABLED=true`) has the full request and response shapes. A failed request always answers with the same JSON body, see [docs/backend-errors.md](docs/backend-errors.md).
 
 | Surface | Method | Path | Role | Description |
 |---|---|---|---|---|
-| Sandbox | `GET` | `/gdpr/analysis/endpoints` | any | List available analysis endpoints |
-| Sandbox | `POST` | `/gdpr/analysis/prompt-engineering` | any | Analyze a BPMN file (prompt-engineering approach) |
-| Sandbox | `POST` | `/gdpr/analysis/baseline` | any | Analyze a BPMN file (baseline approach) |
-| Sandbox | `POST` | `/gdpr/analysis/multiclass` | any | Analyze a BPMN file (multiclass classification) |
-| Sandbox | `POST` | `/bpmn/extract` | any | Extract BPMN elements from an uploaded file |
-| Sandbox | `GET` | `/gdpr/rag/status` | any | Whether the RAG knowledge graph currently holds ingested data |
-| Labeling | `POST` `GET` `DELETE` | `/dataset`, `/dataset/{id}` | admin, researcher | Create/list/delete datasets (owner-scoped) |
+| Process Analysis | `POST` `GET` | `/process-models` | any | Upload a BPMN file (multipart `bpmnFile`; anything that is not valid BPMN is rejected with 400 and not stored) or list the caller's process models |
+| Process Analysis | `GET` `PUT` `DELETE` | `/process-models/{id}` | any | Get, save a changed diagram (needs the `bpmnVersion` it is based on, 409 if saved elsewhere meanwhile), or delete |
+| Process Analysis | `PATCH` | `/process-models/{id}/name` | any | Rename a process model |
+| Process Analysis | `POST` | `/process-models/analyze` | any | Queue process models for analysis; they run one after another in the background and the result (or the readable failure message) is stored with the model |
+| Process Analysis | `GET` `POST` | `/process-models/export-labels`, `/process-models/labeling-dataset` | admin, researcher | Export analyzed models as a labeling ZIP, or create a labeling dataset from them |
+| Process Analysis | `GET` `PUT` | `/analysis-settings` | any | The caller's saved Process Analysis settings |
+| Analysis | `GET` | `/gdpr/analysis/endpoints`, `/gdpr/analysis/default-prompts` | any | List available analysis endpoints, the built-in prompts |
+| Analysis | `POST` | `/gdpr/analysis/prompt-engineering`, `/gdpr/analysis/multiclass` | any | Analyze a BPMN file (binary or multiclass classification) |
+| Analysis | `POST` | `/gdpr/analysis/custom/{id}` | any | Analyze with one of the caller's custom endpoints |
+| Analysis | `POST` | `/bpmn/extract` | any | Extract BPMN elements from an uploaded file |
+| Analysis | `GET` | `/gdpr/rag/status` | any | Whether the RAG knowledge graph currently holds ingested data |
+| Custom Endpoints | `POST` `GET` `DELETE` | `/custom-analysis-endpoints`, `/custom-analysis-endpoints/{id}` | any | Create, list or delete custom analysis endpoints (owner-scoped) |
+| Labeling | `POST` `GET` `DELETE` | `/dataset`, `/dataset/{id}` | admin, researcher | Create, list, update (`POST /dataset/{id}`) or delete datasets (owner-scoped) |
 | Labeling | `GET` `POST` | `/labels` | admin, researcher | List active labels or create a custom label |
 | Labeling | `PATCH` `DELETE` | `/labels/{id}` | admin | Update or archive a label; labels are never hard-deleted |
-| Labeling | `GET` `POST` `DELETE` | `/dataset/testcase`, `/dataset/testcase/{id}` | admin, researcher | List, create, get, update, or delete test cases; expected values return `labels` and accept `labelIds` |
+| Labeling | `GET` `POST` `DELETE` | `/dataset/testcase`, `/dataset/testcase/{id}` | admin, researcher | List, create, get, update (`POST /dataset/testcase/{id}`) or delete test cases; invalid BPMN is rejected with 400; expected values return `labels` and accept `labelIds` |
+| Labeling | `POST` `PATCH` | `/dataset/testcase/{id}/name`, `/dataset/testcase/{id}/language` | admin, researcher | Rename a test case, or set its language by hand |
 | Labeling | `GET` | `/dataset/testcase/{id}/preview` | admin, researcher | SVG preview of a test case's process model |
 | Labeling | `GET` `POST` | `/dataset/export`, `/dataset/{id}/export`, `/dataset/import` | admin, researcher | Export or import datasets as ZIP files; ZIP transfers preserve custom labels and their assignments |
-| Labeling | `POST` | `/dataset/{datasetId}/duplicate` | admin, researcher | Duplicate an owned dataset with all test cases and label assignments |
-| Labeling | `POST` | `/dataset/testcase/{id}/duplicate` | admin, researcher | Duplicate an owned test case into an owned dataset selected via `targetDatasetId` |
-| Evaluation | `POST` | `/gdpr/evaluation/markdown` | admin, researcher | Run an evaluation, markdown report |
-| Evaluation | `POST` | `/gdpr/evaluation/stream` | admin, researcher | Run an evaluation, NDJSON stream |
-| Evaluation | `POST` `GET` | `/gdpr/evaluation/runs` | admin, researcher | Start an evaluation as a background job (202, 409 if the caller already has one running) or list the caller's runs. The job keeps running when the browser disconnects and stores every result |
-| Evaluation | `GET` `DELETE` | `/gdpr/evaluation/runs/{id}` | admin, researcher | Status, metadata and current progress of a run, or delete a stopped run with its results (owner-scoped) |
-| Evaluation | `GET` | `/gdpr/evaluation/runs/{id}/events?after=&limit=` | admin, researcher | Stored `testCase`, `error` and `summary` events after an event id, in the same JSON form as the NDJSON stream |
+| Labeling | `POST` | `/dataset/{datasetId}/duplicate`, `/dataset/testcase/{id}/duplicate` | admin, researcher | Duplicate an owned dataset (with test cases and label assignments), or a test case into the dataset given as `targetDatasetId` |
+| Labeling | `POST` | `/dataset/statistics`, `/dataset/statistics/latex` | admin, researcher | Dataset statistics as JSON, or as a LaTeX table (`perClass=true` for the GDPR classes); the CSV export is made in the browser |
+| Evaluation | `POST` | `/gdpr/evaluation/markdown`, `/gdpr/evaluation/stream` | admin, researcher | Run an evaluation within the request: markdown report, or NDJSON stream |
+| Evaluation | `POST` `GET` | `/gdpr/evaluation/runs` | admin, researcher | Start an evaluation as a background job (202; 409 if the caller already has one running) or list the caller's runs. The job keeps running when the browser disconnects and stores every result |
+| Evaluation | `GET` `PATCH` `DELETE` | `/gdpr/evaluation/runs/{id}` | admin, researcher | Status, metadata and current progress of a run; rename it; or delete a stopped run with its results (owner-scoped) |
+| Evaluation | `GET` | `/gdpr/evaluation/runs/{id}/events?after=&limit=` | admin, researcher | Stored `testCase`, `error`, `modelError`, `fatal` and `summary` events after an event id, in the same JSON form as the NDJSON stream |
 | Evaluation | `POST` | `/gdpr/evaluation/runs/{id}/cancel`, `/gdpr/evaluation/runs/{id}/resume` | admin, researcher | Cancel a running evaluation (results stay stored), or resume a cancelled, interrupted or failed one (only missing and failed test cases run again) |
 | — | `GET` | `/thesis/pdf` | — (public) | Serves the thesis PDF |
-| — | `GET` | `/actuator/health`, `/swagger-ui`, `/v3/api-docs` | — (public) | Liveness + API docs |
-
-Full request/response shapes: Swagger UI at `/swagger-ui` once the backend is running.
+| — | `GET` | `/actuator/health`, `/actuator/info`, `/swagger-ui`, `/v3/api-docs` | — (public) | Liveness, version, API docs |
 
 ## Useful Docker Commands
+
+For a **local** run (container names of `docker-compose.local.yml`). On the server use `docker compose` in the stack folder instead, see [docs/server-operations.md](docs/server-operations.md).
 
 ```bash
 # Show running containers
@@ -286,7 +302,10 @@ docker exec -it gripl-postgres psql -U postgres -d gripl_db
 - [GRIPL#37](https://github.com/DBIS-Legal-LLMs/GRIPL-v2/issues/37) — DPO: read-only overview of the RAG knowledge base's ingested documents
 - [GRIPL#38](https://github.com/DBIS-Legal-LLMs/GRIPL-v2/issues/38) — DPO: upload/remove RAG knowledge base documents
 - [GRIPL#14](https://github.com/DBIS-Legal-LLMs/GRIPL-v2/issues/14) — Embed RAGulate's chat widget (blocked on RAGulate_v2#123, not built yet)
-- [GRIPL#8](https://github.com/DBIS-Legal-LLMs/GRIPL-v2/issues/8) — Host the application on the DBIS AI PC (deliberately last)
+- [GRIPL#48](https://github.com/DBIS-Legal-LLMs/GRIPL-v2/issues/48) — Check auth-service on startup and register GRIPL there by itself (today a script does it, see [docs/users-and-roles.md](docs/users-and-roles.md))
+- [GRIPL#57](https://github.com/DBIS-Legal-LLMs/GRIPL-v2/issues/57) — Show whether the OpenRouter key was accepted when it is saved
+- [GRIPL#78](https://github.com/DBIS-Legal-LLMs/GRIPL-v2/issues/78) — Tell the user when a missing API key stops an evaluation or analysis
+- The diagram preview loads `bpmn-js` from `unpkg.com` on every preview, so the backend container needs internet for it (bundle it instead)
 - Frontend automated test suite (currently lint-only)
 
 ## Tech Stack
