@@ -1,5 +1,6 @@
 package de.mertendieckmann.griplbackend.application.dataset
 
+import java.io.File
 import de.mertendieckmann.griplbackend.model.analysis.GdprProcessingClass
 import de.mertendieckmann.griplbackend.model.dto.EvaluationDataWithOptionalId
 import de.mertendieckmann.griplbackend.model.dto.ExpectedValue
@@ -64,7 +65,7 @@ class DatasetTransferServiceTest(
             userId = ownerUserId
         )
 
-        evaluationDataRepository.insertEvaluationData(
+        val sourceId = evaluationDataRepository.insertEvaluationData(
             EvaluationDataWithOptionalId(
                 name = "Custom label export test case",
                 bpmnXml = "<definitions />",
@@ -82,6 +83,10 @@ class DatasetTransferServiceTest(
                     )
                 )
             )
+        )!!.toLong()
+        assertEquals(
+            1,
+        evaluationDataRepository.updateEvaluationDataLanguage(sourceId, "de", ownerUserId)
         )
 
         val zipBytes = datasetTransferService.exportAsZip(
@@ -115,6 +120,9 @@ class DatasetTransferServiceTest(
 
         val importedTestCase = evaluationDataRepository
             .getEvaluationDataById(importedTestCaseId)!!
+        
+        assertEquals("de", importedTestCase.language)
+        assertTrue(importedTestCase.languageManuallySet)
 
         val importedExpectedValue =
             importedTestCase.expectedValues.single()
@@ -127,6 +135,31 @@ class DatasetTransferServiceTest(
             setOf("COLLECTION", "Exported custom label"),
             importedExpectedValue.labels.map { it.name }.toSet()
         )
+    }
+
+    @Test
+    fun `import detects language when legacy CSV has no manual language column`() {
+        val owner = "legacy-language-test"
+        val xml = File("../../dataset/hospital/introduce_patient_to_anesthesia.bpmn")
+            .readText()
+
+        val legacyCsv = PostgresCsv.write(
+            listOf("id", "bpmn_xml", "expected_values", "created_at", "updated_at", "name", "dataset_id"),
+            listOf(listOf("1", xml, "[]", null, null, "Anesthesia", "1"))
+        )
+
+        val dataset = datasetTransferService.importCsv(
+            datasetCsv = "id,name\n1,Hospital",
+            evaluationDataCsv = legacyCsv,
+            ownerUserId = owner
+        ).single()
+
+        val testCase = evaluationDataRepository
+            .getEvaluationDataForOwner(owner, dataset.id.toInt())
+            .single()
+
+        assertEquals("en", testCase.language)
+        assertEquals(false, testCase.languageManuallySet)
     }
 
     private fun zipEntryNames(zipBytes: ByteArray): Set<String> =

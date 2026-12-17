@@ -204,6 +204,23 @@ Jetzt können Sie entweder:
 - das Prozessmodell direkt im Editor modellieren, oder
 - über **Upload** in der Werkzeugleiste eine vorhandene BPMN-Datei laden.
 
+**Sprache des Testfalls**
+
+GRIPL erkennt bei neuen und importierten Testfällen anhand der Beschriftungen und
+Textanmerkungen im BPMN-Modell, ob das Modell deutsch oder englisch ist. Auch für
+bereits vorhandene Testfälle wird die Erkennung nachgeholt. Enthält ein Modell zu
+wenig Text oder lässt sich die Sprache nicht eindeutig bestimmen, erscheint
+**Undetermined**. **Detection pending** bedeutet, dass die Erkennung noch aussteht.
+
+Die erkannte Sprache wird auf der Testfallkarte angezeigt. Um sie zu korrigieren,
+öffnen Sie den Testfall über das Stift-Symbol zur Bearbeitung. Wählen Sie unter
+**Language** zwischen **German**, **English** und **Undetermined** und speichern
+Sie mit **Save**.
+
+Eine manuelle Auswahl ist auf der Karte mit **(manual)** gekennzeichnet. Sie bleibt
+erhalten, wenn Sie das Modell später bearbeiten oder das Dataset als ZIP exportieren
+und wieder importieren.
+
 ### 4.3 Aktivitäten labeln
 
 Der Labeling-Editor besteht aus dem Diagramm, der Karte **Labeltools** oben rechts und der Seitenleiste **Labeled BPMN Elements** am rechten Rand.
@@ -257,6 +274,40 @@ Zuordnungen zu archivierten Labels. Änderungen am Diagramm oder an den
 Zuordnungen der Kopie wirken sich nicht auf das Original aus. Die globalen
 Label-Definitionen bleiben gemeinsam: Eine spätere Änderung an einem
 Labelnamen oder einer Labelfarbe gilt weiterhin für alle Verwendungen.
+
+### 4.5 Dataset-Statistiken anzeigen und exportieren
+
+1. Öffnen Sie in der Labeling-Übersicht **Dataset statistics**. Beim Öffnen sind alle Ihre Datasets ausgewählt.
+2. Wählen Sie unter **Datasets** die Datasets aus, die Sie auswerten möchten.
+Jedes ausgewählte Dataset erhält eine eigene Spalte. Bei mehreren Datasets fasst die zusätzliche Spalte **Total** alle Testfälle der Auswahl zusammen.
+3. Aktivieren Sie bei Bedarf **Per class**, um die kritischen Aktivitäten nach den sieben vordefinierten GDPR-Klassen aufzuschlüsseln.
+
+**Die Tabelle lesen**
+
+Der obere Teil zeigt die Anzahl der Testfälle insgesamt, die Anzahl deutscher
+und englischer Testfälle sowie die Anzahl aller und der als kritisch gelabelten
+Aktivitäten. Testfälle mit unbestimmter Sprache zählen zur Gesamtzahl.
+
+Der untere Teil zeigt den Mittelwert (**Mean**) und die Stichproben-
+Standardabweichung (**SD**) pro Testfall. Erfasst werden Aktivitäten, kritische
+Aktivitäten, Datenobjekte, Datenassoziationen, Ereignisse, Gateways, Pools,
+Lanes, Nachrichtenflüsse und Textanmerkungen. Bei der Zählung der Datenobjekte
+werden sowohl die BPMN-Datenobjekte als auch ihre Referenzen berücksichtigt.
+
+Für **Total** wird mit allen einzelnen Testfällen der ausgewählten Datasets
+gerechnet. Ein Dataset mit zehn Testfällen geht also mit zehn Beobachtungen
+ein. Bei nur einem Testfall ist die Standardabweichung nicht definiert und
+wird als Strich angezeigt.
+
+**Die aktuelle Ansicht herunterladen**
+
+- **Download LaTeX** lädt die Tabelle als `dataset-statistics.tex` herunter.
+Sie können sie mit `\input{dataset-statistics.tex}` in ein LaTeX-Dokument einbinden.
+- **Download CSV** lädt die Tabelle als `dataset-statistics.csv` für eine Tabellenkalkulation herunter. Die Datei verwendet Semikolons als
+Spaltentrenner und Dezimalkommas für Zahlen. Mittelwert und Standardabweichung stehen jeweils in einer eigenen Zeile.
+
+Beide Downloads übernehmen die ausgewählten Datasets und die aktuelle Einstellung
+von **Per class**.
 
 ---
 

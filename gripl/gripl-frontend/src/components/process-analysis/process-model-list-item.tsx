@@ -41,8 +41,13 @@ export default function ProcessModelListItem({model, selected, onSelectChange, o
                     </span>
                 </span>
             case "ERROR":
-                return <span className="flex items-center gap-1.5 text-xs text-destructive" title={model.errorMessage ?? undefined}>
-                    <XCircle className="h-4 w-4"/> Analysis failed
+                return <span className="flex flex-col gap-1 text-xs text-destructive">
+                    <span className="flex items-center gap-1.5">
+                        <XCircle className="h-4 w-4"/> Analysis failed
+                    </span>
+                    {model.errorMessage && (
+                        <span className="text-destructive/80 pl-5">{model.errorMessage}</span>
+                    )}
                 </span>
             default:
                 return <span className="text-xs text-muted-foreground">Not analyzed</span>

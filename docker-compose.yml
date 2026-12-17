@@ -34,7 +34,6 @@ services:
       - gripl-postgres
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
-      - PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright
       - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-http://localhost:3000}
       - RAG_API_URL=${RAG_API_URL:-http://gripl-rag:8081}
       # auth-service JWKS endpoint — gripl-backend verifies RS256 JWTs against it.
@@ -46,8 +45,6 @@ services:
     extra_hosts:
       # Reach auth-service's separate compose stack on the host.
       - "host.docker.internal:host-gateway"
-    volumes:
-      - playwright-browsers:/root/.cache/ms-playwright
     networks:
       - app
 
@@ -100,7 +97,6 @@ services:
   # gripl-frontend proxies /auth/* to it via AUTH_SERVICE_INTERNAL_URL.
 
 volumes:
-  playwright-browsers:
   gripl-postgres-data:
   gripl-rag-working-dir:
   neo4j_data:

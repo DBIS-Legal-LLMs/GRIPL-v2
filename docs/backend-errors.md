@@ -101,6 +101,24 @@ connection breaks without a `fatal` event, say that the connection was lost inst
             "code": "LLM_RATE_LIMITED", "requestId": "a1b2c3d4"}}
 ```
 
+## Evaluation runs (background jobs)
+
+An evaluation started as a background job (`POST /gdpr/evaluation/runs`) produces the same events. They are stored, and
+`GET /gdpr/evaluation/runs/{id}/events` returns `testCase`, `error`, `modelError`, `fatal` and `summary` events in the JSON form of the
+stream above, so the same handling applies to a run that is opened later. The run itself has a `status` and, when it did not end well, an
+`errorMessage`:
+
+- a `fatal` event ends the run with the status `ERROR` and the readable message, followed by `(request id a1b2c3d4)`; show the message as it is;
+- a run in which **no test case succeeded in any model** (every model ended with a `modelError`, for example a retired or invalid model name)
+  also ends with the status `ERROR`: the message is the one of the first `modelError`, followed by its request id. Show it like the `fatal` case,
+  with the red **Failed** badge. As soon as at least one test case succeeded anywhere, the run ends `DONE`, and the per-test-case and per-model
+  errors show what failed. A run without any test case is `DONE` as well, as nothing failed. Runs that ended before this rule stay `DONE`;
+- the message `Interrupted by application restart, resume the run to evaluate the remaining test cases` belongs to the status `INTERRUPTED`:
+  the backend restarted while the run was active; offer **Resume**;
+- **Resume** (also of an `ERROR` run) runs the missing and the failed test cases again and removes the `error`, `modelError` and `fatal` events of
+  the earlier attempt, so a resumed run shows only what is still true. Test cases that succeeded before the stop count as successes, so a resume
+  ends `DONE` as soon as anything succeeded in the whole run, and `ERROR` again only if nothing did.
+
 ## Failed analyses
 
 A process model whose analysis failed has `status: "ERROR"` and `errorMessage` set to the readable message, e.g. `OpenRouter rejected

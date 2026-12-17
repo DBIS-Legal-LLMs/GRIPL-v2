@@ -141,15 +141,33 @@ class EvaluationJobRunner(
             try {
                 repository.markRunning(id)
                 var fatal: EvaluationReportFatal? = null
+                // test cases finished before a stop count as successes of a resumed run
+                var succeeded = resume?.values?.sumOf { it.completedTestCaseIds.size + (if (it.finished) 1 else 0) } ?: 0
+                var firstModelError: EvaluationReportModelError? = null
+                var firstError: EvaluationReportError? = null
                 multiEvaluationRunner.runAll(runRequest, ownerUserId, resume).collect { envelope ->
                     handle(id, runRequest, envelope)
-                    (envelope.report as? EvaluationReportFatal)?.let { fatal = it }
+                    when (val report = envelope.report) {
+                        is EvaluationReportFatal -> fatal = report
+                        is TestCaseReport -> succeeded++
+                        is EvaluationReportModelError -> if (firstModelError == null) firstModelError = report
+                        is EvaluationReportError -> if (firstError == null) firstError = report
+                        else -> {}
+                    }
                 }
                 val stopped = fatal
+                val allFailed = succeeded == 0 && (firstModelError != null || firstError != null)
                 if (stopped != null) {
                     // the failure itself was logged where it happened; this line ties its request id to the run
                     log.error { "Evaluation run $id stopped [code=${stopped.code}, requestId=${stopped.requestId}, userId=$ownerUserId]: ${stopped.errorMessage}" }
                     repository.markError(id, withReference(stopped.errorMessage, stopped.requestId))
+                } else if (allFailed) {
+                    // no test case succeeded in any model: a run without a single result is a failed run (partial failures stay DONE)
+                    val modelError = firstModelError
+                    val message = modelError?.errorMessage ?: firstError?.errorMessage ?: "Every test case failed"
+                    val requestId = modelError?.requestId
+                    log.error { "Evaluation run $id failed: no test case succeeded [code=${modelError?.code ?: firstError?.code}, requestId=$requestId, userId=$ownerUserId]: $message" }
+                    repository.markError(id, withReference(message, requestId))
                 } else {
                     repository.markDone(id)
                     log.info { "Evaluation run $id finished" }
