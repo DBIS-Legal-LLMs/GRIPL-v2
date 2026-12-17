@@ -9,7 +9,7 @@ Only after the version has been tested on dev and approved.
 
 1. Check on GitHub (**Releases**) that the newest release is the version you approved, and that nobody merged anything
    into `dev` after it that you do not want in prod.
-2. Open a pull request **`dev` -> `main`**, title like `chore: promote v1.4.0 to prod`.
+2. Open a pull request **`dev` -> `main`**, titled `chore: promote dev to main`.
 3. Merge it with **Create a merge commit** (not squash).
 4. The `Promote` workflow starts on `main`. It
    - finds the newest release tag in `main`'s history (the version),
@@ -22,7 +22,8 @@ Only after the version has been tested on dev and approved.
 5. The prod timers on the server pull `:prod` at the next scheduled run (nightly at 03:00) and restart what changed, after taking a
    backup. To have the version live right away, run the updater by hand ([server-operations.md](server-operations.md), "Update now, by hand").
 
-Implemented in: `.github/workflows/promote.yml`.
+Implemented in: `.github/workflows/promote.yml`. auth-service and RAGulate are promoted the same way from their own repositories
+([auth-service `releases.md`](https://github.com/DBIS-Legal-LLMs/auth-service/blob/dev/docs/releases.md), [RAGulate `develop-and-release.md`](https://github.com/DBIS-Legal-LLMs/RAGulate_v2/blob/main/docs/develop-and-release.md)).
 
 ## Check that prod got the version
 
