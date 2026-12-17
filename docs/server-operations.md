@@ -11,12 +11,16 @@ Everything here runs on the server over SSH (university network or VPN). `<env>`
   traefik/        shared reverse proxy
   <env>/auth/     auth-service + MongoDB        compose.yaml, .env, logs/, repo/
   <env>/gripl/    frontend, backend, RAG, Neo4j, Postgres   compose.yaml, .env, rag.env, logs/, repo/
+  prod/ragulate/  RAGulate (prod only): frontend, backend, RAG, Neo4j, MongoDB   compose.yaml, .env, rag.env, logs/, repo/
 ```
 
 Each stack folder holds its own configuration and secrets (`.env`, `rag.env`, never committed). Always run `docker compose` from
 the stack folder. After editing a `.env`, apply it with `docker compose up -d`.
 
-Services: `gripl-frontend`, `gripl-backend`, `gripl-rag`, `gripl-neo4j`, `gripl-postgres` (GRIPL stack); `auth-service`, `auth-mongo` (auth stack).
+Services: `gripl-frontend`, `gripl-backend`, `gripl-rag`, `gripl-neo4j`, `gripl-postgres` (GRIPL stack); `auth-service`, `auth-mongo` (auth stack);
+`ragulate-frontend`, `ragulate-backend`, `ragulate-rag`, `ragulate-neo4j`, `ragulate-mongo` (RAGulate stack, documented in the RAGulate repository:
+[server-install.md](https://github.com/DBIS-Legal-LLMs/RAGulate_v2/blob/main/docs/server-install.md), [server-operations.md](https://github.com/DBIS-Legal-LLMs/RAGulate_v2/blob/main/docs/server-operations.md)).
+Everything on this page that is not specific to a service (the updater, the timers, backups, restore, the certificate) applies to all three stacks.
 
 ## Look at what is running
 
@@ -48,8 +52,11 @@ folder of the stack (not in git, not part of any backup):
 /srv/gripl/<env>/auth/logs/auth-service-errors-2026-11-23.log
 ```
 
-Only warnings and errors are in them (`docker compose logs` has everything else). The application keeps the last 30 days and deletes older
-files itself, and keeps the files of the past days under 200 MB together, so nothing has to be cleaned up by hand.
+Only warnings and errors are in them (`docker compose logs` has everything else). Each application keeps the last 30 days and deletes older
+files itself, so nothing has to be cleaned up by hand. The size is capped by each application on its own: the backend keeps the files of the past
+days under 200 MB together (the file of the current day has no cap of its own), auth-service stops a day's file at 20 MB, which makes about
+600 MB for 30 days ([error-log.md](https://github.com/DBIS-Legal-LLMs/auth-service/blob/dev/docs/error-log.md)). RAGulate's stack has the folder
+but its backend does not write an error file yet.
 
 ```bash
 cd /srv/gripl/<env>/gripl
@@ -77,7 +84,7 @@ systemctl list-timers 'dbis-update@*'                                           
 journalctl -u 'dbis-update@*' -n 30                                                                # log
 ```
 
-The stacks are `<env>/gripl` and `<env>/auth`, so switching prod off for a while means both `prod/gripl` and `prod/auth`. The log shows only
+The stacks are `<env>/gripl`, `<env>/auth` and `prod/ragulate`, so switching prod off for a while means `prod/gripl`, `prod/auth` and `prod/ragulate`. The log shows only
 your own runs unless you are in the `adm` or `systemd-journal` group; the service runs as the user it was set up for.
 
 ### Update now, by hand
@@ -88,6 +95,7 @@ stack. It does exactly what the timer does: refresh the checkout, pull, back up,
 ```bash
 /srv/gripl/bin/update-stack.sh /srv/gripl/prod/gripl
 /srv/gripl/bin/update-stack.sh /srv/gripl/prod/auth
+/srv/gripl/bin/update-stack.sh /srv/gripl/prod/ragulate     # RAGulate
 ```
 
 Look at the last lines of its output: `applied changes` lists what was restarted, `BACKUP FAILED` means nothing was touched.
@@ -114,7 +122,7 @@ For all stacks at once use `sudo systemctl edit dbis-update@.timer`.
 
 ### Update once a night (prod)
 
-Prod should not restart during the day. This replaces the 3-minute interval by a run at 03:00 for both prod stacks;
+Prod should not restart during the day. This replaces the 3-minute interval by a run at 03:00 for the GRIPL and auth prod stacks (RAGulate's timer is set up in its [server-install.md](https://github.com/DBIS-Legal-LLMs/RAGulate_v2/blob/main/docs/server-install.md));
 `Persistent=true` makes a run that was missed because the server was down happen at the next boot.
 
 ```bash
@@ -171,6 +179,8 @@ cd /srv/gripl/<env>/gripl && docker compose exec -T gripl-postgres pg_dump -U po
 # accounts and roles
 cd /srv/gripl/<env>/auth && docker compose exec -T auth-mongo sh -c 'mongodump --quiet --archive --db auth_db -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin' > ~/auth-<env>-$(date +%F).archive
 ```
+RAGulate (chats, knowledge graph): [server-backup.md](https://github.com/DBIS-Legal-LLMs/RAGulate_v2/blob/main/docs/server-backup.md).
+
 ```bash
 # knowledge graph (RAG + Neo4j are stopped for about a minute for a clean copy)
 cd /srv/gripl/<env>/gripl && docker compose stop gripl-rag gripl-neo4j
