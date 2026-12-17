@@ -14,7 +14,7 @@ import {BpmnEditorEvent, BpmnEditorEventPayload} from "@/models/BpmnEditorEvent"
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Collapsible, CollapsibleContent, CollapsibleTrigger} from "@/components/ui/collapsible";
-import {AlertTriangle, Brain, BookOpen, Paperclip, FileText, ChevronDown, ChevronRight, AlertOctagon} from "lucide-react";
+import {AlertTriangle, Brain, BookOpen, Paperclip, FileText, ChevronDown, ChevronRight, AlertOctagon, X} from "lucide-react";
 import {useProcessModelPolling} from "@/hooks/use-process-model-polling";
 import {ProcessModelDetail} from "@/models/dto/ProcessModel";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
@@ -49,6 +49,8 @@ export default function ProcessModelDetailView({initialModel}: ProcessModelDetai
   const analysisElements = getAnalysisElements(analysisResult)
   const [pdfViewer, setPdfViewer] = useState<PdfViewerState | null>(null)
   const [isPanelOpen, setIsPanelOpen] = useState<boolean>(true)
+  // Dismissed warnings come back when a new analysis brings different ones.
+  const [dismissedWarningsKey, setDismissedWarningsKey] = useState<string | null>(null)
 
   function onEvent(type: BpmnEditorEvent, event: BpmnEditorEventPayload) {
     if (type === BpmnEditorEvent.SelectionChanged) {
@@ -141,16 +143,25 @@ export default function ProcessModelDetailView({initialModel}: ProcessModelDetai
       </div>
   ) : null;
 
-  const analysisWarnings = (analysisResult && "warnings" in analysisResult && analysisResult.warnings && analysisResult.warnings.length > 0) ? (
-      <div className="rounded-md bg-background">
-          <div className="flex flex-col gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
-              {analysisResult.warnings.map((warning, idx) => (
-                  <span key={idx} className="flex items-start gap-2">
-                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5"/>
-                      <span>{warning}</span>
-                  </span>
-              ))}
+  const analysisWarningsList = analysisResult && "warnings" in analysisResult ? (analysisResult.warnings ?? []) : [];
+  const warningsKey = analysisWarningsList.join("\n");
+  // Shown inside the results panel (not as an extra overlay layer over the diagram);
+  // the header keeps a small warning indicator when the panel is collapsed.
+  const warningsBanner = analysisWarningsList.length > 0 && dismissedWarningsKey !== warningsKey ? (
+      <div className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5"/>
+          <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+              {analysisWarningsList.map((warning, idx) => <span key={idx}>{warning}</span>)}
           </div>
+          <button
+              type="button"
+              onClick={() => setDismissedWarningsKey(warningsKey)}
+              className="shrink-0 rounded p-0.5 hover:bg-amber-500/20"
+              aria-label="Dismiss warnings"
+              title="Dismiss"
+          >
+              <X className="h-4 w-4"/>
+          </button>
       </div>
   ) : null;
 
@@ -163,6 +174,12 @@ export default function ProcessModelDetailView({initialModel}: ProcessModelDetai
                       <CardTitle className="flex items-center gap-2 mr-4 text-sm">
                           <Brain className="h-4 w-4" />
                           Analysis Results
+                          {analysisWarningsList.length > 0 && (
+                              <span className="flex items-center gap-1 text-amber-500" title={analysisWarningsList.join("\n")}>
+                                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                                  <span className="text-xs font-medium">{analysisWarningsList.length} warning{analysisWarningsList.length > 1 ? "s" : ""}</span>
+                              </span>
+                          )}
                       </CardTitle>
                       {isPanelOpen ? (
                           <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -186,6 +203,7 @@ export default function ProcessModelDetailView({initialModel}: ProcessModelDetai
                       </TabsList>
                   </div>
                   <CardContent className="pt-2 max-h-[640px] overflow-y-auto">
+                      {warningsBanner && <div className="mb-3">{warningsBanner}</div>}
                       <TabsContent value="reasoning">
                           {"criticalElements" in analysisResult ? (
                               <table className="w-full">
@@ -240,7 +258,7 @@ export default function ProcessModelDetailView({initialModel}: ProcessModelDetai
                           ) : (
                               // Multiclass elements have no per-element citations (no `references`
                               // field in that schema) — just the classification badges + reasoning.
-                              <AnalysisResultCard analysisResult={analysisResult} selectedElementId={selectedElementId}/>
+                              <AnalysisResultCard analysisResult={analysisResult} selectedElementId={selectedElementId} hideWarnings/>
                           )}
                       </TabsContent>
                       <TabsContent value="rag-context">
@@ -263,11 +281,10 @@ export default function ProcessModelDetailView({initialModel}: ProcessModelDetai
   const bottomPanel = resultPanel ? (
       <div className="flex flex-col gap-2">
           {errorAlert}
-          {analysisWarnings}
           {outdatedWarning}
           {resultPanel}
       </div>
-  ) : (errorAlert || analysisWarnings ? <div className="flex flex-col gap-2">{errorAlert}{analysisWarnings}</div> : null);
+  ) : (errorAlert ? <div className="flex flex-col gap-2">{errorAlert}</div> : null);
 
   const editorToolCards: BpmnToolCard[] = [
     {
