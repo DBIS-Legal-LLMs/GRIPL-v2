@@ -8,6 +8,8 @@ import PromptList from "@/components/prompts/prompt-list";
 import { DefaultPromptSelection, DefaultPromptSelectionOverview } from "@/models/dto/DefaultPromptSelectionOverview";
 import getDefaultPromptSelectionOverview from "@/actions/get-default-prompt-selection-overview";
 import DefaultPromptSelector from "@/components/prompts/default-prompt-selector";
+import { useAuth } from "@/context/auth-context";
+import { isPrivilegedGriplRole } from "@/lib/gripl-role";
 
 interface PromptLibraryProps {
     initialPrompts: Prompt[] | null;
@@ -25,6 +27,8 @@ interface PromptLibraryProps {
  * @returns {JSX.Element} The rendered prompt library component.
  */
 export default function PromptLibrary({ initialPrompts }: PromptLibraryProps) {
+    const { griplRole } = useAuth();
+    const canManage = isPrivilegedGriplRole(griplRole);
     const [prompts, setPrompts] = useState<Prompt[] | null>(initialPrompts);
     const [selectionOverview, setSelectionOverview] = useState<DefaultPromptSelectionOverview | null>(null);
 
@@ -142,7 +146,7 @@ export default function PromptLibrary({ initialPrompts }: PromptLibraryProps) {
                     <div className="flex min-w-0 items-start justify-between gap-4">
                         <h2 className="font-bold text-3xl self-center">Prompt Library</h2>
 
-                        {prompts !== null && selectionOverview !== null && (
+                        {canManage && prompts !== null && selectionOverview !== null && (
                             <DefaultPromptSelector
                                 prompts={prompts}
                                 selectionOverview={selectionOverview}
@@ -152,9 +156,10 @@ export default function PromptLibrary({ initialPrompts }: PromptLibraryProps) {
 
                     <div />
 
-                    <CreatePromptButton
+                    {canManage && <CreatePromptButton
                         onPromptCreated={handlePromptCreated}
                         disabled={promptIdWithVersionDraft !== null} />
+                    }
 
                 </div>
 
@@ -177,6 +182,7 @@ export default function PromptLibrary({ initialPrompts }: PromptLibraryProps) {
                         finishPromptRename={handleFinishPromptRename}
                         onPromptRenamed={handlePromptRenamed}
                         defaultSelection={selectionOverview?.defaultSelection ?? null}
+                        canManage={canManage}
                     />
                 )}
             </div>

@@ -72,11 +72,13 @@ export default function AppSidebar() {
                 icon: <Tag />
             }
         ] : []),
-        {
-            href: "/prompts",
-            label: "Prompt Library",
-            icon: <LibraryBig />
-        },
+        ...(canManageDatasets ? [
+            {
+                href: "/prompts",
+                label: "Prompt Library",
+                icon: <LibraryBig />
+            }
+        ] : []),
         ...(canManageDatasets ? [
             {
                 href: "/evaluation",

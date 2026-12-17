@@ -42,7 +42,6 @@ class HttpEvaluatorInProcessTest {
         variables = emptyList(),
         classificationScope = ClassificationScope.ACTIVITIES_ONLY,
         commitMessage = "test",
-        isDefault = true,
         createdAt = ""
     )
 

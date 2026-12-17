@@ -29,6 +29,7 @@ interface PromptItemProps {
     finishPromptRename: () => void;
     onPromptRenamed: (promptId: number, newName: string) => void;
     defaultSelection: DefaultPromptSelection | null;
+    canManage: boolean;
 }
 
 /**
@@ -57,7 +58,7 @@ interface PromptItemProps {
  * version-creation and renaming state, handlers and mutation callbacks.
  * @returns {JSX.Element} The rendered prompt item component.
  */
-export default function PromptItem({ prompt, promptIdWithVersionDraft, startVersionCreation, finishVersionCreation, onPromptDeleted, onVersionCreated, onVersionDeleted, promptIdWithRenameDraft, startPromptRename, finishPromptRename, onPromptRenamed, defaultSelection }: PromptItemProps) {
+export default function PromptItem({ prompt, promptIdWithVersionDraft, startVersionCreation, finishVersionCreation, onPromptDeleted, onVersionCreated, onVersionDeleted, promptIdWithRenameDraft, startPromptRename, finishPromptRename, onPromptRenamed, defaultSelection, canManage }: PromptItemProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [promptVersions, setPromptVersions] = useState<PromptVersion[] | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -68,6 +69,8 @@ export default function PromptItem({ prompt, promptIdWithVersionDraft, startVers
     const [isSavingName, setIsSavingName] = useState(false);
     const isCreatingVersion = promptIdWithVersionDraft === prompt.id;
     const isAnotherPromptCreatingVersion = promptIdWithVersionDraft !== null && !isCreatingVersion;
+    const canEditPrompt = canManage && !prompt.isBuiltIn;
+    const isDefaultPrompt = defaultSelection?.promptId === prompt.id;
     const wasOpenBeforeVersionCreation = useRef<boolean>(false);
     const { showError } = useToast();
 
@@ -246,7 +249,7 @@ export default function PromptItem({ prompt, promptIdWithVersionDraft, startVers
                                         {prompt.name}
                                     </CardTitle>
 
-                                    {!isAnotherPromptRenaming && (
+                                    {canEditPrompt && !isAnotherPromptRenaming && (
                                         <Button
                                             type="button"
                                             variant="ghost"
@@ -270,7 +273,7 @@ export default function PromptItem({ prompt, promptIdWithVersionDraft, startVers
                     </Card>
                 </CollapsibleTrigger>
 
-                <Button
+                {canEditPrompt && <Button
                     type="button"
                     onClick={handleCreateVersion}
                     disabled={isLoading || isCreatingVersion || isAnotherPromptCreatingVersion}
@@ -278,14 +281,14 @@ export default function PromptItem({ prompt, promptIdWithVersionDraft, startVers
                 >
                     <Plus />
                     Create new Version
-                </Button>
+                </Button>}
 
-                {prompt.id === 0 || prompt.id === 1 ? (
+                {!canEditPrompt ? (
                     <div />
                 ) : (
                     <DeletePromptButton
                         prompt={prompt}
-                        disabled={isLoading || isCreatingVersion || isAnotherPromptCreatingVersion}
+                        disabled={isLoading || isCreatingVersion || isAnotherPromptCreatingVersion || isDefaultPrompt}
                         onPromptDeleted={onPromptDeleted}
                         className="h-20 w-full"
                     />
@@ -334,7 +337,8 @@ export default function PromptItem({ prompt, promptIdWithVersionDraft, startVers
                         version={version}
                         isDefault={defaultSelection?.promptVersionId === version.id}
                         isLatestVersion={version.id === latestPromptVersion?.id}
-                        disabled={isLoading || isCreatingVersion || isAnotherPromptCreatingVersion}
+                        disabled={isLoading || isCreatingVersion || isAnotherPromptCreatingVersion || defaultSelection?.promptVersionId === version.id}
+                        canDelete={canEditPrompt}
                         onVersionDeleted={handleVersionDeleted}
                     />
                 ))}

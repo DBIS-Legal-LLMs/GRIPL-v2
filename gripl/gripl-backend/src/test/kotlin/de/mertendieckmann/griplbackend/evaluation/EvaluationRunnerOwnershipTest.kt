@@ -4,6 +4,8 @@ import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.evaluation.service.Evaluator
 import de.mertendieckmann.griplbackend.evaluation.service.RagasEvaluationService
 import de.mertendieckmann.griplbackend.model.dto.EvaluationRequest
+import de.mertendieckmann.griplbackend.model.dto.ClassificationScope
+import de.mertendieckmann.griplbackend.model.dto.PromptVersion
 import de.mertendieckmann.griplbackend.repository.EvaluationDataRepository
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -26,9 +28,14 @@ import org.mockito.kotlin.whenever
 class EvaluationRunnerOwnershipTest {
 
     private val repo = mock<EvaluationDataRepository>()
-    private val runner = EvaluationRunner(
-        repo, mock<Evaluator>(), mock<RagasEvaluationService>(), mock<PromptManagementService>()
-    )
+    private val promptManagementService = mock<PromptManagementService>()
+    private val runner = EvaluationRunner(repo, mock<Evaluator>(), mock<RagasEvaluationService>(), promptManagementService)
+    private val defaultPrompt = PromptVersion(1, 1, 1, "prompt", emptyList(), ClassificationScope.ALL_BPMN_ELEMENTS, "test", "now")
+
+    init {
+        whenever(promptManagementService.getDefaultPromptVersion(any())).thenReturn(defaultPrompt)
+        whenever(promptManagementService.getPromptVersionById(1L)).thenReturn(defaultPrompt)
+    }
 
     @Test
     fun `an evaluationDataIds request is resolved through the owner-scoped lookup`() {

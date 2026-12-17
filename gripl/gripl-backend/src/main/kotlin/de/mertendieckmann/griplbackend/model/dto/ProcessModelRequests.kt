@@ -33,5 +33,6 @@ data class ProcessModelAnalysisOptions(
     val llmProps: LlmConfig.Companion.LlmPropsOverride? = null,
     val useRag: Boolean? = null,
     val ragMode: RagMode? = null,
-    val activitiesOnly: Boolean? = null
+    val activitiesOnly: Boolean? = null,
+    val prompt: AnalysisPrompt? = null
 )

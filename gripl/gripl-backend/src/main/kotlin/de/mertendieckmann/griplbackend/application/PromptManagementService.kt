@@ -10,6 +10,7 @@ import de.mertendieckmann.griplbackend.model.dto.PromptVersionSelectionOption
 import de.mertendieckmann.griplbackend.model.dto.Variable
 import de.mertendieckmann.griplbackend.repository.PromptRepository
 import de.mertendieckmann.griplbackend.repository.PromptVersionRepository
+import de.mertendieckmann.griplbackend.repository.UserAnalysisSettingsRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -24,7 +25,8 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class PromptManagementService(
     val promptRepository: PromptRepository,
-    val promptVersionRepository: PromptVersionRepository
+    val promptVersionRepository: PromptVersionRepository,
+    val userAnalysisSettingsRepository: UserAnalysisSettingsRepository
 ) {
     /**
      * Creates a new prompt with the given name and returns the newly created prompt.
@@ -35,11 +37,11 @@ class PromptManagementService(
      * @throws IllegalStateException if the prompt could not be retrieved after creation
      */
     @Transactional
-    fun createPrompt(promptName: String): Prompt {
+    fun createPrompt(promptName: String, ownerUserId: String): Prompt {
         require(promptName.isNotBlank()) { "Prompt name must not be blank" }
 
-        val promptId = promptRepository.createPrompt(promptName)
-        return promptRepository.getPromptById(promptId)
+        val promptId = promptRepository.createPrompt(promptName, ownerUserId)
+        return promptRepository.getPromptByIdVisibleTo(promptId, ownerUserId)
             ?: throw IllegalStateException("Prompt with ID $promptId was created but could not be retrieved")
     }
 
@@ -62,13 +64,15 @@ class PromptManagementService(
         template: String,
         variables: List<Variable>,
         classificationScope: ClassificationScope,
-        commitMessage: String
+        commitMessage: String,
+        ownerUserId: String
     ): PromptVersion {
         require(template.isNotBlank()) { "Template must not be blank" }
         PromptTemplateRenderer.validate(template)
         require(commitMessage.isNotBlank()) { "Commit message must not be blank" }
 
-        if (promptRepository.getPromptById(promptId) == null) {
+        val prompt = promptRepository.getPromptByIdVisibleTo(promptId, ownerUserId)
+        if (prompt == null || prompt.isBuiltIn) {
             throw PromptNotFoundException(promptId)
         }
 
@@ -82,7 +86,7 @@ class PromptManagementService(
             classificationScope,
             commitMessage
         )
-        return promptVersionRepository.getPromptVersionById(promptVersionId)
+        return promptVersionRepository.getPromptVersionByIdVisibleTo(promptVersionId, ownerUserId)
             ?: throw IllegalStateException("Prompt version with ID $promptVersionId was created but could not be retrieved")
     }
 
@@ -94,10 +98,10 @@ class PromptManagementService(
      * @throws IllegalArgumentException if the new name is blank
      * @throws PromptNotFoundException if the prompt does not exist
      */
-    fun renamePrompt(promptId: Long, newName: String) {
+    fun renamePrompt(promptId: Long, newName: String, ownerUserId: String) {
         require(newName.isNotBlank()) { "New prompt name must not be blank" }
 
-        if (promptRepository.updatePromptName(promptId, newName) != 1) {
+        if (promptRepository.updatePromptName(promptId, ownerUserId, newName) != 1) {
             throw PromptNotFoundException(promptId)
         }
     }
@@ -107,8 +111,10 @@ class PromptManagementService(
      *
      * @param promptId The ID of the prompt to delete
      */
-    fun deletePrompt(promptId: Long) {
-        promptRepository.deletePrompt(promptId)
+    fun deletePrompt(promptId: Long, ownerUserId: String) {
+        if (promptRepository.deletePrompt(promptId, ownerUserId) != 1) {
+            throw PromptNotFoundException(promptId)
+        }
     }
 
     /**
@@ -118,9 +124,19 @@ class PromptManagementService(
      * @throws PromptVersionConflictException if the version is not the latest version
      */
     @Transactional
-    fun deletePromptVersion(promptVersionId: Long) {
-        val promptVersionToDelete = promptVersionRepository.getPromptVersionById(promptVersionId)
-            ?: return
+    fun deletePromptVersion(promptVersionId: Long, ownerUserId: String) {
+        val promptVersionToDelete = promptVersionRepository.getPromptVersionByIdVisibleTo(promptVersionId, ownerUserId)
+            ?: throw PromptVersionNotFoundException(promptVersionId)
+
+        val prompt = promptRepository.getPromptByIdVisibleTo(promptVersionToDelete.promptId, ownerUserId)
+            ?: throw PromptNotFoundException(promptVersionToDelete.promptId)
+        if (prompt.isBuiltIn) {
+            throw PromptVersionConflictException("Built-in prompt versions cannot be deleted.")
+        }
+
+        if (userAnalysisSettingsRepository.isPromptVersionInUse(promptVersionId)) {
+            throw PromptVersionConflictException("Prompt version $promptVersionId is currently selected as a default and cannot be deleted.")
+        }
 
         val latestVersionNumber = promptVersionRepository.getLatestPromptVersionNumber(promptVersionToDelete.promptId)
 
@@ -128,7 +144,9 @@ class PromptManagementService(
             throw PromptVersionConflictException("Only the latest version of a prompt can be deleted. Prompt version $promptVersionId is not the latest version.")
         }
 
-        promptVersionRepository.deletePromptVersion(promptVersionId)
+        if (promptVersionRepository.deletePromptVersion(promptVersionId, ownerUserId) != 1) {
+            throw PromptVersionNotFoundException(promptVersionId)
+        }
     }
 
     /**
@@ -138,17 +156,11 @@ class PromptManagementService(
      * @throws IllegalStateException if the version could not be set as default
      */
     @Transactional
-    fun setDefaultPromptVersion(promptVersionId: Long) {
-        val promptVersion = promptVersionRepository.getPromptVersionById(promptVersionId)
+    fun setDefaultPromptVersion(promptVersionId: Long, ownerUserId: String) {
+        val promptVersion = promptVersionRepository.getPromptVersionByIdVisibleTo(promptVersionId, ownerUserId)
             ?: throw PromptVersionNotFoundException(promptVersionId)
 
-        if (promptVersion.isDefault)
-            return
-
-        promptVersionRepository.unsetDefaultPromptVersion()
-        check(promptVersionRepository.setDefaultPromptVersion(promptVersionId) == 1) {
-            "Failed to set prompt version $promptVersionId as default."
-        }
+        userAnalysisSettingsRepository.setDefaultPromptVersion(ownerUserId, promptVersion.id)
     }
 
     /**
@@ -156,7 +168,10 @@ class PromptManagementService(
      *
      * @return The default PromptVersion or null if no default prompt version has been set
      */
-    fun getDefaultPromptVersion(): PromptVersion? = promptVersionRepository.getDefaultPromptVersion()
+    fun getDefaultPromptVersion(ownerUserId: String): PromptVersion? =
+        promptVersionRepository.getDefaultPromptVersion(ownerUserId)
+
+    fun getDefaultPromptVersion(): PromptVersion? = promptVersionRepository.getFallbackPromptVersion()
 
     /**
      * Returns meta information about the prompt versions available for default prompt selection and the
@@ -166,8 +181,8 @@ class PromptManagementService(
      * @return Overview of selectable prompt versions and the active default selection
      */
     @Transactional(readOnly = true)
-    fun getDefaultPromptSelectionOverview(): DefaultPromptSelectionOverview {
-        val candidates = promptVersionRepository.getDefaultPromptSelectionCandidates()
+    fun getDefaultPromptSelectionOverview(ownerUserId: String): DefaultPromptSelectionOverview {
+        val candidates = promptVersionRepository.getDefaultPromptSelectionCandidates(ownerUserId)
 
         val prompts = candidates
             .groupBy { it.promptId }
@@ -183,8 +198,9 @@ class PromptManagementService(
                 )
             }
 
-        val defaultSelection = candidates
+        val defaultSelection = (candidates
             .firstOrNull { it.isDefault }
+            ?: candidates.firstOrNull { it.isFallback })
             ?.let { candidate ->
                 DefaultPromptSelection(
                     promptId = candidate.promptId,
@@ -203,7 +219,7 @@ class PromptManagementService(
      *
      * @return List of all prompts in the database
      */
-    fun getAllPrompts(): List<Prompt> = promptRepository.getAllPrompts()
+    fun getAllPrompts(ownerUserId: String): List<Prompt> = promptRepository.getAllPrompts(ownerUserId)
 
     /**
      * Returns a list of all prompt versions in the database belonging to a specific prompt.
@@ -212,15 +228,19 @@ class PromptManagementService(
      * @return List of all prompt versions in the database belonging to the specified prompt
      */
     @Transactional(readOnly = true)
-    fun getPromptVersionsByPromptId(promptId: Long): List<PromptVersion> {
-        if (promptRepository.getPromptById(promptId) == null) {
+    fun getPromptVersionsByPromptId(promptId: Long, ownerUserId: String): List<PromptVersion> {
+        if (promptRepository.getPromptByIdVisibleTo(promptId, ownerUserId) == null) {
             throw PromptNotFoundException(promptId)
         }
-        return promptVersionRepository.getPromptVersionsByPromptId(promptId)
+        return promptVersionRepository.getPromptVersionsByPromptId(promptId, ownerUserId)
     }
     
     fun getPromptVersionById(promptVersionId: Long): PromptVersion = 
         promptVersionRepository.getPromptVersionById(promptVersionId)
+            ?: throw PromptVersionNotFoundException(promptVersionId)
+
+    fun getPromptVersionById(promptVersionId: Long, ownerUserId: String): PromptVersion =
+        promptVersionRepository.getPromptVersionByIdVisibleTo(promptVersionId, ownerUserId)
             ?: throw PromptVersionNotFoundException(promptVersionId)
             
     fun getPromptById(promptId: Long): Prompt =

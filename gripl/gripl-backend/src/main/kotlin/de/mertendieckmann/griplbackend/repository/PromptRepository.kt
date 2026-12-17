@@ -22,7 +22,8 @@ class PromptRepository(
             id = rs.getLong("id"),
             name = rs.getString("name"),
             createdAt = rs.getString("created_at"),
-            updatedAt = rs.getString("updated_at")
+            updatedAt = rs.getString("updated_at"),
+            isBuiltIn = rs.getBoolean("is_builtin")
         )
     }
     
@@ -31,9 +32,13 @@ class PromptRepository(
      *
      * @return List of all prompts in the database
      */
-    fun getAllPrompts(): List<Prompt> {
-        val sql = "SELECT * FROM prompt ORDER BY created_at ASC"
-        return jdbc.query(sql, mapper)
+    fun getAllPrompts(ownerUserId: String): List<Prompt> {
+        val sql = """
+            SELECT * FROM prompt
+            WHERE is_builtin = TRUE OR owner_user_id = ?
+            ORDER BY created_at ASC
+        """.trimIndent()
+        return jdbc.query(sql, mapper, ownerUserId)
     }
     
     /**
@@ -46,6 +51,14 @@ class PromptRepository(
         val sql = "SELECT * FROM prompt WHERE id = ?"
         return jdbc.query(sql, mapper, id).firstOrNull()
     }
+
+    fun getPromptByIdVisibleTo(id: Long, ownerUserId: String): Prompt? {
+        val sql = """
+            SELECT * FROM prompt
+            WHERE id = ? AND (is_builtin = TRUE OR owner_user_id = ?)
+        """.trimIndent()
+        return jdbc.query(sql, mapper, id, ownerUserId).firstOrNull()
+    }
     
     /**
      * Creates a new prompt and returns its generated ID.
@@ -54,9 +67,9 @@ class PromptRepository(
      * @return The ID of the newly created prompt
      * @throws IllegalStateException if the database did not return an ID for the newly created prompt
      */
-    fun createPrompt(name: String) : Long {
-        val sql = "INSERT INTO prompt (name) VALUES (?) RETURNING id"
-        return jdbc.queryForObject(sql, Long::class.java, name) 
+    fun createPrompt(name: String, ownerUserId: String): Long {
+        val sql = "INSERT INTO prompt (name, owner_user_id) VALUES (?, ?) RETURNING id"
+        return jdbc.queryForObject(sql, Long::class.java, name, ownerUserId)
             ?: throw IllegalStateException("Database did not return an ID for the created prompt.")
     }
     
@@ -67,9 +80,13 @@ class PromptRepository(
      * @param newName New name for the prompt
      * @return The number of rows updated (0 or 1)
      */
-    fun updatePromptName(id: Long, newName: String): Int {
-        val sql = "UPDATE prompt SET name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
-        return jdbc.update(sql, newName, id)
+    fun updatePromptName(id: Long, ownerUserId: String, newName: String): Int {
+        val sql = """
+            UPDATE prompt
+            SET name = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND owner_user_id = ? AND is_builtin = FALSE
+        """.trimIndent()
+        return jdbc.update(sql, newName, id, ownerUserId)
     }
     
     /**
@@ -79,8 +96,8 @@ class PromptRepository(
      * @param id The ID of the prompt
      * @return The number of rows deleted (0 or 1)
      */
-    fun deletePrompt(id: Long): Int {
-        val sql = "DELETE FROM prompt WHERE id = ?"
-        return jdbc.update(sql, id)
+    fun deletePrompt(id: Long, ownerUserId: String): Int {
+        val sql = "DELETE FROM prompt WHERE id = ? AND owner_user_id = ? AND is_builtin = FALSE"
+        return jdbc.update(sql, id, ownerUserId)
     }
 }

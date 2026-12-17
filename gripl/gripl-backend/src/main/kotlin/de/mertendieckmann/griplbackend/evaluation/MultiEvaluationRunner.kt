@@ -62,7 +62,7 @@ class MultiEvaluationRunner(
                     "",
                     EvaluationReportFatal(failure.message, failure.code, requestId),
                     1,
-                    getPromptInfo(null, 0, request.defaultEvaluationEndpoint, request.activitiesOnly)
+                    getPromptInfo(null, 0, request.defaultEvaluationEndpoint, request.activitiesOnly, ownerUserId)
                 )
             )
         }
@@ -100,7 +100,7 @@ class MultiEvaluationRunner(
                         if (request.promptConfigurations.isNotEmpty()) {
                             request.promptConfigurations
                         } else {
-                            promptManagementService.getDefaultPromptVersion()?.let {
+                            promptManagementService.getDefaultPromptVersion(ownerUserId)?.let {
                                 listOf(EvaluationPromptConfiguration(promptVersionId = it.id))
                             } ?: listOf(null)
                         }
@@ -113,7 +113,8 @@ class MultiEvaluationRunner(
                         promptConfiguration,
                         promptIndex,
                         effectiveEndpoint,
-                        request.activitiesOnly
+                        request.activitiesOnly,
+                        ownerUserId
                     )
                     val resumeState = resume?.get(RunModelKey(runNumber, model.label, promptInfo.storageKey()))
                     if (resumeState?.finished == true) {
@@ -207,10 +208,10 @@ class MultiEvaluationRunner(
         }
         
         val prompts = if (request.promptConfigurations.isEmpty()) {
-            listOf(getPromptInfo(null, 0, request.defaultEvaluationEndpoint, request.activitiesOnly))
+            listOf(getPromptInfo(null, 0, request.defaultEvaluationEndpoint, request.activitiesOnly, ownerUserId))
         } else {
             request.promptConfigurations.mapIndexed { index, promptConfiguration ->
-                getPromptInfo(promptConfiguration, index, request.defaultEvaluationEndpoint, request.activitiesOnly)
+                getPromptInfo(promptConfiguration, index, request.defaultEvaluationEndpoint, request.activitiesOnly, ownerUserId)
             }
         }
 
@@ -252,11 +253,12 @@ class MultiEvaluationRunner(
         promptConfiguration: EvaluationPromptConfiguration?,
         promptIndex: Int,
         endpoint: String,
-        activitiesOnly: Boolean
+        activitiesOnly: Boolean,
+        ownerUserId: String
     ): PromptInfo {
         if (promptConfiguration == null) {
             val defaultPrompt = if (endpoint == PROMPT_ENGINEERING_ENDPOINT) {
-                promptManagementService.getDefaultPromptVersion()
+                promptManagementService.getDefaultPromptVersion(ownerUserId)
             } else {
                 null
             }

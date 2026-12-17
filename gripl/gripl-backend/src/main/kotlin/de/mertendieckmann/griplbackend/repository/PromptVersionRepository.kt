@@ -21,6 +21,19 @@ class PromptVersionRepository(
     private val jdbc: JdbcTemplate,
     private val objectMapper: ObjectMapper
 ) {
+    private companion object {
+        const val PROMPT_VERSION_COLUMNS = """
+            pv.id,
+            pv.prompt_id,
+            pv.version_number,
+            pv.template,
+            pv.variables,
+            pv.classification_scope,
+            pv.commit_message,
+            pv.created_at
+        """
+    }
+
     private val mapper = RowMapper { rs, _ ->
         PromptVersion.fromRow(
             id = rs.getLong("id"),
@@ -30,7 +43,6 @@ class PromptVersionRepository(
             variablesJson = rs.getString("variables"),
             classificationScopeRaw = rs.getString("classification_scope"),
             commitMessage = rs.getString("commit_message"),
-            isDefault = rs.getBoolean("is_default"),
             createdAt = rs.getString("created_at")
         )
     }
@@ -41,9 +53,17 @@ class PromptVersionRepository(
      * @param promptId The ID of the prompt whose versions should be loaded
      * @return List of prompt versions for the given prompt
      */
-    fun getPromptVersionsByPromptId(promptId: Long): List<PromptVersion> {
-        val sql = "SELECT * FROM prompt_version WHERE prompt_id = ? ORDER BY version_number DESC"
-        return jdbc.query(sql, mapper, promptId)
+    fun getPromptVersionsByPromptId(promptId: Long, ownerUserId: String): List<PromptVersion> {
+        val sql = """
+                 SELECT $PROMPT_VERSION_COLUMNS
+            FROM prompt_version pv
+            JOIN prompt p ON p.id = pv.prompt_id
+            LEFT JOIN user_analysis_settings uas ON uas.owner_user_id = ?
+            WHERE pv.prompt_id = ?
+              AND (p.is_builtin = TRUE OR p.owner_user_id = ?)
+            ORDER BY pv.version_number DESC
+        """.trimIndent()
+        return jdbc.query(sql, mapper, ownerUserId, promptId, ownerUserId)
     }
 
     /**
@@ -53,8 +73,20 @@ class PromptVersionRepository(
      * @return The prompt version if found, otherwise null
      */
     fun getPromptVersionById(id: Long): PromptVersion? {
-        val sql = "SELECT * FROM prompt_version WHERE id = ?"
+        val sql = "SELECT $PROMPT_VERSION_COLUMNS FROM prompt_version pv WHERE pv.id = ?"
         return jdbc.query(sql, mapper, id).firstOrNull()
+    }
+
+    fun getPromptVersionByIdVisibleTo(id: Long, ownerUserId: String): PromptVersion? {
+        val sql = """
+                 SELECT $PROMPT_VERSION_COLUMNS
+            FROM prompt_version pv
+            JOIN prompt p ON p.id = pv.prompt_id
+            LEFT JOIN user_analysis_settings uas ON uas.owner_user_id = ?
+            WHERE pv.id = ?
+              AND (p.is_builtin = TRUE OR p.owner_user_id = ?)
+        """.trimIndent()
+        return jdbc.query(sql, mapper, ownerUserId, id, ownerUserId).firstOrNull()
     }
 
     /**
@@ -102,9 +134,8 @@ class PromptVersionRepository(
                 template, 
                 variables, 
                 classification_scope, 
-                commit_message, 
-                is_default)
-            VALUES (?, ?, ?, ?::jsonb, ?::classification_scope, ?, FALSE)
+                commit_message)
+            VALUES (?, ?, ?, ?::jsonb, ?::classification_scope, ?)
             RETURNING id
         """.trimIndent()
 
@@ -125,33 +156,36 @@ class PromptVersionRepository(
      *
      * @return The default prompt version if set, otherwise null
      */
-    fun getDefaultPromptVersion(): PromptVersion? {
-        val sql = "SELECT * FROM prompt_version WHERE is_default = TRUE"
+    fun getDefaultPromptVersion(ownerUserId: String): PromptVersion? {
+        val sql = """
+                 SELECT $PROMPT_VERSION_COLUMNS
+            FROM prompt_version pv
+            JOIN prompt p ON p.id = pv.prompt_id
+            WHERE pv.id = COALESCE(
+                (SELECT default_prompt_version_id
+                 FROM user_analysis_settings
+                 WHERE owner_user_id = ?),
+                (SELECT id
+                 FROM prompt_version
+                 WHERE is_fallback = TRUE
+                 ORDER BY id
+                 LIMIT 1)
+            )
+              AND (p.is_builtin = TRUE OR p.owner_user_id = ?)
+        """.trimIndent()
+        return jdbc.query(sql, mapper, ownerUserId, ownerUserId).firstOrNull()
+    }
+
+    fun getFallbackPromptVersion(): PromptVersion? {
+        val sql = """
+                 SELECT $PROMPT_VERSION_COLUMNS
+            FROM prompt_version pv
+            JOIN prompt p ON p.id = pv.prompt_id
+            WHERE pv.is_fallback = TRUE
+            ORDER BY pv.id
+            LIMIT 1
+        """.trimIndent()
         return jdbc.query(sql, mapper).firstOrNull()
-    }
-
-    /**
-     * Sets the default status of the prompt version with the given ID and returns the number of rows updated.
-     *
-     * The caller is responsible for unsetting any previously configured default version before this method 
-     * is invoked.
-     * 
-     * @param id The ID of the prompt version to set as default
-     * @return The number of rows updated (should be 0 or 1)
-     */
-    fun setDefaultPromptVersion(id: Long): Int {
-        val sql = "UPDATE prompt_version SET is_default = TRUE WHERE id = ?"
-        return jdbc.update(sql, id)
-    }
-
-    /**
-     * Removes the default status of the prompt version currently set as the default.
-     *
-     * @return The number of rows updated (should be 0 or 1)
-     */
-    fun unsetDefaultPromptVersion(): Int {
-        val sql = "UPDATE prompt_version SET is_default = FALSE WHERE is_default = TRUE"
-        return jdbc.update(sql)
     }
 
     /**
@@ -159,26 +193,30 @@ class PromptVersionRepository(
      *
      * @return A list of default prompt selection candidates, ordered by prompt ID and descending version number
      */
-    fun getDefaultPromptSelectionCandidates(): List<DefaultPromptSelectionCandidate> {
+    fun getDefaultPromptSelectionCandidates(ownerUserId: String): List<DefaultPromptSelectionCandidate> {
         val sql = """
             SELECT
                 pv.prompt_id,
                 pv.id AS prompt_version_id,
                 pv.version_number,
-                pv.is_default
-            FROM prompt_version pv 
+                (uas.default_prompt_version_id = pv.id) AS is_default,
+                pv.is_fallback
+            FROM prompt_version pv
             JOIN prompt p ON p.id = pv.prompt_id
+            LEFT JOIN user_analysis_settings uas ON uas.owner_user_id = ?
+            WHERE p.is_builtin = TRUE OR p.owner_user_id = ?
             ORDER BY p.created_at ASC, pv.version_number DESC
         """.trimIndent()
 
-        return jdbc.query(sql) { rs, _ ->
+        return jdbc.query(sql, { rs, _ ->
             DefaultPromptSelectionCandidate(
                 promptId = rs.getLong("prompt_id"),
                 promptVersionId = rs.getLong("prompt_version_id"),
                 versionNumber = rs.getInt("version_number"),
-                isDefault = rs.getBoolean("is_default")
+                isDefault = rs.getBoolean("is_default"),
+                isFallback = rs.getBoolean("is_fallback")
             )
-        }
+        }, ownerUserId, ownerUserId)
     }
 
     /**
@@ -190,5 +228,17 @@ class PromptVersionRepository(
     fun deletePromptVersion(id: Long): Int {
         val sql = "DELETE FROM prompt_version WHERE id = ?"
         return jdbc.update(sql, id)
+    }
+
+    fun deletePromptVersion(id: Long, ownerUserId: String): Int {
+        val sql = """
+            DELETE FROM prompt_version pv
+            USING prompt p
+            WHERE pv.id = ?
+              AND p.id = pv.prompt_id
+              AND p.owner_user_id = ?
+              AND p.is_builtin = FALSE
+        """.trimIndent()
+        return jdbc.update(sql, id, ownerUserId)
     }
 }

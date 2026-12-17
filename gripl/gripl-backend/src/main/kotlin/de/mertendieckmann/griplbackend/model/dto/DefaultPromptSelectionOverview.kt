@@ -41,5 +41,6 @@ data class DefaultPromptSelectionCandidate(
     val promptId: Long,
     val promptVersionId: Long,
     val versionNumber: Int,
-    val isDefault: Boolean
+    val isDefault: Boolean,
+    val isFallback: Boolean
 )

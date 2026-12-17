@@ -1,6 +1,10 @@
 package de.mertendieckmann.griplbackend.adapter.web.error
 
 import de.mertendieckmann.griplbackend.application.dataset.DatasetImportException
+import de.mertendieckmann.griplbackend.application.DefaultPromptVersionNotConfiguredException
+import de.mertendieckmann.griplbackend.application.PromptNotFoundException
+import de.mertendieckmann.griplbackend.application.PromptVersionConflictException
+import de.mertendieckmann.griplbackend.application.PromptVersionNotFoundException
 import de.mertendieckmann.griplbackend.application.failure.FailureMapper
 import de.mertendieckmann.griplbackend.application.failure.logFailure
 import de.mertendieckmann.griplbackend.security.AUTHENTICATED_USER_ID_ATTRIBUTE
@@ -42,6 +46,18 @@ class GlobalExceptionHandler {
         log.debug { "${describe(exchange)} rejected with ${ex.statusCode.value()}: $message" }
         return respond(ex.statusCode.value(), code, message)
     }
+
+    @ExceptionHandler(PromptNotFoundException::class, PromptVersionNotFoundException::class)
+    fun handlePromptNotFound(ex: RuntimeException, exchange: ServerWebExchange): ResponseEntity<ApiError> =
+        clientError(exchange, ex, HttpStatus.NOT_FOUND, "PROMPT_NOT_FOUND", ex.message)
+
+    @ExceptionHandler(PromptVersionConflictException::class)
+    fun handlePromptVersionConflict(ex: PromptVersionConflictException, exchange: ServerWebExchange): ResponseEntity<ApiError> =
+        clientError(exchange, ex, HttpStatus.CONFLICT, "PROMPT_VERSION_CONFLICT", ex.message)
+
+    @ExceptionHandler(DefaultPromptVersionNotConfiguredException::class)
+    fun handleMissingPromptVersion(ex: DefaultPromptVersionNotConfiguredException, exchange: ServerWebExchange): ResponseEntity<ApiError> =
+        clientError(exchange, ex, HttpStatus.UNPROCESSABLE_ENTITY, "PROMPT_VERSION_NOT_AVAILABLE", "No usable prompt version is available for this analysis.")
 
     @ExceptionHandler(ModelParseException::class)
     fun handleInvalidBpmn(ex: ModelParseException, exchange: ServerWebExchange): ResponseEntity<ApiError> =

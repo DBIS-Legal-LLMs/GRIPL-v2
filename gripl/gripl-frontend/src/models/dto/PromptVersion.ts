@@ -9,7 +9,6 @@
  * @property {Variable[]} variables - The variables used in the prompt template.
  * @property {ClassificationScope} classificationScope - Either ACTIVITIES_ONLY for classification of just activities or ALL_BPMN_ELEMENTS for classification of all BPMN elements.
  * @property {string} commitMessage - Description of changes in this version.
- * @property {boolean} isDefault - Indicates whether this version is the default version used for regular GRIPL analyses.
  * @property {string} createdAt - The timestamp when this version was created.
  */
 export interface PromptVersion {
@@ -20,7 +19,6 @@ export interface PromptVersion {
     variables: Variable[];
     classificationScope: ClassificationScope;
     commitMessage: string;
-    isDefault: boolean;
     createdAt: string;
 }
 

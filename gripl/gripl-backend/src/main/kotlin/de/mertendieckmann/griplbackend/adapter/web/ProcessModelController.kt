@@ -3,6 +3,7 @@ package de.mertendieckmann.griplbackend.adapter.web
 import de.mertendieckmann.griplbackend.adapter.auth.AuthServiceClient
 import de.mertendieckmann.griplbackend.adapter.web.utils.ControllerUtils
 import de.mertendieckmann.griplbackend.application.ProcessModelJobRunner
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.config.LlmConfig
 import de.mertendieckmann.griplbackend.model.dto.EnqueueAnalysisRequest
 import de.mertendieckmann.griplbackend.model.dto.EnqueueAnalysisResponse
@@ -35,6 +36,7 @@ import tools.jackson.module.kotlin.readValue
 class ProcessModelController(
     private val repository: ProcessModelRepository,
     private val jobRunner: ProcessModelJobRunner,
+    private val promptManagementService: PromptManagementService,
     private val objectMapper: ObjectMapper,
     private val authServiceClient: AuthServiceClient,
     private val customAnalysisEndpointRepository: CustomAnalysisEndpointRepository
@@ -212,7 +214,12 @@ class ProcessModelController(
                     // Ids that aren't the caller's own are skipped exactly like
                     // ones that don't exist — never enqueued, never revealed.
                     val owned = repository.filterOwnedIds(requestWithKey.ids, userId)
-                    val enqueued = jobRunner.enqueue(requestWithKey.copy(ids = owned))
+                    val prompt = if (requestWithKey.endpoint == PROMPT_ENGINEERING_ENDPOINT) {
+                        promptManagementService.getDefaultPromptVersion(userId)?.toAnalysisPrompt()
+                    } else {
+                        null
+                    }
+                    val enqueued = jobRunner.enqueue(requestWithKey.copy(ids = owned), prompt)
                     val skipped = requestWithKey.ids.filter { it !in enqueued }
                     EnqueueAnalysisResponse(enqueuedIds = enqueued, skippedIds = skipped)
                 }.subscribeOn(Schedulers.boundedElastic())
@@ -221,6 +228,7 @@ class ProcessModelController(
     }
 
     private companion object {
+        const val PROMPT_ENGINEERING_ENDPOINT = "/gdpr/analysis/prompt-engineering"
         /** Matches `process_model.name varchar(255)`. */
         const val MAX_NAME_LENGTH = 255
     }

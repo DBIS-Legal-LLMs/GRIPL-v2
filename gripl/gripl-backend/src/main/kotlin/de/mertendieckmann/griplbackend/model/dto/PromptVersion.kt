@@ -15,7 +15,6 @@ import com.fasterxml.jackson.module.kotlin.readValue
  * @property variables List of variables (name-value pairs) used by this version
  * @property classificationScope Either ACTIVITIES_ONLY for classification of just activities or ALL_BPMN_ELEMENTS for classification of all BPMN elements
  * @property commitMessage Description of changes in this version
- * @property isDefault Indicates whether this version is the default version used for regular GRIPL analyses
  * @property createdAt Timestamp when this version was created
  */
 data class PromptVersion(
@@ -26,7 +25,6 @@ data class PromptVersion(
     val variables: List<Variable>,
     val classificationScope: ClassificationScope,
     val commitMessage: String,
-    val isDefault: Boolean,
     val createdAt: String
 ) {
     companion object {
@@ -53,7 +51,6 @@ data class PromptVersion(
          * @param variablesJson JSON string containing the list of variables
          * @param classificationScopeRaw Raw string from database containing the classification scope of this prompt version
          * @param commitMessage Description of changes in this version
-         * @param isDefault Indicates whether this version is the default version used for regular GRIPL analyses
          * @param createdAt Timestamp when this version was created
          * @throws IllegalArgumentException if classification scope is unknown
          */
@@ -65,7 +62,6 @@ data class PromptVersion(
             variablesJson: String,
             classificationScopeRaw: String,
             commitMessage: String,
-            isDefault: Boolean,
             createdAt: String
         ): PromptVersion {
             val variables = parseVariables(variablesJson)
@@ -79,7 +75,6 @@ data class PromptVersion(
                 variables = variables,
                 classificationScope = classificationScope,
                 commitMessage = commitMessage,
-                isDefault = isDefault,
                 createdAt = createdAt
             )
         }

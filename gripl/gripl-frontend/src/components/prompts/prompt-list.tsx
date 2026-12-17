@@ -15,6 +15,7 @@ interface PromptListProps {
     finishPromptRename: () => void;
     onPromptRenamed: (promptId: number, newName: string) => void;
     defaultSelection: DefaultPromptSelection | null;
+    canManage: boolean;
 }
 
 /**
@@ -28,7 +29,7 @@ interface PromptListProps {
  * state and handlers, mutation callbacks, and the current default selection.
  * @returns {JSX.Element} The rendered prompt list component.
  */
-export default function PromptList({ prompts, promptIdWithVersionDraft, startVersionCreation, finishVersionCreation, onPromptDeleted, onVersionCreated, onVersionDeleted, promptIdWithRenameDraft, startPromptRename, finishPromptRename, onPromptRenamed, defaultSelection }: PromptListProps) {
+export default function PromptList({ prompts, promptIdWithVersionDraft, startVersionCreation, finishVersionCreation, onPromptDeleted, onVersionCreated, onVersionDeleted, promptIdWithRenameDraft, startPromptRename, finishPromptRename, onPromptRenamed, defaultSelection, canManage }: PromptListProps) {
     if (prompts.length === 0) {
         return <p>No prompts available yet.</p>;
     }
@@ -50,6 +51,7 @@ export default function PromptList({ prompts, promptIdWithVersionDraft, startVer
                     finishPromptRename={finishPromptRename}
                     onPromptRenamed={onPromptRenamed}
                     defaultSelection={defaultSelection}
+                    canManage={canManage}
                 />
             ))}
         </div>

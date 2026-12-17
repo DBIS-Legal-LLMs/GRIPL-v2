@@ -12,11 +12,12 @@ data class Prompt(
     val id: Long,
     val name: String,
     val createdAt: String, 
-    val updatedAt: String
+    val updatedAt: String,
+    val isBuiltIn: Boolean
 ) {
     companion object {
-        fun fromRow(id: Long, name: String, createdAt: String, updatedAt: String): Prompt {
-            return Prompt(id, name, createdAt, updatedAt)
+        fun fromRow(id: Long, name: String, createdAt: String, updatedAt: String, isBuiltIn: Boolean): Prompt {
+            return Prompt(id, name, createdAt, updatedAt, isBuiltIn)
         }
     }
 }

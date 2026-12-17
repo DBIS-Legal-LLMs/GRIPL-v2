@@ -37,15 +37,16 @@ class EvaluationRunner(
      * into the summary first, so the summary still covers every test case.
      */
     fun run(request: EvaluationRequest, ownerUserId: String, resume: ResumeState? = null): Flow<EvaluationReport> {
+        val effectiveRequest = resolveDefaultPrompt(request, ownerUserId)
         val metricsAccumulator = MetricsAccumulator()
 
-        val activitiesOnly = resolveClassificationScope(request) == ClassificationScope.ACTIVITIES_ONLY
-        val isBaseline = resolveIsBaseline(request)
+        val activitiesOnly = resolveClassificationScope(effectiveRequest) == ClassificationScope.ACTIVITIES_ONLY
+        val isBaseline = resolveIsBaseline(effectiveRequest)
 
-        val allEntries = (if (request.evaluationDataIds.isNotEmpty()) {
-            evaluationDataRepository.getEvaluationDataByIdsForOwner(request.evaluationDataIds, ownerUserId)
+        val allEntries = (if (effectiveRequest.evaluationDataIds.isNotEmpty()) {
+            evaluationDataRepository.getEvaluationDataByIdsForOwner(effectiveRequest.evaluationDataIds, ownerUserId)
         } else {
-            evaluationDataRepository.getEvaluationDataByDatasetIdsOrAllForOwner(request.datasets, ownerUserId)
+            evaluationDataRepository.getEvaluationDataByDatasetIdsOrAllForOwner(effectiveRequest.datasets, ownerUserId)
         }).sortedBy { it.id }
         val completedIds = resume?.completedTestCaseIds.orEmpty()
         val entries = allEntries.filter { it.id !in completedIds }
@@ -56,22 +57,22 @@ class EvaluationRunner(
             emitAll(entries.asFlow())
         }
 
-        log.info { "Starting evaluation with endpoint=${request.evaluationEndpoint}; maxConcurrent=${request.maxConcurrent}; evaluateRag=${request.evaluateRag}" }
+        log.info { "Starting evaluation with endpoint=${effectiveRequest.evaluationEndpoint}; maxConcurrent=${effectiveRequest.maxConcurrent}; evaluateRag=${effectiveRequest.evaluateRag}" }
 
         // Labels without classes (binary / legacy labels) yield no expected classes in a multiclass evaluation
-        if (request.evaluationEndpoint.contains("multiclass", ignoreCase = true)) {
+        if (effectiveRequest.evaluationEndpoint.contains("multiclass", ignoreCase = true)) {
             entries.filter { it.unclassifiedLabelCount > 0 }.forEach { entry ->
                 log.warn { "Test case ${entry.id} (${entry.name}) has ${entry.unclassifiedLabelCount} label(s) without class; multiclass metrics will be distorted" }
             }
         }
 
         return entriesFlow
-            .flatMapMerge(concurrency = request.maxConcurrent.coerceAtLeast(1)) { entry ->
+            .flatMapMerge(concurrency = effectiveRequest.maxConcurrent.coerceAtLeast(1)) { entry ->
                 flow {
                     val currentNumber = startedCounter.incrementAndGet()
                     emit(buildStepInfo(entry, currentNumber, totalCount))
 
-                    when (val outcome = evaluateSingleEntry(entry, request, activitiesOnly, isBaseline, ownerUserId)) {
+                    when (val outcome = evaluateSingleEntry(entry, effectiveRequest, activitiesOnly, isBaseline, ownerUserId)) {
                         is EvaluationOutcome.Error -> {
                             metricsAccumulator.addError()
                             emit(outcome.errorReport)
@@ -88,6 +89,19 @@ class EvaluationRunner(
                 // A cancelled or failed run has no complete summary.
                 if (cause == null) emit(metricsAccumulator.toSummary())
             }
+    }
+
+    private fun resolveDefaultPrompt(request: EvaluationRequest, ownerUserId: String): EvaluationRequest {
+        if (request.evaluationEndpoint != "/gdpr/analysis/prompt-engineering" || request.promptConfiguration != null) {
+            return request
+        }
+
+        val defaultPrompt = promptManagementService.getDefaultPromptVersion(ownerUserId)
+            ?: promptManagementService.getDefaultPromptVersion()
+            ?: throw IllegalStateException("No usable prompt version is available for this evaluation")
+        return request.copy(
+            promptConfiguration = EvaluationPromptConfiguration(promptVersionId = defaultPrompt.id)
+        )
     }
 
     private suspend fun evaluateSingleEntry(

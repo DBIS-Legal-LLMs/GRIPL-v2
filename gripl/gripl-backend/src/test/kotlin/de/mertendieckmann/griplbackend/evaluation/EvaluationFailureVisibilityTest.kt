@@ -4,6 +4,7 @@ import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.evaluation.service.Evaluator
 import de.mertendieckmann.griplbackend.evaluation.service.RagasEvaluationService
 import de.mertendieckmann.griplbackend.model.dto.Dataset
+import de.mertendieckmann.griplbackend.model.dto.ClassificationScope
 import de.mertendieckmann.griplbackend.model.dto.EvaluationData
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportError
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportFatal
@@ -12,6 +13,7 @@ import de.mertendieckmann.griplbackend.model.dto.EvaluationReportSummary
 import de.mertendieckmann.griplbackend.model.dto.EvaluationRequest
 import de.mertendieckmann.griplbackend.model.dto.ModelRunConfig
 import de.mertendieckmann.griplbackend.model.dto.MultiEvaluationRequest
+import de.mertendieckmann.griplbackend.model.dto.PromptVersion
 import de.mertendieckmann.griplbackend.repository.DatasetRepository
 import de.mertendieckmann.griplbackend.repository.EvaluationDataRepository
 import dev.langchain4j.exception.InvalidRequestException
@@ -47,6 +49,12 @@ class EvaluationFailureVisibilityTest {
     private val evaluator = mock<Evaluator>()
     private val promptManagementService = mock<PromptManagementService>()
     private val singleRunner = EvaluationRunner(repo, evaluator, mock<RagasEvaluationService>(), promptManagementService)
+    private val defaultPrompt = PromptVersion(1, 1, 1, "prompt", emptyList(), ClassificationScope.ALL_BPMN_ELEMENTS, "test", "now")
+
+    init {
+        whenever(promptManagementService.getDefaultPromptVersion(any())).thenReturn(defaultPrompt)
+        whenever(promptManagementService.getPromptVersionById(1L)).thenReturn(defaultPrompt)
+    }
 
     private fun entry(id: Long) = EvaluationData(id = id, name = "case $id", bpmnXml = "<bpmn/>", expectedValues = emptyList(), datasetId = 5)
 

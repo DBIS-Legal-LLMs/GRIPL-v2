@@ -10,6 +10,7 @@ import dev.langchain4j.exception.RateLimitException
 import dev.langchain4j.exception.TimeoutException
 import dev.langchain4j.exception.UnresolvedModelServerException
 import dev.langchain4j.service.output.OutputParsingException
+import de.mertendieckmann.griplbackend.application.DefaultPromptVersionNotConfiguredException
 import io.github.oshai.kotlinlogging.KLogger
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.jacksonObjectMapper
@@ -23,6 +24,7 @@ import java.util.UUID
 /** Stable machine-readable codes the frontend can switch on. Existing codes of the API (e.g. BPMN_PARSE_ERROR) are unchanged. */
 enum class FailureCode(val httpStatus: Int) {
     ANALYSIS_ENDPOINT_INVALID(400),
+    PROMPT_VERSION_NOT_AVAILABLE(422),
     EVALUATION_ENDPOINT_FAILED(502),
     EVALUATION_TIMEOUT(504),
     LLM_REQUEST_REJECTED(400),
@@ -87,6 +89,14 @@ object FailureMapper {
     fun describe(e: Throwable): Failure {
         val chain = causeChain(e)
         chain.firstNotNullOfOrNull { (it as? ServiceFailureException)?.failure }?.let { return it }
+        chain.firstNotNullOfOrNull {
+            (it as? DefaultPromptVersionNotConfiguredException)?.let {
+                Failure(
+                    FailureCode.PROMPT_VERSION_NOT_AVAILABLE,
+                    "No usable prompt version is available for this analysis."
+                )
+            }
+        }?.let { return it }
 
         val http = chain.firstNotNullOfOrNull { it as? HttpException }
         val httpStatus = http?.statusCode()

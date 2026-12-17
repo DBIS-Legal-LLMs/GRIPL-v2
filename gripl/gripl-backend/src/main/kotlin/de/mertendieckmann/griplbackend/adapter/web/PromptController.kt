@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ServerWebExchange
+import de.mertendieckmann.griplbackend.security.authenticatedUserId
+import de.mertendieckmann.griplbackend.security.requirePrivilegedGriplRole
 
 @RestController
 @RequestMapping("/gdpr/prompts")
@@ -30,7 +33,8 @@ class PromptController(
         description = "Returns all prompts in the prompt library, ordered by their creation date ascending. " +
             "Prompt versions are loaded separately through the versions endpoint.")
     @GetMapping("", produces = [MediaType.APPLICATION_JSON_VALUE])
-    fun getAllPrompts(): List<Prompt> = promptManagementService.getAllPrompts()
+    fun getAllPrompts(exchange: ServerWebExchange): List<Prompt> =
+        promptManagementService.getAllPrompts(exchange.authenticatedUserId())
     
     @Operation(
         summary = "Get all prompt versions for a prompt",
@@ -38,8 +42,10 @@ class PromptController(
             "ordered from the latest version to the oldest version."
     )
     @GetMapping("/{promptId}/versions", produces = [MediaType.APPLICATION_JSON_VALUE])
-    fun getPromptVersionsForPrompt(@PathVariable promptId: Long): List<PromptVersion> = 
-        promptManagementService.getPromptVersionsByPromptId(promptId)
+    fun getPromptVersionsForPrompt(
+        @PathVariable promptId: Long,
+        exchange: ServerWebExchange
+    ): List<PromptVersion> = promptManagementService.getPromptVersionsByPromptId(promptId, exchange.authenticatedUserId())
     
     @Operation(
         summary = "Create a new prompt",
@@ -47,8 +53,12 @@ class PromptController(
             "The prompt initially has no versions."
     )
     @PostMapping("", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
-    fun createPrompt(@RequestBody request: CreatePromptRequest): ResponseEntity<Prompt> {
-        val prompt = promptManagementService.createPrompt(request.promptName)
+    fun createPrompt(
+        @RequestBody request: CreatePromptRequest,
+        exchange: ServerWebExchange
+    ): ResponseEntity<Prompt> {
+        exchange.requirePrivilegedGriplRole()
+        val prompt = promptManagementService.createPrompt(request.promptName, exchange.authenticatedUserId())
         return ResponseEntity
             .status(HttpStatus.CREATED)
             .body(prompt)
@@ -59,8 +69,13 @@ class PromptController(
         description = "Changes the name of an existing prompt. The new name must not be blank."
     )
     @PatchMapping("/{promptId}", consumes = [MediaType.APPLICATION_JSON_VALUE])
-    fun renamePrompt(@PathVariable promptId: Long, @RequestBody request: RenamePromptRequest): ResponseEntity<Void> {
-        promptManagementService.renamePrompt(promptId, request.newName)
+    fun renamePrompt(
+        @PathVariable promptId: Long,
+        @RequestBody request: RenamePromptRequest,
+        exchange: ServerWebExchange
+    ): ResponseEntity<Void> {
+        exchange.requirePrivilegedGriplRole()
+        promptManagementService.renamePrompt(promptId, request.newName, exchange.authenticatedUserId())
         
         return ResponseEntity.noContent().build()
     }
@@ -71,8 +86,9 @@ class PromptController(
             "The operation is idempotent: deleting an already absent prompt is successful."
     )
     @DeleteMapping("/{promptId}")
-    fun deletePrompt(@PathVariable promptId: Long): ResponseEntity<Void> {
-        promptManagementService.deletePrompt(promptId)
+    fun deletePrompt(@PathVariable promptId: Long, exchange: ServerWebExchange): ResponseEntity<Void> {
+        exchange.requirePrivilegedGriplRole()
+        promptManagementService.deletePrompt(promptId, exchange.authenticatedUserId())
         
         return ResponseEntity.noContent().build()
     }
@@ -86,14 +102,17 @@ class PromptController(
     @PostMapping("/{promptId}/versions", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     fun createPromptVersion(
         @PathVariable promptId: Long,
-        @RequestBody request: CreatePromptVersionRequest
+        @RequestBody request: CreatePromptVersionRequest,
+        exchange: ServerWebExchange
     ): ResponseEntity<PromptVersion> {
+        exchange.requirePrivilegedGriplRole()
         val promptVersion = promptManagementService.createPromptVersion(
             promptId,
             request.template,
             request.variables,
             request.classificationScope,
-            request.commitMessage
+            request.commitMessage,
+            exchange.authenticatedUserId()
         )
         
         return ResponseEntity
@@ -107,8 +126,9 @@ class PromptController(
             "The operation is idempotent if the version is already absent."
     )
     @DeleteMapping("/versions/{promptVersionId}")
-    fun deletePromptVersion(@PathVariable promptVersionId: Long): ResponseEntity<Void> {
-        promptManagementService.deletePromptVersion(promptVersionId)
+    fun deletePromptVersion(@PathVariable promptVersionId: Long, exchange: ServerWebExchange): ResponseEntity<Void> {
+        exchange.requirePrivilegedGriplRole()
+        promptManagementService.deletePromptVersion(promptVersionId, exchange.authenticatedUserId())
         
         return ResponseEntity.noContent().build()
     }
@@ -119,8 +139,9 @@ class PromptController(
             "Any previously configured default version is unset."
     )
     @PutMapping("/versions/{promptVersionId}/default")
-    fun setDefaultPromptVersion(@PathVariable promptVersionId: Long): ResponseEntity<Void> {
-        promptManagementService.setDefaultPromptVersion(promptVersionId)
+    fun setDefaultPromptVersion(@PathVariable promptVersionId: Long, exchange: ServerWebExchange): ResponseEntity<Void> {
+        exchange.requirePrivilegedGriplRole()
+        promptManagementService.setDefaultPromptVersion(promptVersionId, exchange.authenticatedUserId())
         
         return ResponseEntity.noContent().build()
     }
@@ -132,8 +153,8 @@ class PromptController(
             "The defaultSelection field is null when no default version is configured."
     )
     @GetMapping("/default-selection", produces = [MediaType.APPLICATION_JSON_VALUE])
-    fun getDefaultPromptSelectionOverview(): DefaultPromptSelectionOverview =
-        promptManagementService.getDefaultPromptSelectionOverview()
+    fun getDefaultPromptSelectionOverview(exchange: ServerWebExchange): DefaultPromptSelectionOverview =
+        promptManagementService.getDefaultPromptSelectionOverview(exchange.authenticatedUserId())
 }
 
 

@@ -12,4 +12,5 @@ export interface Prompt {
     name: string;
     createdAt: string;
     updatedAt: string;
+    isBuiltIn: boolean;
 }

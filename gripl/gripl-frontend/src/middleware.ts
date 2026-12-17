@@ -6,7 +6,7 @@ import { clearSessionCookies, exchangeRefreshToken, isSecureRequest, setSessionC
 // GRIPL-v2#40: the paths below are admin/researcher only. Listed as prefixes,
 // checked against the pathname, not the sidebar — hiding the nav entry alone
 // wouldn't stop direct navigation.
-const PRIVILEGED_PATH_PREFIXES = ["/labeling", "/evaluation"];
+const PRIVILEGED_PATH_PREFIXES = ["/labeling", "/evaluation", "/prompts"];
 
 // Page-level redirect only — the actual enforcement happens server-side,
 // independently, in gripl-backend's JwtAuthenticationWebFilter (which verifies

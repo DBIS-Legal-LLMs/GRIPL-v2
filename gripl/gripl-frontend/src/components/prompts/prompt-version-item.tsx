@@ -14,6 +14,7 @@ interface PromptVersionItemProps {
     isDefault: boolean;
     isLatestVersion: boolean;
     disabled?: boolean;
+    canDelete: boolean;
     onVersionDeleted: (promptVersionId: number) => void;
 }
 
@@ -28,7 +29,7 @@ interface PromptVersionItemProps {
  * @param {PromptVersionItemProps} props - The prompt version object that should be displayed.
  * @returns {JSX.Element} The rendered prompt version item component.
  */
-export default function PromptVersionItem({ version, isDefault, isLatestVersion, disabled, onVersionDeleted }: PromptVersionItemProps) {
+export default function PromptVersionItem({ version, isDefault, isLatestVersion, disabled, canDelete, onVersionDeleted }: PromptVersionItemProps) {
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -86,7 +87,7 @@ export default function PromptVersionItem({ version, isDefault, isLatestVersion,
                 </Card>
             </Collapsible>
 
-            {isLatestVersion && !((version.promptId === 0 || version.promptId === 1) && (version.versionNumber === 1 || version.versionNumber === 2)) ? (
+            {canDelete && isLatestVersion ? (
                 <DeletePromptVersionButton promptVersion={version} disabled={disabled} onVersionDeleted={onVersionDeleted} className="h-[76px] w-full" />
             ) : (
                 <div />

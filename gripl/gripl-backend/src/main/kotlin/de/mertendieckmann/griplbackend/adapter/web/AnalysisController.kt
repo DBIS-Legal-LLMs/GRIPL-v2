@@ -65,12 +65,12 @@ class AnalysisController(
             " built-in endpoint actually does without being able to edit it."
     )
     @GetMapping("/default-prompts", produces = [MediaType.APPLICATION_JSON_VALUE])
-    fun getDefaultPrompts(): List<DefaultAnalysisPrompt> {
+    fun getDefaultPrompts(exchange: ServerWebExchange): List<DefaultAnalysisPrompt> {
         return listOf(
             DefaultAnalysisPrompt(
                 name = "Zero-shot Baseline",
                 responseType = CustomAnalysisResponseType.BINARY,
-                promptText = promptManagementService.getDefaultPromptVersion()?.template ?: ""
+                promptText = promptManagementService.getDefaultPromptVersion(exchange.authenticatedUserId())?.template ?: ""
             ),
             DefaultAnalysisPrompt(
                 name = "Multiclass Analysis",
@@ -96,11 +96,16 @@ class AnalysisController(
         @RequestPart("promptVersionOverride", required = false) promptVersionOverride: PromptVersionOverride?,
         @RequestPart("llmProps", required = false) llmPropsOverrides: LlmConfig.Companion.LlmPropsOverride? = null,
         @RequestPart("useRag", required = false) useRagPart: org.springframework.http.codec.multipart.FormFieldPart?,
-        @RequestPart("ragMode", required = false) ragModePart: org.springframework.http.codec.multipart.FormFieldPart?
+        @RequestPart("ragMode", required = false) ragModePart: org.springframework.http.codec.multipart.FormFieldPart?,
+        exchange: ServerWebExchange
     ): Mono<ResponseEntity<AnalysisResponse>> {
         val useRag = useRagPart?.value()?.toBooleanStrictOrNull() ?: false
         val ragMode = parseRagMode(ragModePart)
-        val analysisPrompt = getAnalysisPrompt(promptVersionIdPart, promptVersionOverride)
+        val analysisPrompt = getAnalysisPrompt(
+            promptVersionIdPart,
+            promptVersionOverride,
+            exchange.authenticatedUserId()
+        )
         
         val bpmnXmlMono: Mono<String> = ControllerUtils.getBpmnXmlMono(file)
 
@@ -226,7 +231,8 @@ class AnalysisController(
      */
     private fun getAnalysisPrompt(
         promptVersionIdPart: FormFieldPart?,
-        promptVersionOverride: PromptVersionOverride?
+        promptVersionOverride: PromptVersionOverride?,
+        ownerUserId: String
     ): AnalysisPrompt {
         val promptVersionId = promptVersionIdPart
             ?.value()
@@ -238,7 +244,9 @@ class AnalysisController(
                 null
             }
 
-        val storedPromptVersion = promptVersionId?.let { promptManagementService.getPromptVersionById(it) }
+        val storedPromptVersion = promptVersionId?.let {
+            promptManagementService.getPromptVersionById(it, ownerUserId)
+        }
 
         val isBaseline = storedPromptVersion?.promptId == 0L
 
@@ -259,7 +267,7 @@ class AnalysisController(
             return storedPromptVersion.toAnalysisPrompt()
         }
 
-        val defaultPromptVersion = promptManagementService.getDefaultPromptVersion()
+        val defaultPromptVersion = promptManagementService.getDefaultPromptVersion(ownerUserId)
             ?: throw DefaultPromptVersionNotConfiguredException()
 
         return defaultPromptVersion.toAnalysisPrompt()
