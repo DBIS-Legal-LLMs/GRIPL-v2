@@ -6,12 +6,12 @@ import {Badge} from "@/components/ui/badge"
 import {Separator} from "@/components/ui/separator"
 import {Collapsible, CollapsibleContent, CollapsibleTrigger} from "@/components/ui/collapsible"
 import {useState} from "react"
-import {CheckCircle2, ChevronDown, ChevronRight, XCircle} from "lucide-react"
+import {CheckCircle2, ChevronDown, ChevronRight, XCircle, AlertTriangle} from "lucide-react"
 import TestCaseReportCardPreview from "@/components/evaluation/test-case-report/test-case-report-card-preview";
 import TestCaseReportCardReasoning from "@/components/evaluation/test-case-report/test-case-report-card-reasoning";
 import TestCaseReportCardOverview from "@/components/evaluation/test-case-report/test-case-report-card-overview";
 import TestCaseReportCardComparison from "@/components/evaluation/test-case-report/test-case-report-card-comparison";
-import RagMetricsCard from "@/components/evaluation/rag-metrics-card";
+import RagMetricsCard, {isRagMetricsWarning} from "@/components/evaluation/rag-metrics-card";
 import RagPromptContextCard from "@/components/evaluation/rag-prompt-context-card";
 
 interface TestCaseReportCardProps {
@@ -39,7 +39,15 @@ export default function TestCaseReportCard({ report }: TestCaseReportCardProps) 
                                 <XCircle className="h-5 w-5 text-destructive" />
                             )}
                             <div className="text-left">
-                                <CardTitle className="text-lg font-semibold">{report.testCaseName} ({report.testCaseId})</CardTitle>
+                                <div className="flex items-center gap-2">
+                                    <CardTitle className="text-lg font-semibold">{report.testCaseName} ({report.testCaseId})</CardTitle>
+                                    {report.warnings && report.warnings.length > 0 && (
+                                        <span className="flex items-center gap-1 text-amber-500" title={report.warnings.join("\n")}>
+                                            <AlertTriangle className="h-4 w-4 shrink-0" />
+                                            <span className="text-xs font-medium">{report.warnings.length} warning{report.warnings.length > 1 ? "s" : ""}</span>
+                                        </span>
+                                    )}
+                                </div>
                                 <p className="text-sm text-muted-foreground mt-1">{correctCount}/{totalExpected} correct, {falsePositiveCount} false positives {amountOfRetries !== undefined && amountOfRetries !== null ? `, retried ${amountOfRetries} times` : null}</p>
                             </div>
                         </div>
@@ -58,14 +66,26 @@ export default function TestCaseReportCard({ report }: TestCaseReportCardProps) 
 
                 <CollapsibleContent>
                     <CardContent className="p-4 pt-0 space-y-6">
+                        {report.warnings && report.warnings.length > 0 && (
+                            <div className="flex flex-col gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+                                {report.warnings.map((warning, idx) => (
+                                    <span key={idx} className="flex items-start gap-2">
+                                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                                        <span>{warning}</span>
+                                    </span>
+                                ))}
+                            </div>
+                        )}
                         <TestCaseReportCardOverview totalExpected={totalExpected} totalActual={totalActual} correctCount={correctCount} />
                         <Separator />
                         <TestCaseReportCardComparison report={report} />
                         <TestCaseReportCardPreview report={report} />
-                        {report.ragMetrics && (
+                        {/* The backend sends ragMetrics as null when the Ragas scoring failed;
+                            the warning about it must still be shown on the RAG metrics block. */}
+                        {(report.ragMetrics || (report.warnings ?? []).some(isRagMetricsWarning)) && (
                             <>
                                 <Separator />
-                                <RagMetricsCard testCase={report.ragMetrics} />
+                                <RagMetricsCard testCase={report.ragMetrics} warnings={report.warnings} />
                             </>
                         )}
                         {report.ragPromptContext && report.ragPromptContext.length > 0 && (

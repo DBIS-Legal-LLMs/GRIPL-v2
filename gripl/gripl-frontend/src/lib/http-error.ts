@@ -50,21 +50,39 @@ function digMessage(value: unknown, depth = 0): string | undefined {
     return undefined;
 }
 
+// Details extracted from a non-2xx backend error response.
+export interface ErrorDetails {
+    message: string;
+    code?: string | null;
+    requestId?: string | null;
+}
+
 // Try to pull a meaningful message out of a non-OK response body
 // (JSON error payloads, plain text, etc.) so the user sees *why* it failed.
 export async function extractErrorDetails(response: Response): Promise<string> {
+    const details = await extractErrorDetailsFull(response);
+    return details.message;
+}
+
+// Full error details including the stable code and optional request id
+// that the backend now sends with every non-2xx response.
+export async function extractErrorDetailsFull(response: Response): Promise<ErrorDetails> {
     const fallback = `Server responded with ${response.status} ${response.statusText}`.trim();
     try {
         const text = await response.text();
-        if (!text) return fallback;
+        if (!text) return { message: fallback };
         try {
-            return digMessage(JSON.parse(text)) ?? fallback;
+            const parsed = JSON.parse(text) as Record<string, unknown>;
+            const message = digMessage(parsed) ?? fallback;
+            const code = typeof parsed.code === "string" ? parsed.code : null;
+            const requestId = typeof parsed.requestId === "string" ? parsed.requestId : null;
+            return { message, code, requestId };
         } catch {
             // Not JSON — the body is already a plain message.
-            return text;
+            return { message: text };
         }
     } catch {
-        return fallback;
+        return { message: fallback };
     }
 }
 
