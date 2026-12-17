@@ -112,25 +112,90 @@ class EvaluationJobRunnerTest {
         assertTrue(runner.currentSteps(42L).isEmpty())
     }
 
+    private val failedMessage = "OpenRouter rejected the request: x is not a valid model ID"
+    private fun caseError(id: Long, model: String = "a") =
+        ModelReportEnvelope(model, EvaluationReportError(id, 5L, "case", failedMessage, "LLM_REQUEST_REJECTED"), 1)
+    private fun modelError(model: String = "a") = ModelReportEnvelope(
+        model, EvaluationReportModelError(2, 2, "All 2 test cases failed: $failedMessage", "LLM_REQUEST_REJECTED", "ab12cd34"), 1
+    )
+
     @Test
-    fun `a model whose test cases all failed is stored with its error and the run still ends done`() {
-        val modelError = EvaluationReportModelError(2, 2, "All 2 test cases failed: OpenRouter rejected the request: x", "LLM_REQUEST_REJECTED", "ab12cd34")
+    fun `a run in which every test case of every model failed is an error with the first message and its request id`() {
         whenever(multiRunner.runAll(any(), any(), anyOrNull())).thenReturn(
             flowOf(
-                ModelReportEnvelope("a", EvaluationReportError(7L, 5L, "case", "OpenRouter rejected the request: x", "LLM_REQUEST_REJECTED"), 1),
-                ModelReportEnvelope("a", EvaluationReportError(8L, 5L, "case", "OpenRouter rejected the request: x", "LLM_REQUEST_REJECTED"), 1),
-                ModelReportEnvelope("a", modelError, 1),
-                ModelReportEnvelope("a", MetricsAccumulator().toSummary(), 1)
+                caseError(7L), caseError(8L), modelError(), ModelReportEnvelope("a", MetricsAccumulator().toSummary(), 1),
+                caseError(7L, "b"), caseError(8L, "b"), modelError("b"), ModelReportEnvelope("b", MetricsAccumulator().toSummary(), 1)
+            )
+        )
+
+        runner.start("user-1", storedRequest, runRequest)
+
+        verify(repository, timeout(2000)).markError(42L, "All 2 test cases failed: $failedMessage (request id ab12cd34)")
+        verify(repository, never()).markDone(any())
+        val payload = argumentCaptor<String>()
+        verify(repository).insertEvent(eq(42L), eq(1), eq("a"), eq("modelError"), isNull(), payload.capture(), isNull())
+        assertTrue(payload.firstValue.contains("\"type\":\"modelError\""), payload.firstValue)
+        assertTrue(payload.firstValue.contains("ab12cd34"), payload.firstValue)
+    }
+
+    @Test
+    fun `a run in which one model failed completely and another succeeded stays done`() {
+        whenever(multiRunner.runAll(any(), any(), anyOrNull())).thenReturn(
+            flowOf(
+                caseError(7L), caseError(8L), modelError("a"), ModelReportEnvelope("a", MetricsAccumulator().toSummary(), 1),
+                ModelReportEnvelope("b", testCase, 1), ModelReportEnvelope("b", MetricsAccumulator().toSummary(), 1)
             )
         )
 
         runner.start("user-1", storedRequest, runRequest)
 
         verify(repository, timeout(2000)).markDone(42L)
-        val payload = argumentCaptor<String>()
-        verify(repository).insertEvent(eq(42L), eq(1), eq("a"), eq("modelError"), isNull(), payload.capture(), isNull())
-        assertTrue(payload.firstValue.contains("\"type\":\"modelError\""), payload.firstValue)
-        assertTrue(payload.firstValue.contains("ab12cd34"), payload.firstValue)
+        verify(repository, never()).markError(any(), any())
+    }
+
+    @Test
+    fun `a run with some failed test cases and some successes stays done`() {
+        whenever(multiRunner.runAll(any(), any(), anyOrNull())).thenReturn(
+            flowOf(ModelReportEnvelope("a", testCase, 1), caseError(8L), ModelReportEnvelope("a", MetricsAccumulator().toSummary(), 1))
+        )
+
+        runner.start("user-1", storedRequest, runRequest)
+
+        verify(repository, timeout(2000)).markDone(42L)
+    }
+
+    @Test
+    fun `a run without any test case is done, nothing failed`() {
+        whenever(multiRunner.runAll(any(), any(), anyOrNull())).thenReturn(flowOf(ModelReportEnvelope("a", MetricsAccumulator().toSummary(), 1)))
+
+        runner.start("user-1", storedRequest, runRequest)
+
+        verify(repository, timeout(2000)).markDone(42L)
+    }
+
+    @Test
+    fun `a resumed run in which the remaining test cases fail again stays done because earlier ones succeeded`() {
+        val resumeState = mapOf(RunModelKey(1, "a") to ResumeState(setOf(7L), listOf(metrics), finished = false))
+        whenever(repository.markQueuedForResume(42L)).thenReturn(true)
+        whenever(repository.prepareResume(42L)).thenReturn(resumeState)
+        whenever(multiRunner.runAll(any(), any(), anyOrNull())).thenReturn(flowOf(caseError(8L), caseError(9L), modelError()))
+
+        assertTrue(runner.resume(42L, "user-1", runRequest))
+
+        verify(repository, timeout(2000)).markDone(42L)
+    }
+
+    @Test
+    fun `a failed run can be resumed and a resume that succeeds ends done`() {
+        whenever(repository.markQueuedForResume(42L)).thenReturn(true)
+        whenever(repository.prepareResume(42L)).thenReturn(emptyMap())
+        whenever(repository.getById(42L)).thenReturn(null)
+        whenever(multiRunner.runAll(any(), any(), anyOrNull())).thenReturn(flowOf(ModelReportEnvelope("a", testCase, 1), ModelReportEnvelope("a", MetricsAccumulator().toSummary(), 1)))
+
+        assertTrue(runner.resume(42L, "user-1", runRequest))
+
+        verify(repository, timeout(2000)).markDone(42L)
+        verify(repository, never()).markError(any(), any())
     }
 
     @Test
