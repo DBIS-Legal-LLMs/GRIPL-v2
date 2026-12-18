@@ -159,7 +159,7 @@ export function useYamlImportExport(props: {
             endpoint === "/gdpr/analysis/baseline" ||
             endpoint === "/gdpr/analysis/prompt-engineering"
         ) {
-            return "/gdpr/prompt-engineering";
+            return "/gdpr/analysis/prompt-engineering";
         }
         return endpoint;
     }
@@ -248,12 +248,12 @@ export function useYamlImportExport(props: {
     } | null> {
         const promptId = endpoint === "/gdpr/analysis/baseline"
             ? 0
-            : endpoint === "/gdpr/analysis/prompt-engineering"
+            : endpoint === "/gdpr/analysis" || endpoint === "/gdpr/analysis/prompt-engineering"
                 ? 1
                 : null;
         if (promptId === null) return null;
 
-        const versionNumber = activitiesOnly === true ? 1 : 2;
+        const versionNumber = activitiesOnly === false ? 2 : 1;
         try {
             const versions = await getPromptVersions(promptId);
             const version = versions.find((candidate) => candidate.versionNumber === versionNumber);
@@ -389,7 +389,7 @@ export function useYamlImportExport(props: {
             setModels(next);
         }
 
-        if (Array.isArray(cfg?.promptConfigurations)) {
+        if (Array.isArray(cfg?.promptConfigurations) && cfg.promptConfigurations.length > 0) {
             const resolved = await Promise.all(
                 cfg.promptConfigurations.slice(0, 2).map((configuration, index) =>
                     resolvePromptConfiguration(configuration, `Prompt ${index === 0 ? "A" : "B"}`)
