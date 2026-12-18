@@ -118,7 +118,7 @@ The GRIPL tool has four main areas — which ones you can reach depends on your 
 <img width="2227" height="1258" alt="labeling-datasets" src="https://github.com/user-attachments/assets/7651e26e-b3a5-48bb-beca-67daee7d6c7e" />
 <img width="2232" height="1260" alt="labeling-editor-annotated" src="https://github.com/user-attachments/assets/e7f03bc1-2a74-44c6-adf7-e05f906594a2" />
 
-**3. The Prompt Library** — create, inspect, and version system prompts independently of the application code. One version can be selected as the default for regular analyses, while evaluations can reference stored versions.
+**3. The Prompt Library** — create, inspect, and version system prompts independently of the application code. The library is available in the frontend to `admin` and `researcher` users and prompts created in the library are private to their owner; built-in prompts are available for inspection but cannot be changed. Each privileged user can select a personal default version for regular analyses, while evaluations can reference stored versions.
 
 <img width="1650" height="936" alt="prompt_library" src="https://github.com/user-attachments/assets/3ea40849-d655-46c7-b2e5-d16ac62efa47" />
 
@@ -200,6 +200,7 @@ own data, so it still uses its own env-configured OpenRouter key
 | Sandbox | `/`, `/gdpr/analysis/**`, `/bpmn/**`, `/gdpr/rag/status` | all four |
 | Labeling | `/labeling`, `/dataset/**` | `admin`, `researcher` |
 | Evaluation | `/evaluation`, `/gdpr/evaluation/**` | `admin`, `researcher` |
+| Prompt Library | `/prompts`, `/gdpr/prompts/**` | `admin`, `researcher` |
 
 `dpo`'s RAG-knowledge-base access (#37/#38) isn't built yet — until then `dpo` gets the sandbox only, same as `end-user`. Datasets and test cases are additionally scoped **per owner** on top of the role check — see `gripl/gripl-backend/README.md`.
 
@@ -252,11 +253,11 @@ All paths below except `/actuator/health`, `/swagger-ui`, `/v3/api-docs` and `/t
 | Labeling | `GET` `POST` `DELETE` | `/dataset/testcase`, `/dataset/testcase/{id}` | admin, researcher | List, create, get, update, or delete test cases; expected values return `labels` and accept `labelIds` |
 | Labeling | `GET` | `/dataset/testcase/{id}/preview` | admin, researcher | SVG preview of a test case's process model |
 | Labeling | `GET` `POST` | `/dataset/export`, `/dataset/{id}/export`, `/dataset/import` | admin, researcher | Export or import datasets as ZIP files; ZIP transfers preserve custom labels and their assignments |
-| Prompt Library | `GET` `POST` `PATCH` `DELETE` | `/gdpr/prompts`, `/gdpr/prompts/{promptId}` | any | List, create, rename, or delete prompts |
-| Prompt Library | `GET` `POST` | `/gdpr/prompts/{promptId}/versions` | any | List or create versions of a prompt |
-| Prompt Library | `DELETE` | `/gdpr/prompts/versions/{promptVersionId}` | any | Delete the latest version of a prompt |
-| Prompt Library | `PUT` | `/gdpr/prompts/versions/{promptVersionId}/default` | any | Select the default prompt version for regular analyses |
-| Prompt Library | `GET` | `/gdpr/prompts/default-selection` | any | Get available versions and the current default selection |
+| Prompt Library | `GET` `POST` | `/gdpr/prompts`, `/gdpr/prompts/{promptId}/versions` | any for `GET`; `admin`, `researcher` for `POST` | List prompts or prompt versions; create a prompt or a prompt version |
+| Prompt Library | `PATCH` `DELETE` | `/gdpr/prompts/{promptId}` | `admin`, `researcher` | Rename or delete a prompt; built-in and foreign prompts are protected |
+| Prompt Library | `DELETE` | `/gdpr/prompts/versions/{promptVersionId}` | `admin`, `researcher` | Delete an eligible latest version of a prompt |
+| Prompt Library | `PUT` | `/gdpr/prompts/versions/{promptVersionId}/default` | `admin`, `researcher` | Select a personal default prompt version |
+| Prompt Library | `GET` | `/gdpr/prompts/default-selection` | any | Get visible prompt versions and the caller's personal default selection |
 | Evaluation | `POST` | `/gdpr/evaluation/markdown` | admin, researcher | Run an evaluation and return a Markdown report; supports one or two prompt configurations |
 | Evaluation | `POST` | `/gdpr/evaluation/stream` | admin, researcher | Run an evaluation and return an NDJSON stream; supports one or two prompt configurations |
 | Evaluation | `POST` `GET` | `/gdpr/evaluation/runs` | admin, researcher | Start an evaluation as a background job (202, 409 if the caller already has one running) or list the caller's runs. The job keeps running when the browser disconnects and stores every result |

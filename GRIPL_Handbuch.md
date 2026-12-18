@@ -37,11 +37,11 @@ Nach dem Öffnen von GRIPL im Browser landen Sie direkt auf der Seite **Process 
 
 ### Global Analysis Endpoint
 
-Unten in der Seitenleiste finden Sie das Auswahlfeld **Global Analysis Endpoint**. Hier legen Sie fest, *welche Analysevariante* (also welcher Prompt bzw. welches Verfahren) verwendet wird. Die Auswahl gilt für die gesamte Anwendung – für Analysen ebenso wie für den Labeling-Modus – und bleibt im Browser gespeichert.
+Unten in der Seitenleiste finden Sie das Auswahlfeld **Global Analysis Endpoint**. Hier legen Sie fest, *welche Analysevariante* (also welches Verfahren) verwendet wird. Die Auswahl gilt für die gesamte Anwendung – für Analysen ebenso wie für den Labeling-Modus – und bleibt im Browser gespeichert.
 
 Standardmäßig stehen zwei Varianten zur Verfügung:
 
-- **Zero-shot Baseline** – *binäre* Analyse: Jede Aktivität wird als „kritisch“ oder „nicht kritisch“ eingestuft.
+- **Binary Default Prompt** – *binäre* Analyse: Der persönliche Default Prompt aus der Prompt Library wird verwendet. Ohne persönliche Auswahl nutzt GRIPL den integrierten Fallback. Jede Aktivität wird als „kritisch“ oder „nicht kritisch“ eingestuft.
 - **Multiclass Analysis** – *Mehrklassen*-Analyse: Kritische Aktivitäten werden zusätzlich einer oder mehreren DSGVO-Verarbeitungskategorien zugeordnet (siehe [Abschnitt 2](#2-grundbegriffe)).
 
 Eigene Varianten, die unter **Custom Endpoints** angelegt wurden, erscheinen ebenfalls in dieser Liste.
@@ -140,6 +140,8 @@ Die Analyse läuft im Hintergrund. Sie können die Seite währenddessen verlasse
 | *Analysis failed* (rotes Symbol) | Fehler – beim Darüberfahren mit der Maus wird die Fehlermeldung angezeigt |
 
 Ein Modell kann jederzeit erneut analysiert werden, z. B. mit einem anderen LLM oder Endpoint. Das neue Ergebnis ersetzt das vorherige.
+
+Für Admins und Researcher wird unter der Überschrift **Process Analysis** zusätzlich der aktuell ausgewählte Prompt mit seiner Versionsnummer angezeigt. Nach einer abgeschlossenen Analyse erscheint diese Information auch auf der Prozessmodellkarte. Benutzer mit den Rollen `user` oder `dpo` sehen diese Prompt-Information nicht; ihre binären Analysen verwenden automatisch den integrierten Fallback.
 
 ### 3.4 Ergebnisse herunterladen und Modelle löschen
 
@@ -315,7 +317,9 @@ von **Per class**.
 
 ## 5. Prompt Library – Prompts verwalten
 
-In der **Prompt Library** verwalten Sie die Systemprompts für die binäre Analyse. Ein Prompt besitzt eine stabile Identität und kann mehrere aufeinanderfolgende Versionen enthalten. Frühere Versionen bleiben dadurch nachvollziehbar und können weiterhin für Evaluationen verwendet werden.
+Die **Prompt Library** ist im Frontend nur für **Admins und Researcher** sichtbar. Dort verwalten Sie die Systemprompts für die binäre Analyse. Ein selbst erstellter Prompt gehört immer dem authentifizierten Benutzer und ist für andere Benutzer nicht sichtbar. Die integrierten Built-in-Prompts sind für die Anzeige und Auswahl verfügbar, können aber nicht geändert oder gelöscht werden.
+
+Ein Prompt besitzt eine stabile Identität und kann mehrere aufeinanderfolgende Versionen enthalten. Frühere Versionen bleiben dadurch nachvollziehbar und können weiterhin für Evaluationen verwendet werden.
 
 ### 5.1 Prompt erstellen und versionieren
 
@@ -335,7 +339,7 @@ In der **Prompt Library** verwalten Sie die Systemprompts für die binäre Analy
 5. Wählen Sie unter **Classification Scope**, ob nur Aktivitäten oder alle BPMN-Elemente berücksichtigt werden.
 6. Speichern Sie die Version mit einer aussagekräftigen **Commit Message**.
 
-Die Versionsnummer wird automatisch vergeben. Beim Erstellen einer weiteren Version können Sie die vorherige Version als Ausgangspunkt verwenden. Der Prompttext, die Variablen, der Klassifikationsumfang und die Commit-Nachricht werden für jede Version gespeichert. Eine Version kann nur gelöscht werden, wenn sie die aktuellste Version ihres Prompts ist.
+Die Versionsnummer wird automatisch vergeben. Beim Erstellen einer weiteren Version können Sie die vorherige Version als Ausgangspunkt verwenden. Der Prompttext, die Variablen, der Klassifikationsumfang und die Commit-Nachricht werden für jede Version gespeichert. Eine Version kann nur gelöscht werden, wenn sie die aktuellste Version ihres Prompts ist und nicht als persönlicher Default verwendet wird. Wählen Sie vor dem Löschen gegebenenfalls eine andere Default-Version aus.
 
 ### 5.2 Standardprompt auswählen
 
