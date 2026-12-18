@@ -173,13 +173,33 @@ export default function CreatePromptVersionCard({ idOfParentPrompt, previousVers
         const textarea = textareaRef.current;
         if (!textarea) return;
 
+        const scrollableParents: Array<{ element: HTMLElement; top: number; left: number }> = [];
+        let parent = textarea.parentElement;
+        while (parent) {
+            if (parent.scrollHeight > parent.clientHeight || parent.scrollWidth > parent.clientWidth) {
+                scrollableParents.push({ element: parent, top: parent.scrollTop, left: parent.scrollLeft });
+            }
+            parent = parent.parentElement;
+        }
+
         const windowScrollTop = window.scrollY;
         const windowScrollLeft = window.scrollX;
 
         textarea.style.height = "auto";
         textarea.style.height = `${textarea.scrollHeight}px`;
 
+        scrollableParents.forEach(({ element, top, left }) => {
+            element.scrollTop = top;
+            element.scrollLeft = left;
+        });
         window.scrollTo(windowScrollLeft, windowScrollTop);
+        requestAnimationFrame(() => {
+            scrollableParents.forEach(({ element, top, left }) => {
+                element.scrollTop = top;
+                element.scrollLeft = left;
+            });
+            window.scrollTo(windowScrollLeft, windowScrollTop);
+        });
     }
 
     useEffect(() => {

@@ -551,13 +551,33 @@ export default function EvaluationConfigPromptSettings({ prompts, instanceId, ti
         const textarea = textareaRef.current;
         if (!textarea) return;
 
+        const scrollableParents: Array<{ element: HTMLElement; top: number; left: number }> = [];
+        let parent = textarea.parentElement;
+        while (parent) {
+            if (parent.scrollHeight > parent.clientHeight || parent.scrollWidth > parent.clientWidth) {
+                scrollableParents.push({ element: parent, top: parent.scrollTop, left: parent.scrollLeft });
+            }
+            parent = parent.parentElement;
+        }
+
         const windowScrollTop = window.scrollY;
         const windowScrollLeft = window.scrollX;
 
         textarea.style.height = "auto";
         textarea.style.height = `${textarea.scrollHeight}px`;
 
+        scrollableParents.forEach(({ element, top, left }) => {
+            element.scrollTop = top;
+            element.scrollLeft = left;
+        });
         window.scrollTo(windowScrollLeft, windowScrollTop);
+        requestAnimationFrame(() => {
+            scrollableParents.forEach(({ element, top, left }) => {
+                element.scrollTop = top;
+                element.scrollLeft = left;
+            });
+            window.scrollTo(windowScrollLeft, windowScrollTop);
+        });
     }
 
     function scheduleResizeTextarea() {
@@ -577,6 +597,35 @@ export default function EvaluationConfigPromptSettings({ prompts, instanceId, ti
         }
         templateChangeFromInputRef.current = false;
     }, [template, isEditorOpen]);
+
+    useEffect(() => {
+        if (!isEditorOpen || !textareaRef.current) return;
+
+        const resizeTarget = textareaRef.current.parentElement;
+        if (!resizeTarget) return;
+
+        let lastWidth = resizeTarget.clientWidth;
+        const observer = new ResizeObserver(([entry]) => {
+            const nextWidth = entry.contentRect.width;
+            if (nextWidth === lastWidth) return;
+
+            lastWidth = nextWidth;
+            if (resizeFrameRef.current !== null) return;
+            resizeFrameRef.current = requestAnimationFrame(() => {
+                resizeFrameRef.current = null;
+                resizeTextarea();
+            });
+        });
+        observer.observe(resizeTarget);
+
+        return () => {
+            observer.disconnect();
+            if (resizeFrameRef.current !== null) {
+                cancelAnimationFrame(resizeFrameRef.current);
+                resizeFrameRef.current = null;
+            }
+        };
+    }, [isEditorOpen]);
 
     function resizeVariableValueTextarea() {
         const textarea = variableValueTextareaRef.current;
