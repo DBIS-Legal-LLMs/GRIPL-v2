@@ -1,4 +1,5 @@
 export type EndpointChoice = "default" | "preset" | "custom";
+import {PromptMetadata} from "@/models/dto/PromptMetadata";
 
 export type AnalysisResponseType = "BINARY" | "MULTICLASS";
 
@@ -6,6 +7,7 @@ export interface AnalysisEndpoint {
     endpoint: string;
     name: string;
     responseType: AnalysisResponseType;
+    promptMetadata?: PromptMetadata | null;
 }
 
 export interface ModelRowState {

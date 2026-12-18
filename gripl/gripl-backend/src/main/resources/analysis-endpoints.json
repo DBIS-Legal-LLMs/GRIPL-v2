@@ -1,6 +1,6 @@
 [
   {
-    "name": "Zero-shot Baseline",
+    "name": "Binary Default Prompt",
     "endpoint": "/gdpr/analysis/prompt-engineering",
     "responseType": "BINARY"
   },

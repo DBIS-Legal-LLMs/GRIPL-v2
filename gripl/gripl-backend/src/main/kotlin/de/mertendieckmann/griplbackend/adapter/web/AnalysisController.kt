@@ -48,6 +48,15 @@ class AnalysisController(
     fun getAnalysisEndpoints(exchange: ServerWebExchange): Mono<ResponseEntity<List<AnalysisEndpoint>>> {
         val userId = exchange.authenticatedUserId()
         return Mono.fromCallable {
+            val defaultPromptMetadata = promptManagementService.getDefaultPromptVersion(userId)
+                ?.let { promptManagementService.getPromptMetadata(it) }
+            val builtInEndpoints = analysisEndpoints.map { endpoint ->
+                if (endpoint.endpoint == "/gdpr/analysis/prompt-engineering") {
+                    endpoint.copy(name = "Binary Default Prompt", promptMetadata = defaultPromptMetadata)
+                } else {
+                    endpoint
+                }
+            }
             val customEndpoints = customAnalysisEndpointRepository.listByOwner(userId).map {
                 AnalysisEndpoint(
                     name = it.name,
@@ -55,7 +64,7 @@ class AnalysisController(
                     responseType = it.responseType
                 )
             }
-            analysisEndpoints + customEndpoints
+            builtInEndpoints + customEndpoints
         }.subscribeOn(Schedulers.boundedElastic()).map { ResponseEntity(it, HttpStatus.OK) }
     }
 
@@ -68,7 +77,7 @@ class AnalysisController(
     fun getDefaultPrompts(exchange: ServerWebExchange): List<DefaultAnalysisPrompt> {
         return listOf(
             DefaultAnalysisPrompt(
-                name = "Zero-shot Baseline",
+                name = "Binary Default Prompt",
                 responseType = CustomAnalysisResponseType.BINARY,
                 promptText = promptManagementService.getDefaultPromptVersion(exchange.authenticatedUserId())?.template ?: ""
             ),

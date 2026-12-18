@@ -7,5 +7,6 @@ package de.mertendieckmann.griplbackend.model.dto
 data class AnalysisEndpoint(
     val name: String,
     val endpoint: String,
-    val responseType: CustomAnalysisResponseType
+    val responseType: CustomAnalysisResponseType,
+    val promptMetadata: PromptMetadata? = null
 )

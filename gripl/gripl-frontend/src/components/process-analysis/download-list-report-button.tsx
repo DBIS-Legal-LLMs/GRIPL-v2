@@ -30,12 +30,14 @@ export default function DownloadListReportButton({models}: DownloadListReportBut
                 name: d.name,
                 totalElements: d.totalElements,
                 criticalElementCount: d.criticalElementCount,
+                promptMetadata: d.promptMetadata,
                 analysisResult: d.analysisResult,
             } : {
                 id: d.id,
                 name: d.name,
                 totalElements: null,
                 criticalElementCount: null,
+                promptMetadata: null,
                 analysisResult: null,
                 note: "No analysis has been performed for this process model yet.",
             })

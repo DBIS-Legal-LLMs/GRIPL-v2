@@ -34,5 +34,6 @@ data class ProcessModelAnalysisOptions(
     val useRag: Boolean? = null,
     val ragMode: RagMode? = null,
     val activitiesOnly: Boolean? = null,
-    val prompt: AnalysisPrompt? = null
+    val prompt: AnalysisPrompt? = null,
+    val promptMetadata: PromptMetadata? = null
 )

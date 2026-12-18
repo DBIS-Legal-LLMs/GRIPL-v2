@@ -4,6 +4,7 @@ import de.mertendieckmann.griplbackend.model.dto.ClassificationScope
 import de.mertendieckmann.griplbackend.model.dto.DefaultPromptSelection
 import de.mertendieckmann.griplbackend.model.dto.DefaultPromptSelectionOverview
 import de.mertendieckmann.griplbackend.model.dto.Prompt
+import de.mertendieckmann.griplbackend.model.dto.PromptMetadata
 import de.mertendieckmann.griplbackend.model.dto.PromptSelectionOption
 import de.mertendieckmann.griplbackend.model.dto.PromptVersion
 import de.mertendieckmann.griplbackend.model.dto.PromptVersionSelectionOption
@@ -172,6 +173,13 @@ class PromptManagementService(
         promptVersionRepository.getDefaultPromptVersion(ownerUserId)
 
     fun getDefaultPromptVersion(): PromptVersion? = promptVersionRepository.getFallbackPromptVersion()
+
+    fun getPromptMetadata(promptVersion: PromptVersion): PromptMetadata = PromptMetadata(
+        promptId = promptVersion.promptId,
+        promptName = getPromptById(promptVersion.promptId).name,
+        promptVersionId = promptVersion.id,
+        versionNumber = promptVersion.versionNumber
+    )
 
     /**
      * Returns meta information about the prompt versions available for default prompt selection and the

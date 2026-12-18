@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Label } from "@/components/ui/label";
 import setDefaultPromptVersion from "@/actions/set-default-prompt-version";
 import { useToast } from "@/components/ui/toast";
+import { notifyDefaultPromptChanged } from "@/lib/prompt-events";
 
 interface DefaultPromptSelectorProps {
     prompts: Prompt[];
@@ -112,6 +113,7 @@ export default function DefaultPromptSelector({ prompts, selectionOverview, onDe
 
             setSelectedVersionId(newDefaultPromptSelection.promptVersionId);
             onDefaultSelectionChanged(newDefaultPromptSelection);
+            notifyDefaultPromptChanged();
 
             showToast({ title: "Default prompt updated", description: "The selected prompt version is now used for analyses in the sandbox.", variant: "success" });
         } catch (error) {

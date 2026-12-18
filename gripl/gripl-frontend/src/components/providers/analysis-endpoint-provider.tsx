@@ -4,6 +4,7 @@ import React, {createContext, ReactNode, useCallback, useContext, useEffect, use
 import {AnalysisEndpoint} from "@/models/evaluation/Config";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
 import {useAuth} from "@/context/auth-context";
+import {DEFAULT_PROMPT_CHANGED_EVENT, DEFAULT_PROMPT_CHANGED_STORAGE_KEY} from "@/lib/prompt-events";
 
 type AnalysisEndpointMode = "binary" | "multiclass";
 
@@ -16,6 +17,7 @@ interface AnalysisEndpointContextValue {
     apiEndpoint: string;
     backendEndpoint: string;
     isMulticlass: boolean;
+    selectedPromptMetadata: AnalysisEndpoint["promptMetadata"];
     refreshEndpoints: () => void;
 }
 
@@ -23,7 +25,7 @@ const STORAGE_KEY = "gripl.analysis.endpoint.selected";
 const DEFAULT_BINARY_ENDPOINT = "/gdpr/analysis/prompt-engineering";
 const DEFAULT_MULTICLASS_ENDPOINT = "/gdpr/analysis/multiclass";
 const FALLBACK_ENDPOINTS: AnalysisEndpoint[] = [
-    { name: "Zero-shot Baseline", endpoint: DEFAULT_BINARY_ENDPOINT, responseType: "BINARY" },
+    { name: "Binary Default Prompt", endpoint: DEFAULT_BINARY_ENDPOINT, responseType: "BINARY" },
     { name: "Multiclass Analysis", endpoint: DEFAULT_MULTICLASS_ENDPOINT, responseType: "MULTICLASS" },
 ];
 
@@ -35,6 +37,7 @@ export function AnalysisEndpointProvider({children}: { children: ReactNode }) {
 
     const selectedEndpointInfo = availableEndpoints.find((endpoint) => endpoint.endpoint === selectedEndpoint);
     const isMulticlass = selectedEndpointInfo?.responseType === "MULTICLASS";
+    const selectedPromptMetadata = selectedEndpointInfo?.promptMetadata ?? null;
     const mode: AnalysisEndpointMode = isMulticlass ? "multiclass" : "binary";
 
     const setMode = useCallback((nextMode: AnalysisEndpointMode) => {
@@ -99,6 +102,22 @@ export function AnalysisEndpointProvider({children}: { children: ReactNode }) {
     }, [token, isAuthLoading, refreshEndpoints]);
 
     useEffect(() => {
+        const handleDefaultPromptChanged = () => refreshEndpoints();
+        const handleStorage = (event: StorageEvent) => {
+            if (event.key === DEFAULT_PROMPT_CHANGED_STORAGE_KEY) {
+                refreshEndpoints();
+            }
+        };
+
+        window.addEventListener(DEFAULT_PROMPT_CHANGED_EVENT, handleDefaultPromptChanged);
+        window.addEventListener("storage", handleStorage);
+        return () => {
+            window.removeEventListener(DEFAULT_PROMPT_CHANGED_EVENT, handleDefaultPromptChanged);
+            window.removeEventListener("storage", handleStorage);
+        };
+    }, [refreshEndpoints]);
+
+    useEffect(() => {
         const storedEndpoint = window.localStorage.getItem(STORAGE_KEY);
         if (storedEndpoint) {
             setSelectedEndpoint(storedEndpoint);
@@ -137,11 +156,12 @@ export function AnalysisEndpointProvider({children}: { children: ReactNode }) {
             setSelectedEndpoint,
             availableEndpoints,
             isMulticlass,
+            selectedPromptMetadata,
             apiEndpoint,
             backendEndpoint: selectedEndpoint,
             refreshEndpoints,
         };
-    }, [mode, setMode, selectedEndpoint, availableEndpoints, isMulticlass, apiEndpoint, refreshEndpoints]);
+    }, [mode, setMode, selectedEndpoint, availableEndpoints, isMulticlass, selectedPromptMetadata, apiEndpoint, refreshEndpoints]);
 
     return <AnalysisEndpointContext.Provider value={value}>{children}</AnalysisEndpointContext.Provider>;
 }

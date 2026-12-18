@@ -11,6 +11,7 @@ import de.mertendieckmann.griplbackend.model.dto.CustomAnalysisResponseType
 import de.mertendieckmann.griplbackend.model.dto.EnqueueAnalysisRequest
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelAnalysisOptions
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelStatus
+import de.mertendieckmann.griplbackend.model.dto.PromptMetadata
 import de.mertendieckmann.griplbackend.model.dto.RagMode
 import de.mertendieckmann.griplbackend.repository.CustomAnalysisEndpointRepository
 import de.mertendieckmann.griplbackend.repository.ProcessModelRepository
@@ -67,13 +68,18 @@ class ProcessModelJobRunner(
         }
     }
 
-    fun enqueue(request: EnqueueAnalysisRequest, prompt: AnalysisPrompt? = null): List<Long> {
+    fun enqueue(
+        request: EnqueueAnalysisRequest,
+        prompt: AnalysisPrompt? = null,
+        promptMetadata: PromptMetadata? = null
+    ): List<Long> {
         val options = ProcessModelAnalysisOptions(
             llmProps = request.llmProps?.copy(apiKey = null),
             useRag = request.useRag,
             ragMode = request.ragMode,
             activitiesOnly = request.activitiesOnly,
-            prompt = prompt
+            prompt = prompt,
+            promptMetadata = promptMetadata
         )
         val optionsJson = objectMapper.writeValueAsString(options)
         val apiKey = request.llmProps?.apiKey?.takeIf { it.isNotBlank() }

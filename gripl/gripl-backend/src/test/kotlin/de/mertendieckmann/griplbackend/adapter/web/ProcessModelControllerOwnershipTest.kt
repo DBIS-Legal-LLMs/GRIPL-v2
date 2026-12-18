@@ -302,7 +302,7 @@ class ProcessModelControllerOwnershipTest {
     fun `analyze only enqueues the caller's own ids and skips the rest`() {
         runBlocking { whenever(authServiceClient.getOpenRouterApiKey(any())).thenReturn("sk-or-v1-key") }
         whenever(repository.filterOwnedIds(eq(listOf(1L, 2L)), eq("user-1"))).thenReturn(listOf(1L))
-        whenever(jobRunner.enqueue(any(), anyOrNull())).thenReturn(listOf(1L))
+        whenever(jobRunner.enqueue(any(), anyOrNull(), anyOrNull())).thenReturn(listOf(1L))
 
         val response = controller.analyzeProcessModels(
             EnqueueAnalysisRequest(ids = listOf(1L, 2L), endpoint = "/gdpr/analysis/prompt-engineering"),
@@ -311,7 +311,7 @@ class ProcessModelControllerOwnershipTest {
 
         assertEquals(listOf(1L), response?.body?.enqueuedIds)
         assertEquals(listOf(2L), response?.body?.skippedIds)
-        verify(jobRunner).enqueue(argThat { req: EnqueueAnalysisRequest -> req.ids == listOf(1L) }, anyOrNull())
+        verify(jobRunner).enqueue(argThat { req: EnqueueAnalysisRequest -> req.ids == listOf(1L) }, anyOrNull(), anyOrNull())
     }
 
     @Test
@@ -333,6 +333,6 @@ class ProcessModelControllerOwnershipTest {
         }
 
         assertEquals(HttpStatus.NOT_FOUND, ex.statusCode)
-        verify(jobRunner, never()).enqueue(any(), anyOrNull())
+        verify(jobRunner, never()).enqueue(any(), anyOrNull(), anyOrNull())
     }
 }
