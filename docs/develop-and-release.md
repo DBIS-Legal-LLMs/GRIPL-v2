@@ -5,6 +5,9 @@
 - Work on a feature branch, open a pull request into **`dev`**. CI runs the backend tests, the frontend type check and
   builds all images (nothing is published from a pull request).
 - **`main`** only ever receives `dev` (see [deploy-to-prod.md](deploy-to-prod.md)). Do not push or open feature PRs against it.
+- **Never push to `dev` or `main` directly, not even a small fix.** Both branches require a pull request with one approval, but GitHub does not
+  apply that to repository administrators, so a direct push is technically possible. It skips review and CI, and on `dev` every
+  `fix:`/`feat:` commit makes a release: a direct push on 24 November 2026 created a release tag for an unreviewed commit. Everything goes through a pull request that is squash-merged into `dev`.
 - Merge feature PRs into `dev` with **Squash and merge**: the PR title becomes the one commit on `dev`, and that commit is what the
   version is computed from (with a plain merge, every commit inside the PR would count instead). A PR with several `fix:` commits
   still makes one release, because a release is one merge, not one commit.
@@ -31,13 +34,14 @@ Implemented in: `.github/workflows/pr-title.yml`, `.github/scripts/next-version.
 ## What happens when a PR is merged into `dev`
 
 1. CI computes the next version from the commits since the last tag.
-2. If there is a `fix:`/`feat:` commit: the three images (`gripl-frontend`, `gripl-backend`, `gripl-rag`) are built with the
+2. If there is a `fix:`/`feat:` commit: the three images of GRIPL (`gripl-frontend`, `gripl-backend`, `gripl-rag`) are built with the
    version inside, published as `:X.Y.Z` (never overwritten later) and `:dev`, and then the git tag `vX.Y.Z` and a GitHub Release
    (marked **pre-release**) are created.
 3. Otherwise only `:dev` is rebuilt, and the version stays the same.
 4. The timer on the server pulls `:dev` and restarts what changed (a few minutes).
 
-Implemented in: `.github/workflows/ci.yml` (jobs `version`, `images`, `release`).
+Implemented in: `.github/workflows/ci.yml` (jobs `version`, `images`, `release`). auth-service and RAGulate have the same flow in their own repositories
+([auth-service `releases.md`](https://github.com/DBIS-Legal-LLMs/auth-service/blob/dev/docs/releases.md), [RAGulate `develop-and-release.md`](https://github.com/DBIS-Legal-LLMs/RAGulate_v2/blob/main/docs/develop-and-release.md)).
 
 ## Where to see the version
 

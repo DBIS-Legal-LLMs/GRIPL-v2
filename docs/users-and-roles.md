@@ -1,6 +1,10 @@
 # Users and roles
 
-Accounts live in **auth-service** (MongoDB, one instance per environment). GRIPL only reads the signed login token (JWT). Run
+Accounts live in **auth-service** (MongoDB, one instance per environment). GRIPL only reads the signed login token (JWT). This page is the
+checklist for the server; how roles, applications and sessions work in detail is in auth-service's
+[roles-and-applications.md](https://github.com/DBIS-Legal-LLMs/auth-service/blob/dev/docs/roles-and-applications.md),
+[sessions-and-refresh-tokens.md](https://github.com/DBIS-Legal-LLMs/auth-service/blob/dev/docs/sessions-and-refresh-tokens.md) and
+[openrouter-keys.md](https://github.com/DBIS-Legal-LLMs/auth-service/blob/dev/docs/openrouter-keys.md). Run
 all commands below on the server in the auth stack folder of the environment you mean:
 
 ```bash
