@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
     EvaluationMetadataReport,
     EvaluationReportError,
+    EvaluationReportModelError,
+    EvaluationReportFatal,
     EvaluationReportSummary,
     PromptInfo,
     TestCaseReport
@@ -15,12 +17,13 @@ import MetricsCharts from "@/components/evaluation/metrics-charts";
 import { Spinner } from "@/components/ui/spinner";
 import { MultiEvaluationRequest } from "@/models/dto/MultiEvaluationRequest";
 import TestCaseErrorCard from "@/components/evaluation/test-case-report/test-case-error-card";
+import ModelErrorCard from "@/components/evaluation/test-case-report/model-error-card";
+import FatalErrorCard from "@/components/evaluation/fatal-error-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import EvaluationConfig from "@/components/evaluation/config/evaluation-config";
 import { Dataset } from "@/models/dto/Dataset";
-import { FileText, Play } from "lucide-react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, FileText, Play, WifiOff } from "lucide-react";
 import EvaluationRunList from "@/components/evaluation/evaluation-run-list";
 import { isResumableRun } from "@/models/dto/EvaluationRun";
 import TestcaseResultsStacked from "@/components/evaluation/charts/aggregated/testcase-results-stacked";
@@ -83,6 +86,8 @@ type JsonReport = {
     metadata?: EvaluationMetadataReport | null;
     testCasesByRun?: Record<string, TestCaseResult[]>;
     errorsByRun?: Record<string, ErrorResult[]>;
+    modelErrorsByRun?: Record<string, (EvaluationReportModelError & { modelLabel: string })[]>;
+    fatalErrorByRun?: Record<string, EvaluationReportFatal>;
     summariesByRun?: Record<string, JsonSummaryEntry[]>;
     colors?: Record<string, string>;
 };
@@ -101,8 +106,11 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         summaryByRun: rawSummaryByRun, setSummaryByRun,
         currentStepInfos,
         errorsByRun, setErrorsByRun,
+        modelErrorsByRun, setModelErrorsByRun,
+        fatalError, setFatalError,
         isLoading,
         isFinished,
+        isConnectionLost,
         setIsFinished,
         startEvaluation,
         run, resumeEvaluation, detachRun, attachToActiveRun,
@@ -167,7 +175,10 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         await startEvaluation();
     };
 
-    const testCases = testCasesByRun.get(selectedRun) || [];
+    const testCases = useMemo(
+        () => testCasesByRun.get(selectedRun) ?? [],
+        [testCasesByRun, selectedRun]
+    );
 
     const isMulticlassEvaluation = useMemo(
         () => isMulticlassMetadata(metadata, evaluationRequest?.defaultEvaluationEndpoint),
@@ -203,6 +214,11 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         [errorsByRun, selectedRun]
     );
 
+    const modelErrors = useMemo(
+        () => modelErrorsByRun.get(selectedRun) || [],
+        [modelErrorsByRun, selectedRun]
+    );
+
 
     const involvedDatasets = useMemo(() => {
         const ids = new Set<number>();
@@ -228,11 +244,11 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
 
     const aggregateStats = useMemo(
         () => computePromptAggregateStats(
-            { metadata, testCasesByRun, summaryByRun, promptSummaryByRun: summaryByRun, errorsByRun },
+            { metadata, testCasesByRun, summaryByRun, promptSummaryByRun: summaryByRun, errorsByRun, modelErrorsByRun, fatalErrorByRun: new Map() },
             isMulticlassEvaluation,
             selectedClasses,
         ),
-        [metadata, testCasesByRun, summaryByRun, errorsByRun, isMulticlassEvaluation, selectedClasses]
+        [metadata, testCasesByRun, summaryByRun, errorsByRun, modelErrorsByRun, isMulticlassEvaluation, selectedClasses]
     );
 
     const toggleClassSelection = (className: string, checked: boolean) => {
@@ -327,7 +343,17 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
             errorsByRun.set(Number(runNum), (errors as ErrorResult[]).map(addPromptInfo));
         }
 
-        return { metadata: report.metadata ?? null, testCasesByRun, summaryByRun, errorsByRun, colors: report.colors, promptLabels };
+        const modelErrorsByRun = new Map<number, (EvaluationReportModelError & { modelLabel: string })[]>();
+        for (const [runNum, modelErrors] of Object.entries(report.modelErrorsByRun ?? {})) {
+            modelErrorsByRun.set(Number(runNum), modelErrors);
+        }
+
+        const fatalErrorByRun = new Map<number, EvaluationReportFatal>();
+        for (const [runNum, fatal] of Object.entries(report.fatalErrorByRun ?? {})) {
+            fatalErrorByRun.set(Number(runNum), fatal);
+        }
+
+        return { metadata: report.metadata ?? null, testCasesByRun, summaryByRun, errorsByRun, modelErrorsByRun, fatalErrorByRun, colors: report.colors, promptLabels };
     };
 
     const getReportModelLabels = (report: ReturnType<typeof parseReportState>) => {
@@ -407,15 +433,22 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         const mergedTestCasesByRun = new Map<number, TestCaseResult[]>();
         const mergedSummaryByRun: RunSummaryMap = new Map();
         const mergedErrorsByRun = new Map<number, ErrorResult[]>();
+        const mergedModelErrorsByRun = new Map<number, (EvaluationReportModelError & { modelLabel: string })[]>();
+        const mergedFatalErrorByRun = new Map<number, EvaluationReportFatal>();
         const runNumbers = new Set([
             ...first.testCasesByRun.keys(), ...second.testCasesByRun.keys(),
             ...first.summaryByRun.keys(), ...second.summaryByRun.keys(),
             ...first.errorsByRun.keys(), ...second.errorsByRun.keys(),
+            ...first.modelErrorsByRun.keys(), ...second.modelErrorsByRun.keys(),
+            ...first.fatalErrorByRun.keys(), ...second.fatalErrorByRun.keys(),
         ]);
 
         for (const runNumber of runNumbers) {
             mergedTestCasesByRun.set(runNumber, [...(first.testCasesByRun.get(runNumber) ?? []), ...(second.testCasesByRun.get(runNumber) ?? [])]);
             mergedErrorsByRun.set(runNumber, [...(first.errorsByRun.get(runNumber) ?? []), ...(second.errorsByRun.get(runNumber) ?? [])]);
+            mergedModelErrorsByRun.set(runNumber, [...(first.modelErrorsByRun.get(runNumber) ?? []), ...(second.modelErrorsByRun.get(runNumber) ?? [])]);
+            const fatal = second.fatalErrorByRun.get(runNumber) ?? first.fatalErrorByRun.get(runNumber);
+            if (fatal) mergedFatalErrorByRun.set(runNumber, fatal);
             const mergedModelSummaries: ModelSummaryMap = new Map();
             for (const source of [first.summaryByRun.get(runNumber), second.summaryByRun.get(runNumber)]) {
                 source?.forEach((promptSummaries, modelLabel) => {
@@ -436,6 +469,8 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
             testCasesByRun: mergedTestCasesByRun,
             summaryByRun: mergedSummaryByRun,
             errorsByRun: mergedErrorsByRun,
+            modelErrorsByRun: mergedModelErrorsByRun,
+            fatalErrorByRun: mergedFatalErrorByRun,
             colors: first.colors ?? second.colors,
             promptLabels: [...first.promptLabels, ...second.promptLabels],
         };
@@ -446,6 +481,8 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
         setTestCasesByRun(state.testCasesByRun);
         setSummaryByRun(state.summaryByRun);
         setErrorsByRun(state.errorsByRun);
+        setModelErrorsByRun(state.modelErrorsByRun);
+        setFatalError(state.fatalErrorByRun.values().next().value ?? null);
         if (state.colors) setColors(state.colors);
         setSelectedRun(1);
         setSelectedModel(undefined);
@@ -788,6 +825,17 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
 
             <section className="px-6 container mx-auto">
                 <h2 className="text-2xl font-semibold mb-2">Complete Result Overview</h2>
+
+                {fatalError && <FatalErrorCard fatal={fatalError} />}
+
+                {isConnectionLost && !fatalError && (
+                    <Card className="border-amber-500/50 bg-amber-500/10 mb-4">
+                        <CardContent className="p-4 flex items-center gap-3 text-amber-700 dark:text-amber-400">
+                            <WifiOff className="h-5 w-5 shrink-0" />
+                            <span>The connection to the server was lost. Results received so far are shown below. Try reloading the page to reconnect.</span>
+                        </CardContent>
+                    </Card>
+                )}
                 {isMulticlassEvaluation && (
                     <div className="mb-4 flex flex-wrap items-center gap-3">
                         <span className="text-sm font-medium">Classification Filter:</span>
@@ -1017,7 +1065,7 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
 
                             {Array.from({ length: metadata.totalRepetitions }, (_, i) => i + 1).map((runNum) => (
                                 <TabsContent value={runNum.toString()} key={`run-${runNum}-content`}>
-                                    {!summaryByRun.get(runNum) && !testCasesByRun.get(runNum) && !errorsByRun.get(runNum) && (
+                                    {!summaryByRun.get(runNum) && !testCasesByRun.get(runNum) && !errorsByRun.get(runNum) && !modelErrorsByRun.get(runNum) && (
                                         <Card className="p-4 text-muted-foreground mb-4">
                                             No results yet for Run {runNum}. Start an evaluation to see results here.
                                         </Card>
@@ -1055,10 +1103,17 @@ export default function EvaluationPage({ datasets, prompts, onPromptCreated }: E
                                                     })
                                                 )
                                                 : [];
+                                            const modelErrorForLabel = modelErrors.find((me) => me.modelLabel === label);
 
                                             return (
                                                 <TabsContent value={label} key={`${label}-content`}>
-                                                    {!modelSummary && !testCases.some((tc) => tc.modelLabel === label) && !errors.some((e) => e.modelLabel === label) && (
+                                                    {modelErrorForLabel && (
+                                                        <div className="mb-4">
+                                                            <ModelErrorCard modelError={modelErrorForLabel} />
+                                                        </div>
+                                                    )}
+
+                                                    {!modelSummary && !modelErrorForLabel && !testCases.some((tc) => tc.modelLabel === label) && !errors.some((e) => e.modelLabel === label) && (
                                                         <Card className="p-4 text-muted-foreground mb-4">
                                                             No results yet for model <strong>{label}</strong>. Start an
                                                             evaluation to see results here.

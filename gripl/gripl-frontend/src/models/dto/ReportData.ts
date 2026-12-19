@@ -91,6 +91,7 @@ export interface TestCaseReport {
     ragMetrics?: TestCaseRagMetrics | null;
     ragPromptContext?: string[] | null;
     perElementType?: Record<string, ElementTypeCounts>;
+    warnings?: string[];
     markdown: string;
 }
 
@@ -131,7 +132,26 @@ export interface EvaluationReportError {
     datasetId?: number;
     testCaseName?: string;
     errorMessage: string;
+    code?: string | null;
     markdown: string;
 }
 
-export type EvaluationReport = EvaluationMetadataReport | TestCaseReport | EvaluationReportSummary | EvaluationReportStepInfo | EvaluationReportError;
+export interface EvaluationReportModelError {
+    type: "modelError";
+    totalTestCases: number;
+    failedTestCases: number;
+    errorMessage: string;
+    code?: string | null;
+    requestId?: string | null;
+    markdown: string;
+}
+
+export interface EvaluationReportFatal {
+    type: "fatal";
+    errorMessage: string;
+    code: string;
+    requestId?: string | null;
+    markdown: string;
+}
+
+export type EvaluationReport = EvaluationMetadataReport | TestCaseReport | EvaluationReportSummary | EvaluationReportStepInfo | EvaluationReportError | EvaluationReportModelError | EvaluationReportFatal;

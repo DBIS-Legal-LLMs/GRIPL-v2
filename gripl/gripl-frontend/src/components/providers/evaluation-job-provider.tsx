@@ -2,10 +2,11 @@
 
 import React, {createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState} from "react";
 import {EvaluationMetadataReport, EvaluationReportStepInfo, PromptInfo} from "@/models/dto/ReportData";
-import {ErrorsByRun, groupEvents, PromptSummaryByRun, TestCasesByRun} from "@/lib/evaluation-report";
+import {EvaluationReportFatal} from "@/models/dto/ReportData";
+import {ErrorsByRun, groupEvents, ModelErrorsByRun, PromptSummaryByRun, TestCasesByRun} from "@/lib/evaluation-report";
 import {MultiEvaluationRequest} from "@/models/dto/MultiEvaluationRequest";
 import {authenticatedFetch} from "@/lib/authenticated-fetch";
-import {extractErrorDetails, toErrorMessage} from "@/lib/http-error";
+import {extractErrorDetailsFull, toErrorMessage} from "@/lib/http-error";
 import {useToast} from "@/components/ui/toast";
 import {
     EvaluationRun,
@@ -32,9 +33,14 @@ interface EvaluationJobContextValue {
     currentStepInfos: StepInfo[];
     errorsByRun: ErrorsByRun;
     setErrorsByRun: React.Dispatch<React.SetStateAction<ErrorsByRun>>;
+    modelErrorsByRun: ModelErrorsByRun;
+    setModelErrorsByRun: React.Dispatch<React.SetStateAction<ModelErrorsByRun>>;
+    fatalError: EvaluationReportFatal | null;
+    setFatalError: React.Dispatch<React.SetStateAction<EvaluationReportFatal | null>>;
     /** A run is being started or is running on the server. */
     isLoading: boolean;
     isFinished: boolean;
+    isConnectionLost: boolean;
     setIsFinished: (finished: boolean) => void;
     /** The server-side run whose results are shown, or null (nothing loaded or an uploaded JSON report). */
     run: EvaluationRun | null;
@@ -54,7 +60,10 @@ const EvaluationJobContext = createContext<EvaluationJobContextValue | null>(nul
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     const response = await authenticatedFetch(url, init);
     if (!response.ok) {
-        throw new Error(await extractErrorDetails(response));
+        const details = await extractErrorDetailsFull(response);
+        // Show the backend's message as it is; append the request id when the backend
+        // sent one, so it stays visible (and copyable as text) in the error toast.
+        throw new Error(details.requestId ? `${details.message} (Reference: ${details.requestId})` : details.message);
     }
     return (response.status === 204 ? undefined : await response.json()) as T;
 }
@@ -76,8 +85,11 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
     const [summaryByRun, setSummaryByRun] = useState<PromptSummaryByRun>(new Map());
     const [currentStepInfos, setCurrentStepInfos] = useState<StepInfo[]>([]);
     const [errorsByRun, setErrorsByRun] = useState<ErrorsByRun>(new Map());
+    const [modelErrorsByRun, setModelErrorsByRun] = useState<ModelErrorsByRun>(new Map());
+    const [fatalError, setFatalError] = useState<EvaluationReportFatal | null>(null);
     const [isFinished, setIsFinished] = useState(false);
     const [isStarting, setIsStarting] = useState(false);
+    const [isConnectionLost, setIsConnectionLost] = useState(false);
     const [run, setRun] = useState<EvaluationRun | null>(null);
 
     /** Id of the run being shown; responses for any other run are dropped. */
@@ -93,11 +105,14 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
         setSummaryByRun(new Map());
         setCurrentStepInfos([]);
         setErrorsByRun(new Map());
+        setModelErrorsByRun(new Map());
+        setFatalError(null);
         setIsFinished(false);
+        setIsConnectionLost(false);
     }, []);
 
     const applyEvents = useCallback((events: EvaluationRunEvent[]) => {
-        const {testCasesByRun: cases, promptSummaryByRun: summaries, errorsByRun: errors} = groupEvents(events);
+    const {testCasesByRun: cases, promptSummaryByRun: summaries, errorsByRun: errors, modelErrorsByRun: modelErrors, fatalErrorByRun: fatal} = groupEvents(events);
         if (cases.size > 0) {
             setTestCasesByRun((prev) => {
                 const next = new Map(prev);
@@ -127,6 +142,21 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
                 return next;
             });
         }
+        if (modelErrors.size > 0) {
+            setModelErrorsByRun((prev) => {
+                const next = new Map(prev);
+                modelErrors.forEach((added, runNumber) => next.set(runNumber, [...(next.get(runNumber) ?? []), ...added]));
+                return next;
+            });
+        }
+        if (fatal.size > 0) {
+            // fatal is a map with at most one entry (the last run number that had a fatal)
+            fatal.forEach((fatalErrorEvent) => {
+                setFatalError(fatalErrorEvent);
+            });
+            // A fatal error means the evaluation stopped — do not mark as finished normally
+            setIsFinished(true);
+        }
     }, []);
 
     const syncRun = useCallback(async (id: number) => {
@@ -143,6 +173,8 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
             if (events.length > 0) lastEventIdRef.current = events[events.length - 1].id;
             if (events.length < EVENT_PAGE_SIZE) break;
         }
+        // The server answered again, so the connection-lost notice from an earlier failed poll is obsolete.
+        setIsConnectionLost(false);
         setRun(detail.run);
         if (detail.metadata) setMetadata(detail.metadata);
         setCurrentStepInfos(detail.currentSteps.map(({modelLabel, runNumber, promptInfo, report}) => ({
@@ -201,7 +233,13 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
             if (pollBusyRef.current) return;
             pollBusyRef.current = true;
             enqueueSync(runId)
-                .catch((error) => console.error("Polling the evaluation failed:", error))
+                .catch((error) => {
+                    console.error("Polling the evaluation failed:", error);
+                    // If polling fails while the run is still active, it may be a connection issue
+                    // or a server error. Set connection lost so the UI can show it.
+                    setIsConnectionLost(true);
+                    setIsFinished(true);
+                })
                 .finally(() => { pollBusyRef.current = false; });
         };
         const onVisible = () => {
@@ -270,8 +308,13 @@ export function EvaluationJobProvider({children}: { children: ReactNode }) {
         currentStepInfos,
         errorsByRun,
         setErrorsByRun,
+        modelErrorsByRun,
+        setModelErrorsByRun,
+        fatalError,
+        setFatalError,
         isLoading: isStarting || runIsActive,
         isFinished,
+        isConnectionLost,
         setIsFinished,
         run,
         startEvaluation,
