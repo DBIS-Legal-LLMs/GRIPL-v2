@@ -2,6 +2,7 @@ package de.mertendieckmann.griplbackend.adapter.web
 
 import de.mertendieckmann.griplbackend.adapter.auth.AuthServiceClient
 import de.mertendieckmann.griplbackend.application.ProcessModelJobRunner
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.model.dto.EnqueueAnalysisRequest
 import de.mertendieckmann.griplbackend.model.dto.ProcessModel
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelListItemDto
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import de.mertendieckmann.griplbackend.repository.CustomAnalysisEndpointRepository
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -43,6 +45,7 @@ class ProcessModelControllerOwnershipTest {
     private val controller = ProcessModelController(
         repository = repository,
         jobRunner = jobRunner,
+        promptManagementService = mock<PromptManagementService>(),
         objectMapper = ObjectMapper(),
         authServiceClient = authServiceClient,
         customAnalysisEndpointRepository = customEndpoints
@@ -299,7 +302,7 @@ class ProcessModelControllerOwnershipTest {
     fun `analyze only enqueues the caller's own ids and skips the rest`() {
         runBlocking { whenever(authServiceClient.getOpenRouterApiKey(any())).thenReturn("sk-or-v1-key") }
         whenever(repository.filterOwnedIds(eq(listOf(1L, 2L)), eq("user-1"))).thenReturn(listOf(1L))
-        whenever(jobRunner.enqueue(any())).thenReturn(listOf(1L))
+        whenever(jobRunner.enqueue(any(), anyOrNull(), anyOrNull())).thenReturn(listOf(1L))
 
         val response = controller.analyzeProcessModels(
             EnqueueAnalysisRequest(ids = listOf(1L, 2L), endpoint = "/gdpr/analysis/prompt-engineering"),
@@ -308,7 +311,7 @@ class ProcessModelControllerOwnershipTest {
 
         assertEquals(listOf(1L), response?.body?.enqueuedIds)
         assertEquals(listOf(2L), response?.body?.skippedIds)
-        verify(jobRunner).enqueue(argThat { req: EnqueueAnalysisRequest -> req.ids == listOf(1L) })
+        verify(jobRunner).enqueue(argThat { req: EnqueueAnalysisRequest -> req.ids == listOf(1L) }, anyOrNull(), anyOrNull())
     }
 
     @Test
@@ -330,6 +333,6 @@ class ProcessModelControllerOwnershipTest {
         }
 
         assertEquals(HttpStatus.NOT_FOUND, ex.statusCode)
-        verify(jobRunner, never()).enqueue(any())
+        verify(jobRunner, never()).enqueue(any(), anyOrNull(), anyOrNull())
     }
 }

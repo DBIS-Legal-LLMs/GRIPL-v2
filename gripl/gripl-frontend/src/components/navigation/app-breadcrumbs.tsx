@@ -17,6 +17,7 @@ import {
 const nameMap = {
     "process-analysis": "Process Analysis",
     labeling: "Labeling",
+    prompts: "Prompt Library",
     thesis: "Thesis",
     "custom-endpoints": "Custom Endpoints",
     settings: "Account Settings",
@@ -58,7 +59,7 @@ export default function AppBreadCrumbs() {
 
         // If the user has a process model selected, show its name instead of the id
         if (newCrumbs[0].label === nameMap["process-analysis"] && newCrumbs.length === 2) {
-            fetch(`/api/process-models/${newCrumbs[1].label}`).then(response => {
+            authenticatedFetch(`/api/process-models/${newCrumbs[1].label}`).then(response => {
                 if (!response.ok) {
                     throw new Error(`Failed to fetch process model with id ${newCrumbs[1].label}: ${response.statusText}`);
                 }

@@ -1,13 +1,16 @@
 package de.mertendieckmann.griplbackend.evaluation
 
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.evaluation.service.Evaluator
 import de.mertendieckmann.griplbackend.evaluation.service.RagasEvaluationService
 import de.mertendieckmann.griplbackend.model.dto.EvaluationData
+import de.mertendieckmann.griplbackend.model.dto.ClassificationScope
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportError
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportStepInfo
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportSummary
 import de.mertendieckmann.griplbackend.model.dto.EvaluationRequest
 import de.mertendieckmann.griplbackend.model.dto.ResumeState
+import de.mertendieckmann.griplbackend.model.dto.PromptVersion
 import de.mertendieckmann.griplbackend.model.evaluation.EvaluationMetrics
 import de.mertendieckmann.griplbackend.repository.EvaluationDataRepository
 import kotlinx.coroutines.flow.toList
@@ -26,14 +29,24 @@ class EvaluationRunnerResumeTest {
 
     private val repo = mock<EvaluationDataRepository>()
     private val evaluator = mock<Evaluator>()
-    private val runner = EvaluationRunner(repo, evaluator, mock<RagasEvaluationService>())
-    private val request = EvaluationRequest(datasets = listOf(5))
+    private val promptManagementService = mock<PromptManagementService>()
+    private val runner = EvaluationRunner(repo, evaluator, mock<RagasEvaluationService>(), promptManagementService)
+    private val defaultPrompt = PromptVersion(1, 1, 1, "prompt", emptyList(), ClassificationScope.ALL_BPMN_ELEMENTS, "test", "now")
+    private val request = EvaluationRequest(
+        evaluationEndpoint = "/gdpr/analysis/prompt-engineering",
+        datasets = listOf(5)
+    )
 
     private fun entry(id: Long) = EvaluationData(id, "case $id", "<bpmn id=\"$id\"/>", emptyList(), 5L)
 
     private val finishedMetrics = EvaluationMetrics(
         truePositives = 2, falsePositives = 1, falseNegatives = 0, trueNegatives = 3, isSuccessful = true
     )
+
+    init {
+        whenever(promptManagementService.getDefaultPromptVersion(any())).thenReturn(defaultPrompt)
+        whenever(promptManagementService.getPromptVersionById(1L)).thenReturn(defaultPrompt)
+    }
 
     @Test
     fun `only test cases that are not finished are evaluated and the summary includes the finished ones`() {

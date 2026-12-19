@@ -1,5 +1,6 @@
 import {AnalysisResponse} from "@/models/dto/AnalysisDto";
 import {LlmPropsOverride} from "@/models/dto/MultiEvaluationRequest";
+import {PromptMetadata} from "@/models/dto/PromptMetadata";
 
 export type ProcessModelStatus = "PENDING" | "QUEUED" | "RUNNING" | "DONE" | "ERROR";
 
@@ -14,6 +15,7 @@ export interface ProcessModelListItem {
     createdAt: string;
     updatedAt: string;
     analysisOutdated?: boolean;
+    promptMetadata?: PromptMetadata | null;
 }
 
 export interface ProcessModelDetail {
@@ -32,6 +34,7 @@ export interface ProcessModelDetail {
     createdAt: string;
     updatedAt: string;
     analysisOutdated?: boolean;
+    promptMetadata?: PromptMetadata | null;
 }
 
 export interface EnqueueAnalysisRequest {

@@ -4,19 +4,36 @@ import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/compo
 import ApexCharts from "react-apexcharts"
 import ChartMenu from "@/components/evaluation/charts/common/chart-menu";
 import {useEffect, useState} from "react";
-import {EvaluationReportSummary} from "@/models/dto/ReportData";
+import { ChartItem } from "@/models/evaluation/PromptChartData";
+import { createGroupedCategories } from "@/components/evaluation/charts/common/chart-grouping";
 
-interface PerformanceMetricsSideBySideProps {
-    reportSummaries: Array<{ label: string; summary: EvaluationReportSummary }>
-    isMulticlass?: boolean
-    showExactMatchMetric?: boolean
+export interface EvaluationReportSummary {
+    type: "summary"
+    total: number
+    passed: number
+    failed: number
+    error: number
+    amountOfRetries: number | null
+    precision: number
+    recall: number
+    f1Score: number
+    accuracy: number
+    totalTruePositives: number
+    totalFalsePositives: number
+    totalFalseNegatives: number
+    totalTrueNegatives: number
+    markdown: string
 }
 
-export function PerformanceMetricsBarsMulti({
-    reportSummaries,
-    isMulticlass = false,
-    showExactMatchMetric = true
-}: PerformanceMetricsSideBySideProps) {
+interface PerformanceMetricsSideBySideProps {
+    reportSummaries: ChartItem[]
+    showAccuracy?: boolean
+    showExactMatchAccuracy?: boolean
+}
+
+export function PerformanceMetricsBarsMulti({ reportSummaries, showAccuracy = true, showExactMatchAccuracy = true }: PerformanceMetricsSideBySideProps) {
+    const grouped = createGroupedCategories(reportSummaries);
+    const isMulticlass = reportSummaries.some((item) => Object.keys(item.summary.perClassMetrics ?? {}).length > 0);
     const [isClient, setIsClient] = useState(false)
     const chartId = "performance-metrics-chart"
     const foregroundColor = "hsl(var(--foreground))"
@@ -27,24 +44,25 @@ export function PerformanceMetricsBarsMulti({
         setIsClient(true)
     }, [])
 
-    const series: ApexAxisChartSeries = [
-        ...(showExactMatchMetric
-            ? [{
-                name: isMulticlass ? "Exact Match Accuracy" : "Accuracy",
-                data: reportSummaries.map((report) => (isMulticlass ? report.summary.exactMatchAccuracy : report.summary.accuracy) * 100),
-            }]
-            : []),
+    const series = [
+        ...(isMulticlass
+            ? showExactMatchAccuracy
+                ? [{ name: "Exact Match Accuracy", data: reportSummaries.map((item) => item.summary.exactMatchAccuracy * 100) }]
+                : []
+            : showAccuracy
+                ? [{ name: "Accuracy", data: reportSummaries.map((item) => item.summary.accuracy * 100) }]
+                : []),
         {
             name: "Precision",
-            data: reportSummaries.map((report) => report.summary.precision * 100),
+            data: reportSummaries.map((item) => item.summary.precision * 100),
         },
         {
             name: "Recall",
-            data: reportSummaries.map((report) => report.summary.recall * 100),
+            data: reportSummaries.map((item) => item.summary.recall * 100),
         },
         {
             name: "F1-Score",
-            data: reportSummaries.map((report) => report.summary.f1Score * 100),
+            data: reportSummaries.map((item) => item.summary.f1Score * 100),
         },
     ]
 
@@ -73,7 +91,10 @@ export function PerformanceMetricsBarsMulti({
             colors: ["transparent"],
         },
         xaxis: {
-            categories: reportSummaries.map((report) => report.label),
+            categories: grouped.categories,
+            group: {
+                groups: grouped.groups,
+            },
             labels: {
                 rotate: -42,
                 rotateAlways: true,
@@ -94,9 +115,7 @@ export function PerformanceMetricsBarsMulti({
             },
             axisBorder: { show: true, color: borderColor },
         },
-        colors: showExactMatchMetric
-            ? ["#008FFB", "#00E396", "#FEB019", "#FF4560"]
-            : ["#00E396", "#FEB019", "#FF4560"],
+        colors: ["#008FFB", "#00E396", "#FEB019", "#FF4560"],
         legend: {
             position: "bottom",
             horizontalAlign: "center",

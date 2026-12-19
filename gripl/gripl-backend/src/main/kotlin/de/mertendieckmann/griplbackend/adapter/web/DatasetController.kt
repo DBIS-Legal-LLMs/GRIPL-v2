@@ -25,7 +25,7 @@ import java.time.LocalDate
 @RequestMapping("/dataset")
 class DatasetController(
     private val datasetRepository: DatasetRepository,
-    private val datasetTransferService: DatasetTransferService, 
+    private val datasetTransferService: DatasetTransferService,
     private val datasetDuplicationService: DatasetDuplicationService
 ) {
     @Operation(

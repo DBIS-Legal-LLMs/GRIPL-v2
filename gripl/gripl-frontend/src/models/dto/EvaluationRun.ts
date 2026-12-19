@@ -1,4 +1,4 @@
-import {EvaluationMetadataReport, EvaluationReport} from "@/models/dto/ReportData";
+import {EvaluationMetadataReport, EvaluationReport, PromptInfo} from "@/models/dto/ReportData";
 
 export type EvaluationRunStatus = "QUEUED" | "RUNNING" | "DONE" | "CANCELLED" | "INTERRUPTED" | "ERROR";
 
@@ -18,6 +18,7 @@ export interface EvaluationRun {
     status: EvaluationRunStatus;
     modelLabels: string[];
     datasetNames: string[];
+    promptLabels: string[];
     /** Test cases with a result or an error so far, over all models and repetitions. */
     completedTestCases: number;
     /** Test cases × models × repetitions; null until the run has started. */
@@ -32,6 +33,7 @@ export interface ModelReportEnvelope {
     modelLabel: string;
     report: EvaluationReport;
     runNumber: number;
+    promptInfo?: PromptInfo | null;
 }
 
 export interface EvaluationRunDetail {

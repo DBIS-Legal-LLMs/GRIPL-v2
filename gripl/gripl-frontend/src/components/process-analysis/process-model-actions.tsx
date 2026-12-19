@@ -10,6 +10,8 @@ import {useToast} from "@/components/ui/toast";
 import {useAnalysisSettings} from "@/hooks/use-analysis-settings";
 import analyzeProcessModels from "@/actions/analyze-process-models";
 import {ProcessModelDetail} from "@/models/dto/ProcessModel";
+import {useAuth} from "@/context/auth-context";
+import {isPrivilegedGriplRole} from "@/lib/gripl-role";
 
 interface ProcessModelActionsProps {
     model: ProcessModelDetail;
@@ -29,7 +31,9 @@ export default function ProcessModelActions({model, hasUnsavedChanges, isSaving,
 
     const settings = useAnalysisSettings()
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
-    const {backendEndpoint} = useAnalysisEndpoint()
+    const {backendEndpoint, selectedPromptMetadata} = useAnalysisEndpoint()
+    const {griplRole} = useAuth()
+    const canViewPromptMetadata = isPrivilegedGriplRole(griplRole)
     const {showError} = useToast()
 
     const isAnalyzing = model.status === "QUEUED" || model.status === "RUNNING"
@@ -56,7 +60,11 @@ export default function ProcessModelActions({model, hasUnsavedChanges, isSaving,
 
     function handleDownloadResultClick() {
         if (!analysisResult) return;
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(analysisResult, null, 2));
+        const report = {
+            ...analysisResult,
+            promptMetadata: model.promptMetadata ?? null,
+        };
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(report, null, 2));
         const downloadAnchorNode = document.createElement('a');
         downloadAnchorNode.setAttribute("href", dataStr);
         downloadAnchorNode.setAttribute("download", `gripl-analysis-result-${model.name}.json`);
@@ -80,6 +88,11 @@ export default function ProcessModelActions({model, hasUnsavedChanges, isSaving,
                     Save Model
                 </>}
             </Button>
+            {canViewPromptMetadata && selectedPromptMetadata && (
+                <span className="text-xs text-muted-foreground">
+                    Prompt: {selectedPromptMetadata.promptName} V{selectedPromptMetadata.versionNumber}
+                </span>
+            )}
             <Button
                 onClick={handleAnalyzeClick}
                 variant="default"

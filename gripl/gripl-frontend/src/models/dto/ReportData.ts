@@ -1,3 +1,4 @@
+import { ClassificationScope } from "./PromptVersion";
 import {GdprCategory} from "@/models/GdprCategory";
 
 export interface PerClassMetricValues {
@@ -24,14 +25,23 @@ export interface EvaluationMetadataReport {
     modelLabels: string[],
     modelTemperatures: (number | undefined)[];
     modelTopPs: (number | undefined)[];
+    prompts: PromptInfo[];
     datasets: { id: number; name: string }[];
     timestamp: string;
     totalTestCases: number;
-    defaultEvaluationEndpoint: string;
     seed: number;
     totalRepetitions?: number;
+    defaultEvaluationEndpoint?: string;
     activitiesOnly?: boolean;
     markdown: string;
+}
+
+export interface PromptInfo {
+    promptLabel: string | null;
+    promptName: string | null;
+    versionNumber: number | null;
+    classificationScope: ClassificationScope | null;
+    isOverride: boolean;
 }
 
 export interface TestCaseRagMetrics {
@@ -76,7 +86,7 @@ export interface TestCaseReport {
     expectedNamesWithIds: string[],
     actualNamesWithIds: string[];
     isSuccessful: boolean;
-    result: { value: string; explanation?: string; classification?: GdprCategory[] }[];
+    result: { value: string; explanation?: string; reason?: string; classification?: GdprCategory[] }[];
     amountOfRetries: number | null;
     ragMetrics?: TestCaseRagMetrics | null;
     ragPromptContext?: string[] | null;

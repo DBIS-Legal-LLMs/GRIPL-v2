@@ -85,7 +85,8 @@ data class ProcessModelListItemDto(
     val errorMessage: String?,
     val createdAt: String,
     val updatedAt: String,
-    val analysisOutdated: Boolean = false
+    val analysisOutdated: Boolean = false,
+    val promptMetadata: PromptMetadata? = null
 )
 
 data class ProcessModelDetailDto(
@@ -102,5 +103,6 @@ data class ProcessModelDetailDto(
     val createdAt: String,
     val updatedAt: String,
     val analysisOutdated: Boolean = false,
-    val bpmnVersion: Int
+    val bpmnVersion: Int,
+    val promptMetadata: PromptMetadata? = null
 )

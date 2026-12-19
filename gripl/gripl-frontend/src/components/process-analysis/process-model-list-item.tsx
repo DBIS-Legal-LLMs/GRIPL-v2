@@ -14,9 +14,10 @@ interface ProcessModelListItemProps {
     onSelectChange: (id: number, selected: boolean) => void
     onDelete: (id: number) => void
     onDownload: (id: number) => void
+    showPromptMetadata: boolean
 }
 
-export default function ProcessModelListItem({model, selected, onSelectChange, onDelete, onDownload}: ProcessModelListItemProps) {
+export default function ProcessModelListItem({model, selected, onSelectChange, onDelete, onDownload, showPromptMetadata}: ProcessModelListItemProps) {
 
     function renderStatus() {
         switch (model.status) {
@@ -65,7 +66,14 @@ export default function ProcessModelListItem({model, selected, onSelectChange, o
         <Link href={`/process-analysis/${model.id}`} className="flex-1 min-w-0">
             <Card className="hover:bg-muted/50 transition-colors">
                 <CardHeader className="flex-row justify-between items-center gap-4">
-                    <CardTitle className="text-base font-medium truncate">{model.name}</CardTitle>
+                    <div className="min-w-0">
+                        <CardTitle className="text-base font-medium truncate">{model.name}</CardTitle>
+                        {showPromptMetadata && model.status === "DONE" && model.promptMetadata && (
+                            <p className="mt-1 truncate text-xs text-muted-foreground">
+                                Prompt: {model.promptMetadata.promptName} V{model.promptMetadata.versionNumber}
+                            </p>
+                        )}
+                    </div>
                     {renderStatus()}
                 </CardHeader>
             </Card>

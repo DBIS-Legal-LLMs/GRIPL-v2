@@ -2,6 +2,7 @@ package de.mertendieckmann.griplbackend.adapter.web
 
 import de.mertendieckmann.griplbackend.adapter.auth.AuthServiceClient
 import de.mertendieckmann.griplbackend.application.ProcessModelJobRunner
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.model.dto.EnqueueAnalysisRequest
 import de.mertendieckmann.griplbackend.repository.ProcessModelRepository
 import de.mertendieckmann.griplbackend.security.AUTHENTICATED_USER_ID_ATTRIBUTE
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import de.mertendieckmann.griplbackend.repository.CustomAnalysisEndpointRepository
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -36,6 +38,7 @@ class ProcessModelControllerOpenRouterKeyTest {
     private val controller = ProcessModelController(
         repository = repository,
         jobRunner = jobRunner,
+        promptManagementService = mock<PromptManagementService>(),
         objectMapper = ObjectMapper(),
         authServiceClient = authServiceClient,
         customAnalysisEndpointRepository = mock<CustomAnalysisEndpointRepository>()
@@ -62,18 +65,22 @@ class ProcessModelControllerOpenRouterKeyTest {
         }
         assertEquals(HttpStatus.BAD_REQUEST, ex.statusCode)
 
-        verify(jobRunner, never()).enqueue(any())
+        verify(jobRunner, never()).enqueue(any(), anyOrNull(), anyOrNull())
     }
 
     @Test
     fun `with a stored key it is injected into llmProps before enqueueing`() {
         runBlocking { whenever(authServiceClient.getOpenRouterApiKey(any())).thenReturn("sk-or-v1-caller-key") }
         whenever(repository.filterOwnedIds(any(), any())).thenReturn(listOf(1L))
-        whenever(jobRunner.enqueue(any())).thenReturn(listOf(1L))
+        whenever(jobRunner.enqueue(any(), anyOrNull(), anyOrNull())).thenReturn(listOf(1L))
 
         val response = controller.analyzeProcessModels(request, exchange()).block()
 
         assertEquals(HttpStatus.ACCEPTED, response?.statusCode)
-        verify(jobRunner).enqueue(argThat { req: EnqueueAnalysisRequest -> req.llmProps?.apiKey == "sk-or-v1-caller-key" })
+        verify(jobRunner).enqueue(
+            argThat { req: EnqueueAnalysisRequest -> req.llmProps?.apiKey == "sk-or-v1-caller-key" },
+            anyOrNull(),
+            anyOrNull()
+        )
     }
 }

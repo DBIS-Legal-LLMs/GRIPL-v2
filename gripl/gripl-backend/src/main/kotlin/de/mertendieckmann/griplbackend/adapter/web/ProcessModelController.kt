@@ -3,13 +3,16 @@ package de.mertendieckmann.griplbackend.adapter.web
 import de.mertendieckmann.griplbackend.adapter.auth.AuthServiceClient
 import de.mertendieckmann.griplbackend.adapter.web.utils.ControllerUtils
 import de.mertendieckmann.griplbackend.application.ProcessModelJobRunner
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.config.LlmConfig
 import de.mertendieckmann.griplbackend.model.dto.EnqueueAnalysisRequest
 import de.mertendieckmann.griplbackend.model.dto.EnqueueAnalysisResponse
+import de.mertendieckmann.griplbackend.model.dto.ProcessModelAnalysisOptions
 import de.mertendieckmann.griplbackend.model.dto.ProcessModel
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelDetailDto
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelListItemDto
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelStatus
+import de.mertendieckmann.griplbackend.model.dto.PromptMetadata
 import de.mertendieckmann.griplbackend.model.dto.UpdateProcessModelNameRequest
 import de.mertendieckmann.griplbackend.repository.CustomAnalysisEndpointRepository
 import de.mertendieckmann.griplbackend.repository.ProcessModelRepository
@@ -35,6 +38,7 @@ import tools.jackson.module.kotlin.readValue
 class ProcessModelController(
     private val repository: ProcessModelRepository,
     private val jobRunner: ProcessModelJobRunner,
+    private val promptManagementService: PromptManagementService,
     private val objectMapper: ObjectMapper,
     private val authServiceClient: AuthServiceClient,
     private val customAnalysisEndpointRepository: CustomAnalysisEndpointRepository
@@ -212,7 +216,16 @@ class ProcessModelController(
                     // Ids that aren't the caller's own are skipped exactly like
                     // ones that don't exist — never enqueued, never revealed.
                     val owned = repository.filterOwnedIds(requestWithKey.ids, userId)
-                    val enqueued = jobRunner.enqueue(requestWithKey.copy(ids = owned))
+                    val defaultPrompt = if (requestWithKey.endpoint == PROMPT_ENGINEERING_ENDPOINT) {
+                        promptManagementService.getDefaultPromptVersion(userId)
+                    } else {
+                        null
+                    }
+                    val enqueued = jobRunner.enqueue(
+                        requestWithKey.copy(ids = owned),
+                        defaultPrompt?.toAnalysisPrompt(),
+                        defaultPrompt?.let { promptManagementService.getPromptMetadata(it) }
+                    )
                     val skipped = requestWithKey.ids.filter { it !in enqueued }
                     EnqueueAnalysisResponse(enqueuedIds = enqueued, skippedIds = skipped)
                 }.subscribeOn(Schedulers.boundedElastic())
@@ -221,6 +234,7 @@ class ProcessModelController(
     }
 
     private companion object {
+        const val PROMPT_ENGINEERING_ENDPOINT = "/gdpr/analysis/prompt-engineering"
         /** Matches `process_model.name varchar(255)`. */
         const val MAX_NAME_LENGTH = 255
     }
@@ -251,7 +265,8 @@ class ProcessModelController(
             errorMessage = errorMessage,
             createdAt = createdAt,
             updatedAt = updatedAt,
-            analysisOutdated = analysisOutdated
+            analysisOutdated = analysisOutdated,
+            promptMetadata = promptMetadata()
         )
     }
 
@@ -270,7 +285,11 @@ class ProcessModelController(
             createdAt = createdAt,
             updatedAt = updatedAt,
             analysisOutdated = analysisOutdated,
-            bpmnVersion = bpmnVersion
+            bpmnVersion = bpmnVersion,
+            promptMetadata = promptMetadata()
         )
     }
+
+    private fun ProcessModel.promptMetadata(): PromptMetadata? = analysisOptionsJson
+        ?.let { runCatching { objectMapper.readValue<ProcessModelAnalysisOptions>(it).promptMetadata }.getOrNull() }
 }

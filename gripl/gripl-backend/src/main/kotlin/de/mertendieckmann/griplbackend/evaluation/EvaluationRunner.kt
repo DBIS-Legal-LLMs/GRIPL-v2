@@ -1,6 +1,7 @@
 package de.mertendieckmann.griplbackend.evaluation
 import de.mertendieckmann.griplbackend.model.evaluation.ClassificationSets
 import de.mertendieckmann.griplbackend.application.BpmnExtractor
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.evaluation.metrics.MetricsAccumulator
 import de.mertendieckmann.griplbackend.evaluation.service.Evaluator
 import de.mertendieckmann.griplbackend.evaluation.service.RagasEvaluationService
@@ -23,7 +24,8 @@ import de.mertendieckmann.griplbackend.model.evaluation.ClassMetrics
 class EvaluationRunner(
     private val evaluationDataRepository: EvaluationDataRepository,
     private val evaluator: Evaluator,
-    private val ragasEvaluationService: RagasEvaluationService
+    private val ragasEvaluationService: RagasEvaluationService,
+    private val promptManagementService: PromptManagementService
 ) {
 
     private val log = KotlinLogging.logger {}
@@ -35,12 +37,16 @@ class EvaluationRunner(
      * into the summary first, so the summary still covers every test case.
      */
     fun run(request: EvaluationRequest, ownerUserId: String, resume: ResumeState? = null): Flow<EvaluationReport> {
+        val effectiveRequest = resolveDefaultPrompt(request, ownerUserId)
         val metricsAccumulator = MetricsAccumulator()
 
-        val allEntries = (if (request.evaluationDataIds.isNotEmpty()) {
-            evaluationDataRepository.getEvaluationDataByIdsForOwner(request.evaluationDataIds, ownerUserId)
+        val activitiesOnly = resolveClassificationScope(effectiveRequest) == ClassificationScope.ACTIVITIES_ONLY
+        val isBaseline = resolveIsBaseline(effectiveRequest)
+
+        val allEntries = (if (effectiveRequest.evaluationDataIds.isNotEmpty()) {
+            evaluationDataRepository.getEvaluationDataByIdsForOwner(effectiveRequest.evaluationDataIds, ownerUserId)
         } else {
-            evaluationDataRepository.getEvaluationDataByDatasetIdsOrAllForOwner(request.datasets, ownerUserId)
+            evaluationDataRepository.getEvaluationDataByDatasetIdsOrAllForOwner(effectiveRequest.datasets, ownerUserId)
         }).sortedBy { it.id }
         val completedIds = resume?.completedTestCaseIds.orEmpty()
         val entries = allEntries.filter { it.id !in completedIds }
@@ -51,26 +57,27 @@ class EvaluationRunner(
             emitAll(entries.asFlow())
         }
 
-        log.info { "Starting evaluation with endpoint=${request.evaluationEndpoint}; maxConcurrent=${request.maxConcurrent}; evaluateRag=${request.evaluateRag}" }
+        log.info { "Starting evaluation with endpoint=${effectiveRequest.evaluationEndpoint}; maxConcurrent=${effectiveRequest.maxConcurrent}; evaluateRag=${effectiveRequest.evaluateRag}" }
 
         // Labels without classes (binary / legacy labels) yield no expected classes in a multiclass evaluation
-        if (request.evaluationEndpoint.contains("multiclass", ignoreCase = true)) {
+        if (effectiveRequest.evaluationEndpoint.contains("multiclass", ignoreCase = true)) {
             entries.filter { it.unclassifiedLabelCount > 0 }.forEach { entry ->
                 log.warn { "Test case ${entry.id} (${entry.name}) has ${entry.unclassifiedLabelCount} label(s) without class; multiclass metrics will be distorted" }
             }
         }
 
         return entriesFlow
-            .flatMapMerge(concurrency = request.maxConcurrent.coerceAtLeast(1)) { entry ->
+            .flatMapMerge(concurrency = effectiveRequest.maxConcurrent.coerceAtLeast(1)) { entry ->
                 flow {
                     val currentNumber = startedCounter.incrementAndGet()
                     emit(buildStepInfo(entry, currentNumber, totalCount))
 
-                    when (val outcome = evaluateSingleEntry(entry, request, ownerUserId)) {
+                    when (val outcome = evaluateSingleEntry(entry, effectiveRequest, activitiesOnly, isBaseline, ownerUserId)) {
                         is EvaluationOutcome.Error -> {
                             metricsAccumulator.addError()
                             emit(outcome.errorReport)
                         }
+
                         is EvaluationOutcome.Success -> {
                             metricsAccumulator.add(outcome.metrics)
                             emit(outcome.testCaseReport)
@@ -84,12 +91,27 @@ class EvaluationRunner(
             }
     }
 
+    private fun resolveDefaultPrompt(request: EvaluationRequest, ownerUserId: String): EvaluationRequest {
+        if (request.evaluationEndpoint != "/gdpr/analysis/prompt-engineering" || request.promptConfiguration != null) {
+            return request
+        }
+
+        val defaultPrompt = promptManagementService.getDefaultPromptVersion(ownerUserId)
+            ?: promptManagementService.getDefaultPromptVersion()
+            ?: throw IllegalStateException("No usable prompt version is available for this evaluation")
+        return request.copy(
+            promptConfiguration = EvaluationPromptConfiguration(promptVersionId = defaultPrompt.id)
+        )
+    }
+
     private suspend fun evaluateSingleEntry(
         entry: EvaluationData,
         evaluationRequest: EvaluationRequest,
+        activitiesOnly: Boolean,
+        isBaseline: Boolean,
         ownerUserId: String
     ): EvaluationOutcome = try {
-        evaluateEntryOrFailFast(entry, evaluationRequest)
+        evaluateEntryOrFailFast(entry, evaluationRequest, activitiesOnly, isBaseline)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -115,40 +137,66 @@ class EvaluationRunner(
         )
     }
 
+    private fun resolveClassificationScope(request: EvaluationRequest): ClassificationScope =
+        request.promptConfiguration?.let { configuration ->
+            configuration.promptVersionOverride?.classificationScope
+                ?: configuration.promptVersionId
+                    ?.let { promptManagementService.getPromptVersionById(it).classificationScope }
+                ?: throw IllegalArgumentException(
+                    "A promptVersionId or promptVersionOverride is required when prompt configuration is present"
+                )
+        } ?: if (request.activitiesOnly) {
+            ClassificationScope.ACTIVITIES_ONLY
+        } else {
+            ClassificationScope.ALL_BPMN_ELEMENTS
+        }
+
+    private fun resolveIsBaseline(request: EvaluationRequest): Boolean =
+        request.promptConfiguration?.let { configuration ->
+            if (configuration.promptVersionOverride != null) {
+                false
+            } else {
+                configuration.promptVersionId
+                    ?.let { promptManagementService.getPromptVersionById(it).promptId == 0L }
+                    ?: false
+            }
+        } ?: false
+
 private suspend fun evaluateEntryOrFailFast(
     entry: EvaluationData,
-    evaluationRequest: EvaluationRequest
+    evaluationRequest: EvaluationRequest,
+    activitiesOnly: Boolean,
+    isBaseline: Boolean
 ): EvaluationOutcome {
 
     val expectedValues = entry.expectedValues
     val actualResult = evaluator.evaluate(entry.bpmnXml, evaluationRequest)
     val actualValues = actualResult.expectedValues
 
-    if (
-        evaluationRequest.evaluateRag &&
-        actualResult.analysisResponse.ragPromptContext == null
-    ) {
-        return EvaluationOutcome.Error(
-            EvaluationReportError(
-                testCaseId = entry.id,
-                datasetId = entry.datasetId,
-                testCaseName = entry.name ?: "Test Case ${entry.id}",
-                errorMessage =
-                    "RAG evaluation (evaluateRag=true) was requested, but endpoint " +
-                        "'${evaluationRequest.evaluationEndpoint}' returned no RAG context — the endpoint " +
-                        "does not support RAG (e.g. baseline) or useRag is false. " +
-                        "Disable 'Evaluate RAG Quality' or use a RAG-capable endpoint with useRag=true.",
-                code = "RAG_NOT_SUPPORTED"
+        if (evaluationRequest.evaluateRag &&
+            actualResult.analysisResponse.ragPromptContext == null &&
+            !isBaseline) {
+            return EvaluationOutcome.Error(
+                EvaluationReportError(
+                    testCaseId = entry.id,
+                    datasetId = entry.datasetId,
+                    testCaseName = entry.name ?: "Test Case ${entry.id}",
+                    errorMessage = 
+                        "RAG evaluation (evaluateRag=true) was requested, but endpoint " +
+                            "'${evaluationRequest.evaluationEndpoint}' returned no RAG context — the endpoint " +
+                            "does not support RAG (e.g. baseline) or useRag is false. " +
+                            "Disable 'Evaluate RAG Quality' or use a RAG-capable endpoint with useRag=true.",
+                    code = "RAG_NOT_SUPPORTED"
+                )
             )
-        )
-    }
+        }
 
     val bpmnModel = parseBpmn(entry.bpmnXml)
     val bpmnElements = bpmnExtractor.extractBpmnElements(bpmnModel)
 
     // With activitiesOnly, scoring is restricted to activities
     val scopeIds: Set<String>? =
-        if (evaluationRequest.activitiesOnly) {
+        if (activitiesOnly) {
             classifiableElementIds(
                 bpmnModel,
                 activitiesOnly = true
@@ -233,12 +281,13 @@ private suspend fun evaluateEntryOrFailFast(
     val perElementType = computePerElementTypeCounts(
         bpmnModel,
         classificationIds,
-        evaluationRequest.activitiesOnly
+        activitiesOnly
     )
 
     if (
         evaluationRequest.evaluateRag &&
         actualResult.analysisResponse.ragContext.isNullOrEmpty()
+        && !isBaseline
     ) {
         log.warn {
             "RAG context missing or empty -> proceeding with evaluation " +
@@ -252,6 +301,7 @@ private suspend fun evaluateEntryOrFailFast(
         if (
             evaluationRequest.evaluateRag &&
             actualActivityIds.isNotEmpty()
+            && !isBaseline
         ) {
             val score = ragasEvaluationService.scoreTestCase(
                 actualResult.analysisResponse,
@@ -264,6 +314,7 @@ private suspend fun evaluateEntryOrFailFast(
             if (
                 evaluationRequest.evaluateRag &&
                 actualActivityIds.isEmpty()
+                && !isBaseline
             ) {
                 log.info {
                     "Skipping RAGAS evaluation for ${entry.id}: " +
@@ -283,7 +334,7 @@ private suspend fun evaluateEntryOrFailFast(
                 truePositivesCount = classification.truePositiveIds.size,
                 falsePositivesCount = classification.falsePositiveIds.size,
                 falseNegativesCount = classification.falseNegativeIds.size,
-                activitiesOnly = evaluationRequest.activitiesOnly
+                activitiesOnly = activitiesOnly
             )
         }
 
@@ -326,7 +377,7 @@ private suspend fun evaluateEntryOrFailFast(
                         falseNegativesCount =
                             classClassification.falseNegativeIds.size,
                         activitiesOnly =
-                            evaluationRequest.activitiesOnly
+                            activitiesOnly
                     )
 
                 ClassMetrics(

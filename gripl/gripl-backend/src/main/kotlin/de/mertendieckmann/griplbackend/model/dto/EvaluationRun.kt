@@ -25,6 +25,7 @@ data class EvaluationRunListItem(
     val status: EvaluationRunStatus,
     val modelLabels: List<String>,
     val datasetNames: List<String>,
+    val promptLabels: List<String>,
     /** testCase and error events stored so far (all models and repetitions). */
     val completedTestCases: Int,
     /** Test cases × models × repetitions; null until the run has started. */
@@ -48,13 +49,14 @@ data class EvaluationRunEvent(
     val id: Long,
     val modelLabel: String,
     val runNumber: Int,
+    val promptInfo: PromptInfo? = null,
     val report: JsonNode
 )
 
 data class StartEvaluationRunResponse(val id: Long)
 
 /** Key of one model in one repetition of a run. */
-data class RunModelKey(val runNumber: Int, val modelLabel: String)
+data class RunModelKey(val runNumber: Int, val modelLabel: String, val promptKey: String = "")
 
 /**
  * What a run already finished for one model in one repetition. Resuming skips the finished

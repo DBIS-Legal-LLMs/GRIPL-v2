@@ -1,12 +1,16 @@
 package de.mertendieckmann.griplbackend.evaluation.service
 
 import de.mertendieckmann.griplbackend.application.analyzer.AnalysisService
+import de.mertendieckmann.griplbackend.application.DefaultPromptVersionNotConfiguredException
+import de.mertendieckmann.griplbackend.application.PromptManagementService
 import de.mertendieckmann.griplbackend.application.failure.Failure
 import de.mertendieckmann.griplbackend.application.failure.FailureCode
 import de.mertendieckmann.griplbackend.application.failure.FailureMapper
 import de.mertendieckmann.griplbackend.application.failure.ServiceFailureException
+import de.mertendieckmann.griplbackend.model.dto.AnalysisPrompt
 import de.mertendieckmann.griplbackend.model.dto.AnalysisResponse
 import de.mertendieckmann.griplbackend.model.dto.CustomAnalysisResponseType
+import de.mertendieckmann.griplbackend.model.dto.EvaluationPromptConfiguration
 import de.mertendieckmann.griplbackend.model.dto.EvaluationRequest
 import de.mertendieckmann.griplbackend.model.dto.ExpectedValue
 import de.mertendieckmann.griplbackend.model.dto.MulticlassAnalysisResponse
@@ -45,7 +49,8 @@ private const val CUSTOM_ENDPOINT_PREFIX = "/gdpr/analysis/custom/"
 @Service
 class HttpEvaluator(
     private val customAnalysisEndpointRepository: CustomAnalysisEndpointRepository,
-    private val analysisService: AnalysisService
+    private val analysisService: AnalysisService,
+    private val promptManagementService: PromptManagementService
 ) : Evaluator {
 
     companion object {
@@ -97,7 +102,7 @@ class HttpEvaluator(
                     llmPropsOverride = request.llmProps,
                     useRag = request.useRag,
                     ragMode = request.ragMode,
-                    activitiesOnly = request.activitiesOnly
+                    systemPrompt = resolvePrompt(request.promptConfiguration)
                 )
             )
             endpoint == MULTICLASS_ENDPOINT -> multiclassResult(
@@ -143,6 +148,17 @@ class HttpEvaluator(
         }
     }
 
+    private fun resolvePrompt(configuration: EvaluationPromptConfiguration?): AnalysisPrompt {
+        configuration?.promptVersionOverride?.let { return it.toAnalysisPrompt() }
+
+        val promptVersion = configuration?.promptVersionId
+            ?.let { promptManagementService.getPromptVersionById(it) }
+            ?: promptManagementService.getDefaultPromptVersion()
+            ?: throw DefaultPromptVersionNotConfiguredException()
+
+        return promptVersion.toAnalysisPrompt()
+    }
+
     private fun binaryResult(response: AnalysisResponse) = EvaluationCallResult(
         expectedValues = response.criticalElements.map { ExpectedValue(value = it.id, explanation = it.reason) },
         amountOfRetries = response.amountOfRetries,
@@ -179,6 +195,17 @@ class HttpEvaluator(
         evaluationRequest.llmProps?.let { overrides ->
             bodyBuilder.part("llmProps", jacksonObjectMapper().writeValueAsString(overrides))
                 .header("Content-Disposition", "form-data; name=\"llmProps\"")
+                .contentType(MediaType.APPLICATION_JSON)
+        }
+        
+        evaluationRequest.promptConfiguration?.promptVersionId?.let { promptVersionId ->
+            bodyBuilder.part("promptVersionId", promptVersionId.toString())
+                .contentType(MediaType.TEXT_PLAIN)
+        }
+        
+        evaluationRequest.promptConfiguration?.promptVersionOverride?.let { override ->
+            bodyBuilder.part("promptVersionOverride", jacksonObjectMapper().writeValueAsString(override))
+                .header("Content-Disposition", "form-data; name=\"promptVersionOverride\"")
                 .contentType(MediaType.APPLICATION_JSON)
         }
 

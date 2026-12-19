@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Dataset } from "@/models/dto/Dataset";
-import { ModelRunConfig, MultiEvaluationRequest } from "@/models/dto/MultiEvaluationRequest";
-import {AnalysisEndpoint, EndpointChoice, ModelRowState} from "@/models/evaluation/Config";
-import {cryptoRandomId, normalize} from "@/lib/evaluation-config-utils";
+import { EvaluationPromptConfiguration, ModelRunConfig, MultiEvaluationRequest } from "@/models/dto/MultiEvaluationRequest";
+import { AnalysisEndpoint, EndpointChoice, ModelRowState } from "@/models/evaluation/Config";
+import { cryptoRandomId, normalize } from "@/lib/evaluation-config-utils";
 import { useAnalysisEndpoint } from "@/components/providers/analysis-endpoint-provider";
 
 export function newModelRow(index: number): ModelRowState {
@@ -48,9 +48,33 @@ export function useEvaluationConfig(
     const [useRag, setUseRag] = useState<boolean>(false);
     const [ragMode, setRagMode] = useState<string>("hybrid");
     const [evaluateRag, setEvaluateRag] = useState<boolean>(true);
-
-    // Evaluation scope: score activities only vs. all BPMN elements
     const [activitiesOnly, setActivitiesOnly] = useState<boolean>(false);
+
+    const [promptConfigurations, setPromptConfigurations] = useState<Array<EvaluationPromptConfiguration | null>>([null, null]);
+    const configuredPrompts = promptConfigurations.filter((prompt): prompt is EvaluationPromptConfiguration => prompt !== null);
+
+    function createUniquePromptLabels(configurations: EvaluationPromptConfiguration[]): EvaluationPromptConfiguration[] {
+        if (configurations.length < 2) {
+            return configurations;
+        }
+
+        const labels = configurations.map((configuration) =>
+            configuration.promptLabel.trim()
+        );
+
+        const haveSameLabel =
+            labels[0] !== "" &&
+            labels[0].toLowerCase() === labels[1].toLowerCase();
+
+        if (!haveSameLabel) {
+            return configurations;
+        }
+
+        return configurations.map((configuration, index) => ({
+            ...configuration,
+            promptLabel: `${configuration.promptLabel.trim()} ${index === 0 ? "A" : "B"}`,
+        }));
+    }
 
     useEffect(() => {
         if (defaultEndpointChoice !== "preset") {
@@ -73,14 +97,15 @@ export function useEvaluationConfig(
         return "";
     }, [defaultEndpointChoice, defaultPresetEndpoint, defaultCustomEndpoint]);
 
+    const isPromptEngineeringEndpoint = effectiveDefaultEndpoint === "/gdpr/analysis/prompt-engineering";
+
     useEffect(() => {
         const dtoModels: ModelRunConfig[] = models.map((model) => {
-            const evaluationEndpoint =
-                model.endpointChoice === "default"
-                    ? null
-                    : model.endpointChoice === "preset"
-                        ? model.selectedPresetEndpoint || null
-                        : model.customEndpoint?.trim() || null;
+            const evaluationEndpoint = model.endpointChoice === "default"
+                ? null
+                : model.endpointChoice === "preset"
+                    ? model.selectedPresetEndpoint || null
+                    : model.customEndpoint.trim() || null;
 
             return {
                 label: model.label.trim() || "Model",
@@ -100,19 +125,37 @@ export function useEvaluationConfig(
             models: dtoModels,
             datasets: selectedDatasets,
             evaluationDataIds: selectedTestCaseIds,
-            defaultEvaluationEndpoint: effectiveDefaultEndpoint,
             seed: seed || undefined,
             maxConcurrent: maxConcurrent,
             repetitions: repetitions,
             useRag,
             ragMode,
             evaluateRag: useRag && evaluateRag,
+            defaultEvaluationEndpoint: effectiveDefaultEndpoint,
+            promptConfigurations: isPromptEngineeringEndpoint
+                ? createUniquePromptLabels(configuredPrompts)
+                : [],
             activitiesOnly,
             name: experimentName.trim() || undefined,
         };
 
         onMultiConfigChanged(multi);
-    }, [models, selectedDatasets, selectedTestCaseIds, effectiveDefaultEndpoint, seed, maxConcurrent, repetitions, useRag, ragMode, evaluateRag, activitiesOnly, experimentName, onMultiConfigChanged]);
+    }, [models, selectedDatasets, selectedTestCaseIds, effectiveDefaultEndpoint, isPromptEngineeringEndpoint, seed, maxConcurrent, repetitions, useRag, ragMode, evaluateRag, activitiesOnly, experimentName, onMultiConfigChanged, promptConfigurations]);
+
+    const setPromptConfiguration = useCallback((index: number, promptConfiguration: EvaluationPromptConfiguration | null) => {
+        setPromptConfigurations((currentConfigurations) => {
+            if (currentConfigurations[index] === promptConfiguration) {
+                return currentConfigurations;
+            }
+
+            return currentConfigurations.map(
+                (currentConfiguration, currentIndex) =>
+                    currentIndex === index
+                        ? promptConfiguration
+                        : currentConfiguration
+            )
+        });
+    }, []);
 
     function addModel() {
         setModels((prev) => [...prev, newModelRow(prev.length + 1)]);
@@ -158,7 +201,7 @@ export function useEvaluationConfig(
         useRag,
         ragMode,
         evaluateRag,
-        activitiesOnly,
+        promptConfigurations,
         setDefaultEndpointChoice,
         setDefaultPresetEndpoint,
         setDefaultCustomEndpoint,
@@ -172,7 +215,10 @@ export function useEvaluationConfig(
         setUseRag,
         setRagMode,
         setEvaluateRag,
+        activitiesOnly,
         setActivitiesOnly,
+        setPromptConfiguration,
+        setPromptConfigurations,
         addModel,
         removeModel,
         duplicateModel,

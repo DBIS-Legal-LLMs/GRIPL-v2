@@ -2,10 +2,10 @@
 
 Identifying GDPR-critical tasks in business processes using large language
 models: model or import a BPMN process, have an LLM classify GDPR-relevant
-activities, label your own evaluation datasets, and run evaluations against
-them. Backed by a Kotlin/Spring backend, a Next.js frontend, and RAGulate's
-sibling RAG service (`gripl-rag`) for retrieval-augmented, GDPR-grounded
-reasoning. It runs on the project server in two environments (dev and prod); see [Documentation](#documentation).
+activities, manage versioned prompts, label your own evaluation datasets, and
+run evaluations against them. Backed by a Kotlin/Spring backend, a Next.js
+frontend, and RAGulate's sibling RAG service (`gripl-rag`) for
+retrieval-augmented, GDPR-grounded reasoning. It runs on the project server in two environments (dev and prod); see [Documentation](#documentation).
 
 **[Installation Guide](#installation-guide) · [Quick Start (Already Installed)](#quick-start-already-installed) · [Features](#features) · [Project Structure](#project-structure) · [Authentication & Roles](#authentication--roles) · [Running the Tests](#running-the-tests) · [Endpoints](#endpoints) · [Useful Docker Commands](#useful-docker-commands) · [TODOs](#todos) · [Tech Stack](#tech-stack)**
 
@@ -119,7 +119,11 @@ The GRIPL tool has four main areas. Which ones you can reach depends on your rol
 <img width="2227" height="1258" alt="labeling-datasets" src="https://github.com/user-attachments/assets/7651e26e-b3a5-48bb-beca-67daee7d6c7e" />
 <img width="2232" height="1260" alt="labeling-editor-annotated" src="https://github.com/user-attachments/assets/e7f03bc1-2a74-44c6-adf7-e05f906594a2" />
 
-**4. The Evaluation Platform** — configure evaluations via the GUI or a YAML file; results broken down by model, by run, and by test case. An evaluation runs as a **background job** that keeps going when the browser is closed, stores every result, and can be cancelled and resumed (**Evaluation runs**). A model whose test cases all fail, or a run that stops, is reported with its reason ([docs/backend-errors.md](docs/backend-errors.md)). `admin`/`researcher` only.
+**4. The Prompt Library** — create, inspect, and version system prompts independently of the application code. The library is available in the frontend to `admin` and `researcher` users and prompts created in the library are private to their owner; built-in prompts are available for inspection but cannot be changed. Each privileged user can select a personal default version for regular analyses, while evaluations can reference stored versions.
+
+<img width="1650" height="936" alt="prompt_library" src="https://github.com/user-attachments/assets/3ea40849-d655-46c7-b2e5-d16ac62efa47" />
+
+**5. The Evaluation Platform** — configure evaluations via the GUI or a YAML file; results broken down by model, by run, and by test case. An evaluation runs as a **background job** that keeps going when the browser is closed, stores every result, and can be cancelled and resumed (**Evaluation runs**). A model whose test cases all fail, or a run that stops, is reported with its reason ([docs/backend-errors.md](docs/backend-errors.md)). `admin`/`researcher` only.
 
 <img width="1137" height="1183" alt="evaluation-config_new" src="https://github.com/user-attachments/assets/7ccd4c36-a674-4a69-88c5-6ae181fae186" />
 <img width="1327" height="1211" alt="evaluation-result-by-model" src="https://github.com/user-attachments/assets/52a3e330-22d4-42ad-9e70-14e3a4baef7a" />
@@ -133,7 +137,7 @@ Datasets are **private per user** — you only see and manage your own (see [Aut
 ```
 GRIPL-v2/
 ├── gripl/
-│   ├── gripl-frontend/       # Next.js application (Process Analysis, Labeling, Evaluation, Custom Endpoints)
+│   ├── gripl-frontend/       # Next.js application (Process Analysis, Labeling, Prompt Library, Evaluation, Custom Endpoints)
 │   ├── gripl-backend/        # Spring Boot (Kotlin) API + CLI — analysis, datasets, evaluation
 │   └── gripl-rag/            # RAG service (FastAPI + LightRAG + Neo4j), GDPR knowledge graph
 ├── deploy/                   # server deployment: compose files per stack, Traefik, updater scripts, systemd units
@@ -202,6 +206,7 @@ own data, so it still uses its own env-configured OpenRouter key
 | Process Analysis, Custom Endpoints | `/`, `/process-analysis`, `/custom-endpoints`, `/settings`, `/process-models/**` (except the two labeling routes), `/gdpr/analysis/**`, `/custom-analysis-endpoints/**`, `/analysis-settings`, `/bpmn/**`, `/gdpr/rag/status` | all four |
 | Labeling | `/labeling`, `/dataset/**`, `/labels` (changing or archiving labels: `admin` only), `/process-models/export-labels`, `/process-models/labeling-dataset` | `admin`, `researcher` |
 | Evaluation | `/evaluation`, `/gdpr/evaluation/**` | `admin`, `researcher` |
+| Prompt Library | `/prompts`, `/gdpr/prompts/**` | `admin`, `researcher` |
 
 `dpo`'s RAG-knowledge-base access (#37/#38) isn't built yet — until then `dpo` gets Process Analysis and Custom Endpoints only, same as `user`. Datasets and test cases are additionally scoped **per owner** on top of the role check — see `gripl/gripl-backend/README.md`.
 
@@ -268,7 +273,12 @@ All paths below except `/actuator/health`, `/actuator/info`, `/swagger-ui`, `/v3
 | Labeling | `GET` `POST` | `/dataset/export`, `/dataset/{id}/export`, `/dataset/import` | admin, researcher | Export or import datasets as ZIP files; ZIP transfers preserve custom labels and their assignments |
 | Labeling | `POST` | `/dataset/{datasetId}/duplicate`, `/dataset/testcase/{id}/duplicate` | admin, researcher | Duplicate an owned dataset (with test cases and label assignments), or a test case into the dataset given as `targetDatasetId` |
 | Labeling | `POST` | `/dataset/statistics`, `/dataset/statistics/latex` | admin, researcher | Dataset statistics as JSON, or as a LaTeX table (`perClass=true` for the GDPR classes); the CSV export is made in the browser |
-| Evaluation | `POST` | `/gdpr/evaluation/markdown`, `/gdpr/evaluation/stream` | admin, researcher | Run an evaluation within the request: markdown report, or NDJSON stream |
+| Prompt Library | `GET` `POST` | `/gdpr/prompts`, `/gdpr/prompts/{promptId}/versions` | any for `GET`; `admin`, `researcher` for `POST` | List prompts or prompt versions; create a prompt or a prompt version |
+| Prompt Library | `PATCH` `DELETE` | `/gdpr/prompts/{promptId}` | `admin`, `researcher` | Rename or delete a prompt; built-in and foreign prompts are protected |
+| Prompt Library | `DELETE` | `/gdpr/prompts/versions/{promptVersionId}` | `admin`, `researcher` | Delete an eligible latest version of a prompt |
+| Prompt Library | `PUT` | `/gdpr/prompts/versions/{promptVersionId}/default` | `admin`, `researcher` | Select a personal default prompt version |
+| Prompt Library | `GET` | `/gdpr/prompts/default-selection` | any | Get visible prompt versions and the caller's personal default selection |
+| Evaluation | `POST` | `/gdpr/evaluation/markdown`, `/gdpr/evaluation/stream` | admin, researcher | Run an evaluation within the request: markdown report, or NDJSON stream; supports one or two prompt configurations |
 | Evaluation | `POST` `GET` | `/gdpr/evaluation/runs` | admin, researcher | Start an evaluation as a background job (202; 409 if the caller already has one running) or list the caller's runs. The job keeps running when the browser disconnects and stores every result |
 | Evaluation | `GET` `PATCH` `DELETE` | `/gdpr/evaluation/runs/{id}` | admin, researcher | Status, metadata and current progress of a run; rename it; or delete a stopped run with its results (owner-scoped) |
 | Evaluation | `GET` | `/gdpr/evaluation/runs/{id}/events?after=&limit=` | admin, researcher | Stored `testCase`, `error`, `modelError`, `fatal` and `summary` events after an event id, in the same JSON form as the NDJSON stream |

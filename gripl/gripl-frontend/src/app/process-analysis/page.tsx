@@ -7,7 +7,6 @@ export default async function ProcessAnalysisPage() {
 
     return <div className="h-full w-full p-6 overflow-y-auto">
         <div className="container mx-auto">
-            <h2 className="font-bold text-3xl mb-6">Process Analysis</h2>
             <ProcessModelList initialModels={models}/>
         </div>
     </div>

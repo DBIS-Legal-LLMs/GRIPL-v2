@@ -18,6 +18,7 @@ import deleteProcessModel from "@/actions/delete-process-model"
 import {useToast} from "@/components/ui/toast"
 import {ProcessModelDetail, ProcessModelListItem, ProcessModelStatus} from "@/models/dto/ProcessModel"
 import {authenticatedFetch} from "@/lib/authenticated-fetch"
+import {useAnalysisEndpoint} from "@/components/providers/analysis-endpoint-provider"
 
 interface ProcessModelListProps {
     initialModels: ProcessModelListItem[]
@@ -32,6 +33,7 @@ export default function ProcessModelList({initialModels}: ProcessModelListProps)
     // The export is a labeling dataset, so it's offered to the same roles as the labeling tool.
     const {griplRole} = useAuth()
     const canExportForLabeling = isPrivilegedGriplRole(griplRole)
+    const {selectedPromptMetadata} = useAnalysisEndpoint()
 
     function handleSelectChange(id: number, selected: boolean) {
         setSelectedIds(prev => {
@@ -84,7 +86,11 @@ export default function ProcessModelList({initialModels}: ProcessModelListProps)
             if (!response.ok) throw new Error(`Failed to fetch result: ${response.statusText}`)
             const detail = await response.json() as ProcessModelDetail
 
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(detail.analysisResult, null, 2))
+            const report = {
+                ...detail.analysisResult,
+                promptMetadata: detail.promptMetadata ?? null,
+            }
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(report, null, 2))
             const downloadAnchorNode = document.createElement('a')
             downloadAnchorNode.setAttribute("href", dataStr)
             downloadAnchorNode.setAttribute("download", `gripl-analysis-result-${detail.name}.json`)
@@ -101,6 +107,14 @@ export default function ProcessModelList({initialModels}: ProcessModelListProps)
     const selectedModels = models.filter(m => selectedIds.has(m.id))
 
     return <div className="space-y-4">
+        <div>
+            <h2 className="font-bold text-3xl">Process Analysis</h2>
+            {canExportForLabeling && selectedPromptMetadata && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                    Prompt: {selectedPromptMetadata.promptName} V{selectedPromptMetadata.versionNumber}
+                </p>
+            )}
+        </div>
         <div className="flex flex-row flex-wrap items-center justify-between gap-2">
             <UploadProcessModelsButton onUploaded={handleUploaded}/>
             <div className="flex flex-row gap-2">
@@ -143,6 +157,7 @@ export default function ProcessModelList({initialModels}: ProcessModelListProps)
                         onSelectChange={handleSelectChange}
                         onDelete={handleDelete}
                         onDownload={handleDownload}
+                        showPromptMetadata={canExportForLabeling}
                     />
                 ))}
             </div>

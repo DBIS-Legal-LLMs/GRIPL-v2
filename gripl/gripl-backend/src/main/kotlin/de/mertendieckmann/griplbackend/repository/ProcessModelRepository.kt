@@ -1,17 +1,25 @@
 package de.mertendieckmann.griplbackend.repository
 
 import de.mertendieckmann.griplbackend.model.dto.ProcessModel
+import de.mertendieckmann.griplbackend.model.dto.ProcessModelAnalysisOptions
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelListItemDto
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelStatus
+import de.mertendieckmann.griplbackend.model.dto.PromptMetadata
 import org.postgresql.util.PGobject
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Repository
+import tools.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.readValue
 
 @Repository
 class ProcessModelRepository(
     private val jdbc: JdbcTemplate
 ) {
+    private val objectMapper = jacksonObjectMapper()
+
+    private fun promptMetadataFrom(optionsJson: String?): PromptMetadata? = optionsJson
+        ?.let { runCatching { objectMapper.readValue<ProcessModelAnalysisOptions>(it).promptMetadata }.getOrNull() }
 
     private val fullMapper = RowMapper { rs, _ ->
         ProcessModel.fromRow(
@@ -44,7 +52,8 @@ class ProcessModelRepository(
             errorMessage = rs.getString("error_message"),
             createdAt = rs.getString("created_at"),
             updatedAt = rs.getString("updated_at"),
-            analysisOutdated = rs.getBoolean("analysis_outdated")
+            analysisOutdated = rs.getBoolean("analysis_outdated"),
+            promptMetadata = promptMetadataFrom(rs.getString("analysis_options"))
         )
     }
 
@@ -60,7 +69,7 @@ class ProcessModelRepository(
 
     fun listByOwner(ownerUserId: String): List<ProcessModelListItemDto> {
         val sql = """
-            SELECT id, name, status, analysis_endpoint, total_elements, critical_element_count, error_message, created_at, updated_at,
+                 SELECT id, name, status, analysis_endpoint, analysis_options, total_elements, critical_element_count, error_message, created_at, updated_at,
                    analysis_outdated
             FROM process_model
             WHERE owner_user_id = ?

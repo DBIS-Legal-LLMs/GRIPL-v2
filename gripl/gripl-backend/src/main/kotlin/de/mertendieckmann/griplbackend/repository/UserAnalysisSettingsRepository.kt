@@ -28,6 +28,34 @@ class UserAnalysisSettingsRepository(
         jdbc.query("SELECT * FROM user_analysis_settings WHERE owner_user_id = ?", mapper, ownerUserId)
             .firstOrNull()
 
+    fun findDefaultPromptVersionId(ownerUserId: String): Long? =
+        jdbc.queryForObject(
+            "SELECT default_prompt_version_id FROM user_analysis_settings WHERE owner_user_id = ?",
+            Long::class.java,
+            ownerUserId
+        )
+
+    fun setDefaultPromptVersion(ownerUserId: String, promptVersionId: Long) {
+        jdbc.update(
+            """
+            INSERT INTO user_analysis_settings (owner_user_id, default_prompt_version_id)
+            VALUES (?, ?)
+            ON CONFLICT (owner_user_id) DO UPDATE SET
+                default_prompt_version_id = EXCLUDED.default_prompt_version_id,
+                updated_at = now()
+            """.trimIndent(),
+            ownerUserId,
+            promptVersionId
+        )
+    }
+
+    fun isPromptVersionInUse(promptVersionId: Long): Boolean =
+        jdbc.queryForObject(
+            "SELECT EXISTS (SELECT 1 FROM user_analysis_settings WHERE default_prompt_version_id = ?)",
+            Boolean::class.java,
+            promptVersionId
+        ) ?: false
+
     fun upsert(ownerUserId: String, settings: UserAnalysisSettings) {
         jdbc.update(
             """

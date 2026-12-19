@@ -4,10 +4,12 @@ import de.mertendieckmann.griplbackend.adapter.auth.AuthServiceClient
 import de.mertendieckmann.griplbackend.adapter.web.utils.ControllerUtils
 import de.mertendieckmann.griplbackend.config.LlmConfig
 import de.mertendieckmann.griplbackend.evaluation.MultiEvaluationRunner
+import de.mertendieckmann.griplbackend.model.dto.EvaluationMetadataReport
 import de.mertendieckmann.griplbackend.repository.CustomAnalysisEndpointRepository
 import de.mertendieckmann.griplbackend.model.dto.EvaluationReportStepInfo
 import de.mertendieckmann.griplbackend.model.dto.ModelReportEnvelope
 import de.mertendieckmann.griplbackend.model.dto.MultiEvaluationRequest
+import de.mertendieckmann.griplbackend.model.dto.PromptInfo
 import de.mertendieckmann.griplbackend.security.authenticatedUserId
 import de.mertendieckmann.griplbackend.security.bearerToken
 import de.mertendieckmann.griplbackend.security.requirePrivilegedGriplRole
@@ -58,27 +60,47 @@ class EvaluationController(
         exchange.requirePrivilegedGriplRole()
         val apiKey = requireOpenRouterApiKey(exchange)
         val sb = StringBuilder()
-        var currentLabel: String? = null
+        var currentGroup: ReportGroup? = null
         val resolvedRequest = ControllerUtils.resolveEnvironmentVariables(request, env)
             ?.withApiKey(apiKey)
             ?: throw IllegalArgumentException("Invalid request after resolving environment variables.")
         requireOwnedEndpoints(resolvedRequest, userId)
 
         multiEvaluationRunner.runAll(resolvedRequest, userId).collect { envelope ->
-            val (label, report) = envelope
-
-            if (currentLabel != label) {
-                if (currentLabel != null) sb.appendLine()
-                sb.appendLine("# Modell: $label").appendLine()
-                currentLabel = label
+            val report = envelope.report
+            
+            if (report is EvaluationMetadataReport) {
+                sb.appendLine(report.toMarkdown()).appendLine()
+                return@collect
             }
-
-            if (report !is EvaluationReportStepInfo) {
-                val md = report.toMarkdown()
-                if (md.isNotBlank()) {
-                    sb.appendLine(md).appendLine()
+            
+            if (report is EvaluationReportStepInfo) {
+                return@collect
+            }
+            
+            val group = ReportGroup(
+                runNumber = envelope.runNumber,
+                modelLabel = envelope.modelLabel,
+                promptInfo = envelope.promptInfo
+            )
+            
+            if (currentGroup != group) {
+                if (currentGroup != null) sb.appendLine()
+                
+                sb.appendLine("# Modell: ${group.modelLabel}")
+                group.promptInfo?.let { sb.appendLine("## Prompt: ${it.displayName()}") }
+                
+                if (group.runNumber > 1) { sb.appendLine("_Durchlauf: ${group.runNumber}_") }
+                
+                sb.appendLine()
+                currentGroup = group
+            }
+            
+            report.toMarkdown()
+                .takeIf { it.isNotBlank() }
+                ?.let { 
+                    sb.appendLine(it).appendLine()
                 }
-            }
         }
 
         return sb.toString().trimEnd()
@@ -96,4 +118,10 @@ class EvaluationController(
         requireOwnedEndpoints(resolvedRequest, userId)
         return multiEvaluationRunner.runAll(resolvedRequest, userId)
     }
+    
+    data class ReportGroup(
+        val runNumber: Int,
+        val modelLabel: String,
+        val promptInfo: PromptInfo?
+    )
 }

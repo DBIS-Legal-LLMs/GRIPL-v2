@@ -1,18 +1,21 @@
 "use client";
 
-import React, { JSX, useEffect, useState } from "react";
+import React, { JSX, useCallback, useEffect, useState } from "react";
+import { Dataset } from "@/models/dto/Dataset";
+import { EvaluationPromptConfiguration, MultiEvaluationRequest } from "@/models/dto/MultiEvaluationRequest";
+import { useEvaluationConfig } from "@/hooks/evaluation/use-evaluation-config";
+import { useYamlImportExport } from "@/hooks/evaluation/use-yaml-import-export";
 import { ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import {Card, CardContent, CardHeader} from "@/components/ui/card";
-import {Dataset} from "@/models/dto/Dataset";
-import {MultiEvaluationRequest} from "@/models/dto/MultiEvaluationRequest";
-import {useEvaluationConfig} from "@/hooks/evaluation/use-evaluation-config";
-import {useYamlImportExport} from "@/hooks/evaluation/use-yaml-import-export";
 import EvaluationConfigHeader from "@/components/evaluation/config/evaluation-config-header";
 import EvaluationConfigDefaultSettings from "@/components/evaluation/config/evaluation-config-default-settings";
 import EvaluationConfigDatasetSettings from "@/components/evaluation/config/evaluation-config-dataset-settings";
 import EvaluationConfigModelsSettings from "@/components/evaluation/config/evaluation-config-models-settings";
-import {nextLabel} from "@/lib/evaluation-config-utils";
+import { nextLabel } from "@/lib/evaluation-config-utils";
+import { Prompt } from "@/models/dto/Prompt";
+import EvaluationConfigPromptSettings from "./evaluation-config-prompt-settings";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { YamlPromptConfiguration } from "@/models/evaluation/YamlPromptConfiguration";
 
 const CONFIG_OPEN_KEY = "gripl.evaluation.configOpen";
 
@@ -20,11 +23,30 @@ interface EvaluationConfigCardMultiProps {
     className?: string;
     children?: JSX.Element;
     datasets: Dataset[];
+    prompts: Prompt[];
+    onPromptCreated: (createdPrompt: Prompt) => void;
     onMultiConfigChanged: (config: MultiEvaluationRequest) => void;
 }
 
-export default function EvaluationConfig({ className, children, datasets, onMultiConfigChanged }: EvaluationConfigCardMultiProps) {
+export default function EvaluationConfig({ className, children, datasets, prompts, onPromptCreated, onMultiConfigChanged }: EvaluationConfigCardMultiProps) {
     const config = useEvaluationConfig(datasets, onMultiConfigChanged);
+    const showPromptSettings = config.effectiveDefaultEndpoint === "/gdpr/analysis/prompt-engineering";
+
+    const [isComparisonPromptOpen, setIsComparisonPromptOpen] = useState(false);
+    const [promptImportRevision, setPromptImportRevision] = useState(0);
+    const [yamlPromptConfigurations, setYamlPromptConfigurations] = useState<Array<YamlPromptConfiguration | null>>([null, null]);
+
+    const handlePrimaryPromptConfigChanged = useCallback((promptConfiguration: EvaluationPromptConfiguration | null) => {
+        config.setPromptConfiguration(0, promptConfiguration);
+    },
+        [config.setPromptConfiguration]
+    );
+
+    const handleComparisonPromptConfigChanged = useCallback((promptConfiguration: EvaluationPromptConfiguration | null) => {
+        config.setPromptConfiguration(1, promptConfiguration);
+    },
+        [config.setPromptConfiguration]
+    );
 
     const { fileInputRef, onClickImportYaml, onFileChange, onClickExportYaml } = useYamlImportExport({
         availableEvaluationEndpoints: config.availableEvaluationEndpoints,
@@ -39,6 +61,14 @@ export default function EvaluationConfig({ className, children, datasets, onMult
         ragMode: config.ragMode,
         evaluateRag: config.evaluateRag,
         activitiesOnly: config.activitiesOnly,
+        prompts,
+        yamlPromptConfigurations,
+        setPromptConfigurations: (configurations) => {
+            config.setPromptConfigurations(configurations);
+            setIsComparisonPromptOpen(configurations.filter(Boolean).length > 1);
+            setPromptImportRevision((revision) => revision + 1);
+        },
+        setYamlPromptConfigurations,
         setDefaultEndpointChoice: (v) => config.setDefaultEndpointChoice(v),
         setDefaultPresetEndpoint: config.setDefaultPresetEndpoint,
         setDefaultCustomEndpoint: config.setDefaultCustomEndpoint,
@@ -47,6 +77,7 @@ export default function EvaluationConfig({ className, children, datasets, onMult
         setMaxConcurrent: config.setMaxConcurrent,
         setRepetitions: config.setRepetitions,
         setSelectedDatasets: config.setSelectedDatasets,
+        setSelectedTestCaseIds: config.setSelectedTestCaseIds,
         setModels: config.setModels,
         setUseRag: config.setUseRag,
         setRagMode: config.setRagMode,
@@ -130,6 +161,41 @@ export default function EvaluationConfig({ className, children, datasets, onMult
                             />
                         </div>
 
+                    {showPromptSettings && (
+                        <div className="flex flex-row gap-8">
+                            <EvaluationConfigPromptSettings
+                                instanceId="Prompt A"
+                                title={isComparisonPromptOpen ? "Prompt A Settings" : "Prompt Settings"}
+                                loadDefaultPrompt
+                                prompts={prompts}
+                                onPromptConfigChanged={handlePrimaryPromptConfigChanged}
+                                onYamlPromptConfigChanged={(yamlConfiguration) => setYamlPromptConfigurations((current) => [yamlConfiguration, current[1] ?? null])}
+                                onPromptCreated={onPromptCreated}
+                                importedConfiguration={yamlPromptConfigurations[0]}
+                                importRevision={promptImportRevision}
+                                onAddPrompt={() => setIsComparisonPromptOpen(true)}
+                                canAddPrompt={!isComparisonPromptOpen}
+                            />
+
+                            {isComparisonPromptOpen && (
+                                <EvaluationConfigPromptSettings
+                                    instanceId="Prompt B"
+                                    title="Prompt B Settings"
+                                    prompts={prompts}
+                                    selectNewPromptOnMount={true}
+                                    onPromptConfigChanged={handleComparisonPromptConfigChanged}
+                                    onYamlPromptConfigChanged={(yamlConfiguration) => setYamlPromptConfigurations((current) => [current[0] ?? null, yamlConfiguration])}
+                                    onPromptCreated={onPromptCreated}
+                                    importedConfiguration={yamlPromptConfigurations[1]}
+                                    importRevision={promptImportRevision}
+                                    onRemove={() => {
+                                        config.setPromptConfiguration(1, null);
+                                        setIsComparisonPromptOpen(false);
+                                    }}
+                                />
+                            )}
+                        </div>
+                    )}
                         <EvaluationConfigModelsSettings
                             models={config.models}
                             effectiveDefaultEndpoint={config.effectiveDefaultEndpoint}

@@ -8,12 +8,14 @@ interface SummaryReportCardSingleProps {
     reportSummary: EvaluationReportSummary;
     isMulticlass?: boolean;
     showExactMatchMetric?: boolean;
+    showAccuracy?: boolean;
 }
 
 export default function EvaluationReportSummaryCardSingle({
     reportSummary,
     isMulticlass = false,
-    showExactMatchMetric = true
+    showExactMatchMetric = true,
+    showAccuracy = true
 }: SummaryReportCardSingleProps) {
     const formatPercentage = (value: number) => `${(value * 100).toFixed(1)}%`;
     const formatDecimal = (value: number) => value.toFixed(3);
@@ -60,7 +62,7 @@ export default function EvaluationReportSummaryCardSingle({
                 </CardHeader>
                 <CardContent>
                     <div className={`grid grid-cols-2 ${showExactMatchMetric ? "md:grid-cols-4 lg:grid-cols-5" : "md:grid-cols-3"} gap-6`}>
-                        {!isMulticlass && (
+                        {!isMulticlass && showAccuracy && (
                             <div className="text-center">
                                 <div className="text-3xl font-bold text-chart-metric-4">{formatDecimal(reportSummary.accuracy)}</div>
                                 <div className="text-sm text-muted-foreground">Accuracy</div>
@@ -132,7 +134,16 @@ export default function EvaluationReportSummaryCardSingle({
             )}
 
             {reportSummary.ragMetrics && (
-                <RagMetricsCard summary={reportSummary.ragMetrics} />
+                <RagMetricsCard 
+                    items={[{
+                        faithfulness: reportSummary.ragMetrics?.faithfulnessMean ?? null,
+                        contextUtilization: reportSummary.ragMetrics?.contextUtilizationMean ?? null,
+                        samplesText: reportSummary.ragMetrics
+                            ? `${reportSummary.ragMetrics.totalSamples} sample(s) across ${reportSummary.ragMetrics.evaluatedTestCases} test case(s)` +
+                                (reportSummary.ragMetrics.failedSamples > 0 ? `- ${reportSummary.ragMetrics.failedSamples} failed` : "")
+                            : undefined,
+                    }]}
+                />
             )}
         </div>
     );

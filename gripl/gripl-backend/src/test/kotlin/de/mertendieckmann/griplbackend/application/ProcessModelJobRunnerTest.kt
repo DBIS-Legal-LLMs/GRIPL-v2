@@ -5,6 +5,7 @@ import de.mertendieckmann.griplbackend.config.LlmConfig
 import de.mertendieckmann.griplbackend.model.dto.EnqueueAnalysisRequest
 import de.mertendieckmann.griplbackend.model.dto.ProcessModel
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelStatus
+import de.mertendieckmann.griplbackend.model.dto.RagMode
 import de.mertendieckmann.griplbackend.repository.CustomAnalysisEndpointRepository
 import de.mertendieckmann.griplbackend.repository.ProcessModelRepository
 import dev.langchain4j.exception.InvalidRequestException
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -65,14 +67,14 @@ class ProcessModelJobRunnerTest {
     @Test
     fun `the job runs with the key that was given at enqueue time and forgets it afterwards`() {
         // the analysis fails on purpose: the point is which llmProps it was called with
-        whenever(analysisService.analyzePromptEngineering(any(), any(), any(), any(), any())).thenThrow(RuntimeException("boom"))
+        whenever(analysisService.analyzePromptEngineering(any<String>(), anyOrNull<LlmConfig.Companion.LlmPropsOverride>(), any<Boolean>(), any<RagMode>(), any<Boolean>())).thenThrow(RuntimeException("boom"))
         // the row only exists once markQueued has stored the options, so the worker reads them back from there
         whenever(repository.getById(7L)).thenAnswer { modelWith(storedOptions()) }
 
         runner.enqueue(request)
 
         val used = argumentCaptor<LlmConfig.Companion.LlmPropsOverride>()
-        verify(analysisService, timeout(5000)).analyzePromptEngineering(any(), used.capture(), any(), any(), any())
+        verify(analysisService, timeout(5000)).analyzePromptEngineering(any<String>(), used.capture(), any<Boolean>(), any<RagMode>(), any<Boolean>())
         assertEquals(key, used.firstValue.apiKey)
         assertEquals("some/model", used.firstValue.modelName)
 
@@ -87,7 +89,7 @@ class ProcessModelJobRunnerTest {
 
     @Test
     fun `a rejected model is stored as a readable message without the provider's raw body`() {
-        whenever(analysisService.analyzePromptEngineering(any(), any(), any(), any(), any())).thenThrow(
+        whenever(analysisService.analyzePromptEngineering(any<String>(), anyOrNull<LlmConfig.Companion.LlmPropsOverride>(), any<Boolean>(), any<RagMode>(), any<Boolean>())).thenThrow(
             InvalidRequestException("""{"error":{"message":"gpt-3.5-turbo is not a valid model ID","code":400},"user_id":"user_2abc"}""")
         )
         whenever(repository.getById(7L)).thenAnswer { modelWith(storedOptions()) }
@@ -99,7 +101,7 @@ class ProcessModelJobRunnerTest {
 
     @Test
     fun `an unexpected exception is stored as a generic message that does not leak its text`() {
-        whenever(analysisService.analyzePromptEngineering(any(), any(), any(), any(), any())).thenThrow(RuntimeException("jdbc:postgresql://db/gripl password=hunter2"))
+        whenever(analysisService.analyzePromptEngineering(any<String>(), anyOrNull<LlmConfig.Companion.LlmPropsOverride>(), any<Boolean>(), any<RagMode>(), any<Boolean>())).thenThrow(RuntimeException("jdbc:postgresql://db/gripl password=hunter2"))
         whenever(repository.getById(7L)).thenAnswer { modelWith(storedOptions()) }
 
         runner.enqueue(request)
@@ -129,7 +131,7 @@ class ProcessModelJobRunnerTest {
 
         verify(repository).resetInterruptedToError(INTERRUPTED_MESSAGE)
         verify(repository, never()).getIdsByStatus(any())
-        verify(analysisService, never()).analyzePromptEngineering(any(), any(), any(), any(), any())
+        verify(analysisService, never()).analyzePromptEngineering(any<String>(), anyOrNull<LlmConfig.Companion.LlmPropsOverride>(), any<Boolean>(), any<RagMode>(), any<Boolean>())
         assertTrue(INTERRUPTED_MESSAGE.contains("queue the analysis again"))
     }
 }

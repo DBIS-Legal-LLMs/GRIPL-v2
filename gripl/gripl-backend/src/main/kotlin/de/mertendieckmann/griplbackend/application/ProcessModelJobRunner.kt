@@ -6,10 +6,12 @@ import de.mertendieckmann.griplbackend.application.failure.FailureCode
 import de.mertendieckmann.griplbackend.application.failure.ServiceFailureException
 import de.mertendieckmann.griplbackend.application.failure.logFailure
 import de.mertendieckmann.griplbackend.config.LlmConfig
+import de.mertendieckmann.griplbackend.model.dto.AnalysisPrompt
 import de.mertendieckmann.griplbackend.model.dto.CustomAnalysisResponseType
 import de.mertendieckmann.griplbackend.model.dto.EnqueueAnalysisRequest
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelAnalysisOptions
 import de.mertendieckmann.griplbackend.model.dto.ProcessModelStatus
+import de.mertendieckmann.griplbackend.model.dto.PromptMetadata
 import de.mertendieckmann.griplbackend.model.dto.RagMode
 import de.mertendieckmann.griplbackend.repository.CustomAnalysisEndpointRepository
 import de.mertendieckmann.griplbackend.repository.ProcessModelRepository
@@ -66,12 +68,18 @@ class ProcessModelJobRunner(
         }
     }
 
-    fun enqueue(request: EnqueueAnalysisRequest): List<Long> {
+    fun enqueue(
+        request: EnqueueAnalysisRequest,
+        prompt: AnalysisPrompt? = null,
+        promptMetadata: PromptMetadata? = null
+    ): List<Long> {
         val options = ProcessModelAnalysisOptions(
             llmProps = request.llmProps?.copy(apiKey = null),
             useRag = request.useRag,
             ragMode = request.ragMode,
-            activitiesOnly = request.activitiesOnly
+            activitiesOnly = request.activitiesOnly,
+            prompt = prompt,
+            promptMetadata = promptMetadata
         )
         val optionsJson = objectMapper.writeValueAsString(options)
         val apiKey = request.llmProps?.apiKey?.takeIf { it.isNotBlank() }
@@ -123,13 +131,24 @@ class ProcessModelJobRunner(
         try {
             val (resultJson, criticalCount, amountOfRetries) = when (endpoint) {
                 PROMPT_ENGINEERING_ENDPOINT -> {
-                    val result = analysisService.analyzePromptEngineering(
-                        bpmnXml = model.bpmnXml,
-                        llmPropsOverride = llmProps,
-                        useRag = options.useRag ?: false,
-                        ragMode = options.ragMode ?: RagMode.HYBRID,
-                        activitiesOnly = options.activitiesOnly ?: false
-                    )
+                    val result = if (options.prompt != null) {
+                        analysisService.analyzePromptEngineering(
+                            bpmnXml = model.bpmnXml,
+                            llmPropsOverride = llmProps,
+                            useRag = options.useRag ?: false,
+                            ragMode = options.ragMode ?: RagMode.HYBRID,
+                            systemPrompt = options.prompt,
+                            activitiesOnly = options.activitiesOnly ?: false
+                        )
+                    } else {
+                        analysisService.analyzePromptEngineering(
+                            bpmnXml = model.bpmnXml,
+                            llmPropsOverride = llmProps,
+                            useRag = options.useRag ?: false,
+                            ragMode = options.ragMode ?: RagMode.HYBRID,
+                            activitiesOnly = options.activitiesOnly ?: false
+                        )
+                    }
                     Triple(objectMapper.writeValueAsString(result), result.criticalElements.size, result.amountOfRetries)
                 }
                 MULTICLASS_ENDPOINT -> {

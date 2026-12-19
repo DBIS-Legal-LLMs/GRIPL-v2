@@ -1,58 +1,39 @@
 import React from "react";
-import {EvaluationReportSummary} from "@/models/dto/ReportData";
+import { ChartItem } from "@/models/evaluation/PromptChartData";
 import TestResultDistributionPieSingle from "@/components/evaluation/charts/single/test-result-distribution-pie-single";
-import PerformanceMetricsOverviewRadarSingle
-    from "@/components/evaluation/charts/single/performance-metrics-overview-radar-single";
+import PerformanceMetricsOverviewRadarSingle from "@/components/evaluation/charts/single/performance-metrics-overview-radar-single";
 import PerformanceMetricsBarsSingle from "@/components/evaluation/charts/single/performance-metrics-bars-single";
 import ConfusionMatrixBarsSingle from "@/components/evaluation/charts/single/confusion-matrix-bars-single";
-import {AmountOfRetriesPerModel} from "@/components/evaluation/charts/multi/amount-of-retries-bars-multi";
-import {PerformanceMetricsBarsMulti} from "@/components/evaluation/charts/multi/performance-metrics-bars-multi";
-import {ConfusionMatrixBarsMulti} from "@/components/evaluation/charts/multi/confusion-matrix-bars-multi";
-import {ResultsPerModelStacked} from "@/components/evaluation/charts/multi/results-per-model-stacked";
+import { AmountOfRetriesPerModel } from "@/components/evaluation/charts/multi/amount-of-retries-bars-multi";
+import { PerformanceMetricsBarsMulti } from "@/components/evaluation/charts/multi/performance-metrics-bars-multi";
+import { ConfusionMatrixBarsMulti } from "@/components/evaluation/charts/multi/confusion-matrix-bars-multi";
+import { ResultsPerModelStacked } from "@/components/evaluation/charts/multi/results-per-model-stacked";
 
-type SingleProps = { reportSummary: EvaluationReportSummary; reportSummaries?: undefined };
-type MultiProps  = { reportSummary?: undefined; reportSummaries: Array<{ label: string; summary: EvaluationReportSummary }> };
-type CommonProps = {
-    isMulticlass?: boolean;
-    showExactMatchMetric?: boolean;
+type MetricsChartsProps = {
+    reportSummaries: ChartItem[];
+    scope: "all-models" | "single-model";
+    showAccuracy?: boolean;
+    showExactMatchAccuracy?: boolean;
 };
-type Props = (SingleProps | MultiProps) & CommonProps;
 
-export default function MetricsCharts(props: Props) {
-    const isMulticlass = props.isMulticlass ?? false;
-    const showExactMatchMetric = props.showExactMatchMetric ?? true;
-
-    if ("reportSummaries" in props && props.reportSummaries) {
-        const items = props.reportSummaries;
+export default function MetricsCharts({ reportSummaries, scope, showAccuracy = true, showExactMatchAccuracy = true }: MetricsChartsProps) {
+    if (scope === "all-models") {
         return (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <PerformanceMetricsBarsMulti
-                    reportSummaries={items}
-                    isMulticlass={isMulticlass}
-                    showExactMatchMetric={showExactMatchMetric}
-                />
-                <ResultsPerModelStacked reportSummaries={items} />
-                <ConfusionMatrixBarsMulti reportSummaries={items} />
-                <AmountOfRetriesPerModel reportSummaries={items} />
+                <PerformanceMetricsBarsMulti reportSummaries={reportSummaries} showAccuracy={showAccuracy} showExactMatchAccuracy={showExactMatchAccuracy} />
+                <ResultsPerModelStacked reportSummaries={reportSummaries} />
+                <ConfusionMatrixBarsMulti reportSummaries={reportSummaries} />
+                <AmountOfRetriesPerModel reportSummaries={reportSummaries} />
             </div>
         );
     }
 
-    const { reportSummary } = props as SingleProps;
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <TestResultDistributionPieSingle summary={reportSummary} />
-            <PerformanceMetricsOverviewRadarSingle
-                summary={reportSummary}
-                isMulticlass={isMulticlass}
-                showExactMatchMetric={showExactMatchMetric}
-            />
-            <PerformanceMetricsBarsSingle
-                summary={reportSummary}
-                isMulticlass={isMulticlass}
-                showExactMatchMetric={showExactMatchMetric}
-            />
-            <ConfusionMatrixBarsSingle summary={reportSummary} />
+            <TestResultDistributionPieSingle item={reportSummaries} />
+            <PerformanceMetricsOverviewRadarSingle item={reportSummaries} showAccuracy={showAccuracy} showExactMatchAccuracy={showExactMatchAccuracy} />
+            <PerformanceMetricsBarsSingle item={reportSummaries} showAccuracy={showAccuracy} showExactMatchAccuracy={showExactMatchAccuracy} />
+            <ConfusionMatrixBarsSingle item={reportSummaries} />
         </div>
     );
 }
